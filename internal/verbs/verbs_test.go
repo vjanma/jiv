@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"jiv.dev/jiv/internal/action"
 	"jiv.dev/jiv/internal/errs"
@@ -354,5 +355,32 @@ func TestNoUnqualifiedVerdictWords(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+func TestClaimRefSweptAfterTTL(t *testing.T) {
+	h := newHarness(t)
+	wt := filepath.Join(filepath.Dir(h.dir), "wt-ttl")
+	I := h.must("intend", IntendIn{Goal: "ttl", Footprint: []string{"src/**"}})["intent"].(string)
+	A := h.must("adopt", AdoptIn{Locator: wt, Intent: I})["attempt"].(string)
+	os.WriteFile(filepath.Join(wt, "src/parser/reader.py"), []byte("def read(path):\n    return 1\n"), 0o644)
+	C := h.must("claim", ClaimIn{Attempt: A})["claim"].(string)
+	if _, ok, _ := h.repo.Git.ClaimRef(C); !ok {
+		t.Fatal("claim ref missing")
+	}
+	// 31 days later, another claim triggers the sweep.
+	base := h.repo.Now()
+	h.repo.Now = func() time.Time { return base.Add(31 * 24 * time.Hour) }
+	os.WriteFile(filepath.Join(wt, "src/parser/reader.py"), []byte("def read(path):\n    return 2\n"), 0o644)
+	out := h.must("claim", ClaimIn{Attempt: A})
+	if swept := out["swept_expired_refs"].([]any); len(swept) != 1 || swept[0] != C {
+		t.Fatalf("swept %v", swept)
+	}
+	if _, ok, _ := h.repo.Git.ClaimRef(C); ok {
+		t.Fatal("expired ref survived")
+	}
+	// The claim record itself is retained (FR-507): why still answers from the ledger.
+	if why := h.must("why", WhyIn{Target: C}); why["record"] != "chain" {
+		t.Fatalf("%v", why)
 	}
 }

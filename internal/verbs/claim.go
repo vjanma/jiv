@@ -1,9 +1,11 @@
 package verbs
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"strings"
+	"time"
 
 	"jiv.dev/jiv/internal/action"
 	"jiv.dev/jiv/internal/digest"
@@ -11,6 +13,7 @@ import (
 	"jiv.dev/jiv/internal/graph"
 	"jiv.dev/jiv/internal/host"
 	"jiv.dev/jiv/internal/policy"
+	"jiv.dev/jiv/internal/repo"
 )
 
 // ClaimIn is the input of jiv claim (FR-301, FR-303..306, FR-104).
@@ -46,6 +49,7 @@ type ClaimOut struct {
 	State        string         `json:"state"`
 	Fulfills     bool           `json:"fulfills"`
 	Created      string         `json:"created"`
+	Swept        []string       `json:"swept_expired_refs"`
 }
 
 const exClaim = `jiv claim --attempt <attempt-id> --stamp`
@@ -217,6 +221,9 @@ func runClaim(c *action.Call, in ClaimIn) (ClaimOut, error) {
 	if err != nil {
 		return ClaimOut{}, err
 	}
+	// TTL sweeper (FR-303): drop claim refs whose trees have expired; the
+	// ledger decides expiry from each claim's created time and the policy TTL (D-28).
+	swept, _ := r.Git.Sweep(func(id string) bool { return claimExpired(ctx, r, pol, id) })
 	ref, err := r.Git.WriteClaimRef(n.ID, candidate)
 	if err != nil {
 		return ClaimOut{}, err
@@ -228,6 +235,7 @@ func runClaim(c *action.Call, in ClaimIn) (ClaimOut, error) {
 		ChangedPaths: changed, Lines: lines, Coverage: coverage, Authorship: class + " (" + coverage + ")",
 		Siblings: siblings, Supersedes: supersedes, TreeRef: ref, Expires: expires,
 		Rationale: orEmpty(rationaleDigests), State: "recorded", Fulfills: in.Fulfills, Created: n.Created,
+		Swept: orEmpty(swept),
 	}
 	if c := digestFrom(baseMap["commit"]); !c.IsZero() {
 		out.Base.Commit = &c
@@ -249,6 +257,20 @@ func runClaim(c *action.Call, in ClaimIn) (ClaimOut, error) {
 		out.Trailer = "Jiv-Claim: " + n.ID
 	}
 	return out, nil
+}
+
+// claimExpired reports whether a claim's tree ref is past its TTL. Unknown
+// ids (refs left by another ledger) are never swept.
+func claimExpired(ctx context.Context, r *repo.Repo, pol *policy.Policy, id string) bool {
+	n, err := r.Graph.Get(ctx, id)
+	if err != nil || n.Kind != "claim" {
+		return false
+	}
+	created, err := time.Parse(time.RFC3339Nano, n.Created)
+	if err != nil {
+		return false
+	}
+	return !r.Now().Before(created.Add(pol.ClaimTreeTTL()))
 }
 
 func authorshipFromHunks(hunks []gitHunk, changed []string, class string) []map[string]any {
