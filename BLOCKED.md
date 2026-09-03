@@ -1,5 +1,9 @@
 # BLOCKED
 
-Things that could not be resolved from the spec, with the requirement ids and the workaround applied.
+Things that could not be resolved from the spec alone, with the requirement ids and the workaround applied. None of these stopped the build; each is a tension between two parts of the spec that a future draft should settle.
 
-(none yet)
+- **FR-402 vs G-3 (receipt reuse across claims).** FR-402 says a receipt is reused across claims whose input digest set is identical; G-3 says every receipt in an admission's `satisfied_by` attests that same claim, and receipt-v0's subject is a single claim digest. A receipt cannot attest two claims. Workaround (D-22): reuse is of computation, not of the node. On a memo hit the verifier signs a fresh receipt for the new claim with the memoized executions copied in and the same memo key; `memo_hits` counts them. Spec should say whether the subject may list several claims or whether this copy is the intended design.
+- **admission-v0 `mode` (FR-503, CLI table).** The data-model sketch enumerates `forge | hosted`; the CLI contract enumerates `forge | local`; T-34 is `admit --mode local`. Workaround (D-07): the schema enum is `forge | local | hosted`.
+- **Article VIII digest kinds vs commit references.** The article lists four kinds, none of which can name a git commit, yet admission-v0 and claim-v0 reference commits as `{kind, value}`. Workaround (D-20): `git-commit-sha1` and `git-commit-sha256` were added to the closed list.
+- **T-04 (agent-trace corpus, Article XI).** Needs 200 recorded sessions across two hosts, redacted, with consent. Not buildable overnight; token estimates use bytes/4 until the corpus exists (noted in `internal/action.EstimateTokens`).
+- **FR-302 keyless signing.** Sigstore requires an OIDC session and network access that an unattended build cannot exercise. Workaround: local-dev Ed25519 keys under `.jiv/keys/` with `issuer: local-dev` on every signature; `SigstoreSigner` returns `E_NOT_IMPLEMENTED` citing FR-302.
