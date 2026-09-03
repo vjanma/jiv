@@ -14,17 +14,21 @@ import (
 
 // Kinds supported in v0 (Article VIII).
 const (
-	KindGitTreeSHA1   = "git-tree-sha1"
-	KindGitTreeSHA256 = "git-tree-sha256"
-	KindSHA256        = "sha256"
-	KindBLAKE3        = "blake3"
+	KindGitTreeSHA1     = "git-tree-sha1"
+	KindGitTreeSHA256   = "git-tree-sha256"
+	KindGitCommitSHA1   = "git-commit-sha1"
+	KindGitCommitSHA256 = "git-commit-sha256"
+	KindSHA256          = "sha256"
+	KindBLAKE3          = "blake3"
 )
 
 var kindLengths = map[string]int{
-	KindGitTreeSHA1:   40,
-	KindGitTreeSHA256: 64,
-	KindSHA256:        64,
-	KindBLAKE3:        64,
+	KindGitTreeSHA1:     40,
+	KindGitTreeSHA256:   64,
+	KindGitCommitSHA1:   40,
+	KindGitCommitSHA256: 64,
+	KindSHA256:          64,
+	KindBLAKE3:          64,
 }
 
 var hexRe = regexp.MustCompile(`^[0-9a-f]+$`)

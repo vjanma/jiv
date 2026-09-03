@@ -6,7 +6,7 @@
   "$defs": {
     "digestKind": {
       "type": "string",
-      "enum": ["git-tree-sha1", "git-tree-sha256", "sha256", "blake3"]
+      "enum": ["git-tree-sha1", "git-tree-sha256", "git-commit-sha1", "git-commit-sha256", "sha256", "blake3"]
     },
     "hex": { "type": "string", "pattern": "^[0-9a-f]{40,128}$" },
     "digest": {

@@ -244,7 +244,7 @@ func attemptStmt(intentID string, prod M, base string) M {
 		M{
 			"intent":   intentID,
 			"producer": prod,
-			"base":     M{"tree": treeDigest(base), "commit": M{"kind": "sha256", "value": sha256Hex(baseCommit)}},
+			"base":     M{"tree": treeDigest(base), "commit": M{"kind": "git-commit-sha1", "value": baseCommit}},
 			"created":  t1,
 		})
 }
@@ -257,7 +257,7 @@ func claimStmt(intentID, attemptID string, prod M, base, cand string, siblings [
 			"footprint":   []string{"src/parser/**"},
 			"external":    []string{"db:orders"},
 		},
-		"base":     M{"tree": treeDigest(base), "commit": M{"kind": "sha256", "value": sha256Hex(baseCommit)}},
+		"base":     M{"tree": treeDigest(base), "commit": M{"kind": "git-commit-sha1", "value": baseCommit}},
 		"producer": prod,
 		"attempt":  M{"id": attemptID, "coverage": "tree-only"},
 		"authorship": []M{{
@@ -308,7 +308,7 @@ func admissionStmt(claimID string, receipts []string, produced bool) M {
 		"created":      t4,
 	}
 	if produced {
-		p["produced"] = M{"commit": M{"kind": "sha256", "value": sha256Hex(mergeCmt)}, "ref": "refs/heads/main", "mover": principal}
+		p["produced"] = M{"commit": M{"kind": "git-commit-sha1", "value": mergeCmt}, "ref": "refs/heads/main", "mover": principal}
 	}
 	return statement("admission", []M{{"name": "claim", "digest": idDigestSet(claimID)}}, p)
 }
