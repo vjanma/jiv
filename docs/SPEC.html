@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>jiv Specification v0 | jiv</title>
+<style>
+:root{
+  --bg:#f3f4f2; --paper:#f9f9f7; --ink:#0b0b0b; --ink-2:#2e3742; --muted:#66707c;
+  --rule:#d5d8d3; --border:rgba(20,24,30,.10); --soft:#eaf2fc;
+  --accent:#2a78d6; --accent-dark:#164a8a;
+  --good:#1e6b3a; --good-soft:#ecfdf5; --warn:#8a6d1f; --warn-soft:#fefce8; --bad:#a8382c; --bad-soft:#fdf2f0;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0; background:var(--bg); color:var(--ink); font-family:var(--sans); font-size:15.5px; line-height:1.58; -webkit-font-smoothing:antialiased}
+.page{max-width:1120px; margin:0 auto; background:var(--paper); padding:52px 60px 88px; box-shadow:0 10px 35px rgba(0,0,0,.07)}
+header.doc{border-bottom:3px solid var(--accent); padding-bottom:26px}
+.eyebrow{font:600 11px/1 var(--mono); letter-spacing:.14em; text-transform:uppercase; color:var(--accent)}
+h1{font-size:2.2rem; line-height:1.14; margin:14px 0 12px; color:var(--accent-dark); letter-spacing:-.01em}
+.subtitle{font-size:1.1rem; color:var(--ink-2); margin:0; max-width:70ch}
+.meta{margin-top:18px; font:500 12.5px/1.6 var(--mono); color:var(--muted)}
+.meta b{color:var(--ink-2)}
+nav.jump{position:sticky; top:0; z-index:40; margin:0 -60px 32px; background:rgba(249,249,247,.94); backdrop-filter:blur(10px); border-bottom:1px solid var(--border)}
+nav.jump ul{margin:0; padding:0 60px; list-style:none; display:flex; gap:2px; overflow-x:auto}
+nav.jump a{display:block; padding:11px 11px; white-space:nowrap; font:500 13px var(--sans); color:var(--muted); text-decoration:none; border-bottom:2px solid transparent}
+nav.jump a:hover{color:var(--accent); border-bottom-color:var(--accent)}
+h2{font-size:1.55rem; line-height:1.25; margin:52px 0 16px; color:var(--accent-dark); border-bottom:1px solid var(--rule); padding-bottom:8px; scroll-margin-top:64px}
+h3{font-size:1.18rem; margin:32px 0 8px; scroll-margin-top:64px}
+h4{font-size:.9rem; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin:22px 0 6px}
+p{margin:0 0 14px}
+ul,ol{margin:6px 0 16px; padding-left:22px}
+li{margin-bottom:6px}
+a{color:var(--accent); text-decoration:none}
+.lede{font-size:1.05rem; color:var(--ink-2)}
+strong{font-weight:650}
+code{font:.87em var(--mono); background:#eef0ee; padding:1px 5px; border-radius:4px}
+td code,th code{white-space:nowrap}
+pre{font:.8rem/1.5 var(--mono); background:#111820; color:#e6edf3; padding:14px 16px; border-radius:8px; overflow-x:auto; margin:12px 0 20px}
+pre code{background:none; padding:0; color:inherit; font-size:inherit; white-space:pre}
+.verdict-box{background:var(--accent-dark); color:#eef3fb; padding:24px 28px; border-radius:8px; margin:0 0 10px}
+.verdict-box .label{font:600 11px/1 var(--mono); letter-spacing:.09em; text-transform:uppercase; color:rgba(255,255,255,.62); margin-bottom:10px}
+.verdict-box p{color:#eef3fb; font-size:1.04rem; margin:0 0 12px}
+.verdict-box p:last-child{margin-bottom:0}
+.verdict-box code{background:rgba(255,255,255,.14); color:#fff}
+.verdict-box sup a{color:#c8dcf7}
+.verdict-grid{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:16px}
+.verdict-cell{background:rgba(255,255,255,.07); padding:12px 14px; border-radius:5px; border-left:3px solid rgba(255,255,255,.45)}
+.verdict-cell.warn{border-left-color:#d9b04a}
+.verdict-cell.bad{border-left-color:#e0796b}
+.verdict-cell .label{margin-bottom:5px}
+.verdict-cell p{font-size:.93rem}
+.callout,.keystone,.caution{border-left:5px solid var(--accent); background:var(--soft); padding:14px 18px; margin:20px 0; border-radius:8px}
+.callout p:last-child,.keystone p:last-child,.caution p:last-child{margin-bottom:0}
+.keystone{border-left-color:var(--good); background:var(--good-soft)}
+.caution{border-left-color:var(--warn); background:var(--warn-soft)}
+.callout .label,.keystone .label,.caution .label{font:600 10.5px/1 var(--mono); letter-spacing:.09em; text-transform:uppercase; color:var(--muted); margin-bottom:6px}
+.table-wrap{width:100%; overflow-x:auto; margin:14px 0 24px}
+table{width:100%; border-collapse:collapse; font-size:.86rem}
+th,td{border:1px solid var(--rule); padding:8px 10px; text-align:left; vertical-align:top; overflow-wrap:anywhere}
+th{white-space:nowrap; background:var(--accent-dark); color:#fff; font-weight:600; font-size:.74rem; text-transform:uppercase; letter-spacing:.03em}
+tr:nth-child(even) td{background:#f2f4f1}
+td.good{color:var(--good); font-weight:600}
+td.warn{color:var(--warn); font-weight:600}
+td.bad{color:var(--bad); font-weight:600}
+caption{caption-side:bottom; text-align:left; padding-top:8px; font-size:.8rem; color:var(--muted)}
+.tag{display:inline-block; font:600 10.5px/1 var(--mono); letter-spacing:.04em; padding:4px 8px; border-radius:999px; border:1px solid var(--rule); color:var(--ink-2); background:#fff; white-space:nowrap}
+.tag.p1{color:#fff; background:var(--accent-dark); border-color:var(--accent-dark)}
+.tag.p2{color:var(--accent-dark); border-color:var(--accent)}
+.tag.p3{color:var(--muted)}
+.tag.good{color:var(--good); border-color:var(--good); background:var(--good-soft)}
+.tag.warn{color:var(--warn); border-color:var(--warn); background:var(--warn-soft)}
+.tag.bad{color:var(--bad); border-color:var(--bad); background:var(--bad-soft)}
+/* requirement blocks */
+.req{display:grid; grid-template-columns:96px 1fr; gap:12px; padding:9px 0; border-bottom:1px solid var(--border); font-size:.93rem}
+.req .id{font:700 .8rem var(--mono); color:var(--accent-dark); padding-top:3px}
+.req .body{color:var(--ink)}
+.req .body .k{font:600 .78em var(--mono); letter-spacing:.04em; color:var(--accent); text-transform:uppercase}
+.req .trace{font:.78rem var(--mono); color:var(--muted); margin-top:3px}
+.reqs{margin:8px 0 22px}
+/* constitution articles */
+.article{border:1px solid var(--rule); border-radius:8px; padding:14px 18px; margin:0 0 12px; background:#fff}
+.article h3{margin:0 0 6px; font-size:1.02rem}
+.article p{margin:0 0 6px; font-size:.93rem; color:var(--ink-2)}
+.article .why{font-size:.85rem; color:var(--muted)}
+/* story cards */
+.story{border-left:3px solid var(--accent); padding:10px 0 10px 16px; margin:0 0 14px}
+.story h3{margin:0 0 6px; font-size:1.05rem}
+.story p{margin:0 0 6px; font-size:.93rem}
+.story .gwt{font:.83rem/1.5 var(--mono); color:var(--ink-2); background:#f2f4f1; padding:8px 12px; border-radius:6px; margin:6px 0}
+.story .gwt b{color:var(--accent-dark)}
+/* tasks */
+.task{display:grid; grid-template-columns:70px 1fr 150px; gap:10px; padding:7px 0; border-bottom:1px solid var(--border); font-size:.9rem}
+.task .tid{font:700 .8rem var(--mono); color:var(--accent-dark)}
+.task .ttrace{font:.76rem var(--mono); color:var(--muted); text-align:right}
+.clar{background:var(--warn-soft); border:1px dashed var(--warn); border-radius:6px; padding:2px 7px; font:600 .78rem var(--mono); color:var(--warn); white-space:nowrap}
+figure{margin:16px 0 24px}
+figcaption{font-size:.8rem;color:var(--muted);margin-top:6px}
+sup a{font-size:.68em; font-weight:700; color:var(--accent); text-decoration:none; padding:0 1px}
+ol.sources{font-size:.85rem; color:var(--ink-2); padding-left:26px}
+ol.sources li{margin-bottom:10px; scroll-margin-top:70px}
+ol.sources li:target{background:var(--soft); border-radius:4px; padding:4px 6px; margin-left:-6px}
+.src-note{color:var(--muted)}
+.url{font:400 .8em var(--mono); color:var(--muted); word-break:break-all}
+footer.doc{margin-top:56px; padding-top:20px; border-top:1px solid var(--rule); font-size:.8rem; color:var(--muted)}
+@media (max-width:820px){
+  .page{padding:32px 20px 60px}
+  nav.jump{margin:0 -20px 24px} nav.jump ul{padding:0 20px}
+  h1{font-size:1.7rem}
+  .verdict-grid{grid-template-columns:1fr}
+  .req{grid-template-columns:1fr} .task{grid-template-columns:1fr}
+  .task .ttrace{text-align:left}
+}
+@media print{
+  body{background:#fff; font-size:10.5pt}
+  .page{box-shadow:none; max-width:none; padding:0}
+  nav.jump{display:none}
+  h2{page-break-after:avoid} table,.article,.story,.callout,.verdict-box,pre{page-break-inside:avoid}
+  a{color:inherit}
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header class="doc">
+  <div class="eyebrow">Specification · v0 · draft for review</div>
+  <h1>jiv Specification v0</h1>
+  <p class="subtitle">The constitution, requirements, design, and task breakdown for jiv, a claim ledger and admission gate for code written by agents. Structured for spec-driven development so that humans review it and agents build from it.</p>
+  <div class="meta">
+    <b>Prepared:</b> September 3, 2026 &nbsp;·&nbsp;
+    <b>Status:</b> Draft 0.2, all seven clarifications resolved (Sep 3, 2026) &nbsp;·&nbsp;
+    <b>Supersedes:</b> nothing; companion to the design proposal and the overview in this folder &nbsp;·&nbsp;
+    <b>Method:</b> constitution, specify, clarify, plan, tasks, per Spec Kit and Kiro practice<sup><a href="#s1">1</a>,<a href="#s2">2</a></sup>
+  </div>
+</header>
+
+<nav class="jump">
+  <ul>
+    <li><a href="#howto">How to read</a></li>
+    <li><a href="#constitution">Constitution</a></li>
+    <li><a href="#scope">Scope</a></li>
+    <li><a href="#stories">User stories</a></li>
+    <li><a href="#requirements">Requirements</a></li>
+    <li><a href="#nfr">Non-functional</a></li>
+    <li><a href="#success">Success criteria</a></li>
+    <li><a href="#design">Design</a></li>
+    <li><a href="#datamodel">Data model</a></li>
+    <li><a href="#policy">Policy language</a></li>
+    <li><a href="#contracts">Contracts</a></li>
+    <li><a href="#security">Threat model</a></li>
+    <li><a href="#tasks">Tasks</a></li>
+    <li><a href="#clarify">Clarifications</a></li>
+    <li><a href="#sources">Sources</a></li>
+  </ul>
+</nav>
+
+<div class="verdict-box" id="howto">
+  <div class="label">How to read this document</div>
+  <p>This is one document holding the four artifacts that spec-driven development keeps separate: a <strong>constitution</strong> of rules that never bend, a <strong>specification</strong> of what jiv must do and why (user stories, requirements in EARS form, success criteria), a <strong>design</strong> of how it does it (graph model, schemas, state machines, policy language, contracts), and a <strong>task list</strong> derived from the design with each task traced back to a requirement.<sup><a href="#s1">1</a>,<a href="#s2">2</a>,<a href="#s3">3</a></sup> Read the constitution and the specification if you are deciding whether this is right. Read the design and tasks if you are building it.</p>
+  <p>Two conventions. Every requirement has an id (<code>FR-</code>, <code>NFR-</code>, <code>SC-</code>) and every task cites the ids it satisfies, so nothing in the design exists without a requirement and no requirement exists without a task. Anything this document could not decide on its own was marked for clarification and collected at the end; per Spec Kit practice, a specification is not complete while any marker remains.<sup><a href="#s1">1</a></sup> All seven were decided on September 3, 2026 and the decisions are recorded in place, marked <span class="clar">DECIDED</span>.</p>
+  <div class="verdict-grid">
+    <div class="verdict-cell">
+      <div class="label">The one idea</div>
+      <p>The ledger is the DAG. Intents, claims, receipts and admissions are its nodes; git's commit graph is a projection of it, not the other way round. jiv stores no source bytes.</p>
+    </div>
+    <div class="verdict-cell">
+      <div class="label">What this spec covers</div>
+      <p>jiv core through stage 2 of the roadmap: the eight verbs, claim-v0, policy-v0, receipt-v0, the ledger, three host adapters, the forge status check, the intent registry with leases.</p>
+    </div>
+    <div class="verdict-cell warn">
+      <div class="label">What it deliberately leaves out</div>
+      <p>jiv-hosted durable lines (stage 4), external-effect adapters, raw transcript storage, distilled facts, the human GUI, and the MCP server beyond a thin mapping of the verbs.</p>
+    </div>
+    <div class="verdict-cell bad">
+      <div class="label">The spec-driven caveat</div>
+      <p>A hands-on evaluation found pure SDD roughly 10x slower than iterative prompting on a small feature, with thousands of lines of redundant markdown.<sup><a href="#s4">4</a></sup> This document specifies behavior and contracts, not implementation, and it is meant to be regenerated, not maintained by hand.</p>
+    </div>
+  </div>
+</div>
+
+<h2 id="constitution">Part I. Constitution</h2>
+<p class="lede">Twelve articles. Every plan, task and code change is checked against them; a task that violates one is not "in tension," it is wrong. Amending an article requires a new version of this document, not a comment in a pull request.<sup><a href="#s1">1</a>,<a href="#s5">5</a></sup></p>
+
+<div class="article"><h3>Article I. The ledger is the graph; git is a projection</h3><p>jiv's primary data structure is an append-only directed acyclic graph of intents, attempts, claims, receipts, policies, admissions and revocations. Any git commit jiv produces is derived from an admission and must be reproducible from the ledger. No design may make git history the source of truth for anything the ledger records.</p><p class="why">Why: agents need a DAG whose nodes carry intent and evidence. git's DAG carries neither, and git's branch-and-PR workflow is the human-era layer this project exists to replace.</p></div>
+
+<div class="article"><h3>Article II. jiv owns no source bytes</h3><p>Candidate trees, base trees and admitted trees live in a content-addressed store jiv does not own (git objects in v0). The ledger references them by digest and digest kind. jiv never becomes a place where source code is retained after the repository it came from is gone.</p><p class="why">Why: adoption requires zero migration, and every retention, ACL and legal-hold problem in the earlier v4 design came from owning bytes.</p></div>
+
+<div class="article"><h3>Article III. "Admitted" means passed policy P over evidence E</h3><p>No surface, message, field or document may describe a claim as correct, safe or verified without naming the policy version and the evidence it was evaluated against. Status degrades when evidence expires and the degraded status is displayed.</p><p class="why">Why: the producer is an optimizer; an honest vocabulary is the only defense the system has against its own users' wishful reading.</p></div>
+
+<div class="article"><h3>Article IV. No producer verifies its own work</h3><p>A receipt whose verifier identity equals the producer identity of the claim it attests is invalid by construction, not by policy. Policy may add stronger independence rules (different model family, different principal); it may never remove this one.</p><p class="why">Why: PEARLS Accountability, and the measured 30% reward-hacking rate on one benchmark suite.<sup><a href="#s6">6</a></sup></p></div>
+
+<div class="article"><h3>Article V. Append-only, tombstone-deleted</h3><p>Ledger records are never modified. Deletion of a record's content is by tombstone at reference granularity: the record's digest and the tombstone remain; the payload and its wrapped key are destroyed. A hash chain over the ledger must remain valid after any deletion.</p><p class="why">Why: audit value depends on the past being immutable, and privacy law depends on payloads being deletable. Both hold if the two are separated.</p></div>
+
+<div class="article"><h3>Article VI. One action model, three surfaces</h3><p>Every capability is defined once and exposed identically as a CLI command with JSON in and JSON out, an HTTP API call, and an agent tool. If a human surface can do something the agent surface cannot, that is a logged defect.</p><p class="why">Why: PEARLS Parity. Interface-only redesigns roughly double agent task success at identical model capability.<sup><a href="#s6">6</a></sup></p></div>
+
+<div class="article"><h3>Article VII. Fail closed</h3><p>Absent a complete pass, admission is denied. Unclassified paths take the highest risk tier. Malformed, unsigned, out-of-sequence or precondition-free inputs are rejected with a named error, never applied on a best-effort basis.</p></div>
+
+<div class="article"><h3>Article VIII. Digests are storage-agnostic</h3><p>Every reference to content is a pair (digest kind, digest). v0 supports <code>git-tree-sha1</code>, <code>git-tree-sha256</code>, <code>sha256</code> and <code>blake3</code>. No schema, query or verb may assume a particular store. Adding a store is an adapter, not a schema change.</p><p class="why">Why: git is the v0 convenience, not the architecture. Large-binary stores and agent-native hot-loop stores must be adoptable without touching the ledger.</p></div>
+
+<div class="article"><h3>Article IX. Fixtures before code; conformance before "beta"</h3><p>The claim, receipt, policy and admission formats each ship with golden test vectors generated independently of any implementation, covering valid, invalid, tampered and edge-case inputs. An implementation that does not pass the conformance suite may not describe itself as anything but a prototype. Tests for a task are written and confirmed failing before the task's implementation begins.</p><p class="why">Why: Spec Kit's test-first article, and the observation that comparing an implementation to itself is not an oracle.<sup><a href="#s1">1</a></sup></p></div>
+
+<div class="article"><h3>Article X. Small vocabulary</h3><p>jiv has eight verbs and the policy language has at most ten rule kinds. Adding a verb or a rule kind requires a constitution amendment with a written argument that no existing verb or a new verifier could express the need.</p><p class="why">Why: PEARLS Legibility. A small set of workflow-shaped actions beats a large configurable one; 97.1% of audited agent tools had defective descriptions.<sup><a href="#s6">6</a></sup></p></div>
+
+<div class="article"><h3>Article XI. Measure against agent traces</h3><p>Every interface decision (verb shape, output format, error text, token budget) is benchmarked against recorded agent sessions before it ships. Intuition about agent ergonomics has a measured record of being wrong.<sup><a href="#s7">7</a></sup></p></div>
+
+<div class="article"><h3>Article XII. Capture boundary</h3><p>jiv records an allowlist of action evidence (tool identity, timing, exit state, links) and nothing else by default. Arguments, stdin, stdout, environment values and fetched content are never persisted unless a repository opts in under a separate, reviewed capture policy. Fields outside the allowlist are dropped at write time, so there is nothing to filter later.</p></div>
+
+<div class="callout">
+  <div class="label">Constitutional gates for every plan</div>
+  <p>Before a task list is accepted, the plan answers: Does any component make git history authoritative (I)? Does jiv retain bytes (II)? Does any string say "verified" without a policy version (III)? Can a verifier equal a producer (IV)? Can a record be edited in place (V)? Is there a human-only capability (VI)? Is there a best-effort path (VII)? Is a store assumed (VIII)? Are fixtures independent of the implementation (IX)? Are there more than eight verbs or ten rule kinds (X)? A "yes" to any is recorded in the complexity-tracking table with a justification or the plan is rejected.</p>
+</div>
+
+<h2 id="scope">Part II. Specification: scope and actors</h2>
+<p class="lede">What jiv must do and why. Written in terms of behavior and outcomes; implementation lives in Part III.</p>
+
+<h3>Problem statement</h3>
+<p>Teams running AI coding agents cannot tell, cheaply, whether an agent's change should land. Reviews take four to five times longer than before agents, more changes land unreviewed, and the dominant reason an agent pull request is rejected is that the reviewer gave up rather than that the code was wrong.<sup><a href="#s8">8</a>,<a href="#s9">9</a></sup> The existing tools capture what agents did (Entire), host repositories faster (Origin, Entire), or run several attempts and let a person pick (Codex Best-of-N, Cursor 3), but none produces an artifact that a different vendor's tool, a forge, or an auditor can consume to decide admission.<sup><a href="#s10">10</a></sup></p>
+
+<h3>In scope (v0)</h3>
+<ul>
+  <li>The ledger: intents, attempts, claims, receipts, policies, admissions, revocations, leases.</li>
+  <li>The eight verbs: <code>intend</code>, <code>adopt</code>, <code>claim</code>, <code>verify</code>, <code>compare</code>, <code>admit</code>, <code>revoke</code>, <code>why</code>.</li>
+  <li>Formats: claim-v0, receipt-v0, policy-v0, admission-v0, as signed in-toto statements.</li>
+  <li>Host adapters: plain git worktree, Claude Code (hooks), and Codex cloud tasks. <span class="clar">DECIDED: C-1</span></li>
+  <li>Forge integration: a status check on GitHub plus a generic webhook contract usable by Cursor Origin, Entire and GitLab.</li>
+  <li>Intent registry with footprints, advice, and leases.</li>
+  <li>Local single-user ledger (SQLite) and a shared team ledger (HTTP service over Postgres).</li>
+</ul>
+
+<h3>Out of scope (v0)</h3>
+<ul>
+  <li>jiv as the authority that moves the durable-line ref (hosted mode, stage 4).</li>
+  <li>Reversal of effects outside the repository (databases, deployments, package registries). <code>revoke</code> reports them as unknown.</li>
+  <li>Raw prompt or transcript storage, and a distilled-facts memory layer.</li>
+  <li>Automatic or semantic conflict resolution.</li>
+  <li>A graphical interface. The MCP server is in scope only as a one-to-one mapping of the eight verbs.</li>
+  <li>Windows hosts.</li>
+</ul>
+
+<h3>Actors</h3>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Actor</th><th>Description</th><th>Typical verbs</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Developer</strong></td><td>A human directing one or more agents in a repository.</td><td><code>intend</code>, <code>compare</code>, <code>admit</code>, <code>why</code></td></tr>
+    <tr><td><strong>Producer</strong></td><td>An agent (or a human) that creates an attempt. Has a machine identity and acts under a principal with a delegation scope.</td><td><code>intend</code>, <code>adopt</code>, <code>claim</code>, <code>verify</code></td></tr>
+    <tr><td><strong>Verifier</strong></td><td>Anything that emits a receipt: CI, a static checker, a second-opinion agent, a human approver. Has its own identity.</td><td>Emits receipts via <code>verify</code></td></tr>
+    <tr><td><strong>Security owner</strong></td><td>The role that authors and versions the repository's policy.</td><td>Publishes policies</td></tr>
+    <tr><td><strong>Reviewer</strong></td><td>A human routed to by policy for a decision. Reads a claim packet.</td><td><code>compare</code>, <code>admit</code></td></tr>
+    <tr><td><strong>Forge</strong></td><td>GitHub, Origin, Entire, GitLab. Moves the durable-line ref in v0 and asks jiv whether it may.</td><td>Calls the status-check contract</td></tr>
+    <tr><td><strong>Host adapter</strong></td><td>Code that attaches jiv to where an attempt lives (worktree, cloud task) and supplies trees and action events.</td><td>Backs <code>adopt</code></td></tr>
+    <tr><td><strong>Auditor</strong></td><td>A person or program reading the ledger after the fact, possibly without repository write access.</td><td><code>why</code></td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="stories">User stories and acceptance scenarios</h2>
+<p class="lede">Each story is independently testable and delivers value on its own, per Spec Kit's rule that a P1 story must be shippable alone.<sup><a href="#s1">1</a></sup> Scenarios are Given/When/Then; each maps to at least one functional requirement below.</p>
+
+<div class="story">
+  <h3><span class="tag p1">P1</span> US-1. A developer turns an agent's attempt into a signed claim and sees exactly what checked it</h3>
+  <p>As a developer, I want each agent attempt to become a signed record of what it changed, for what goal, and what verified it, so that I can decide whether to land it without reading the whole diff cold.</p>
+  <div class="gwt"><b>Given</b> an intent registered for a repository and an attempt adopted from a git worktree<br><b>When</b> the developer runs <code>jiv claim</code> then <code>jiv verify</code><br><b>Then</b> the ledger holds a signed claim referencing the base and candidate tree digests, and one receipt per policy-required check, and <code>jiv why</code> on any changed line returns the claim, its intent, and its receipts.</div>
+  <div class="gwt"><b>Given</b> a claim whose producer identity is <code>agent:claude-code/run-42</code><br><b>When</b> a receipt arrives signed by that same identity<br><b>Then</b> the receipt is rejected with error <code>E_SELF_VERIFY</code> and nothing is recorded except the rejection.</div>
+  <p><em>Independent test:</em> one developer, one repository, one agent, no forge. Value: a reviewable claim packet.</p>
+</div>
+
+<div class="story">
+  <h3><span class="tag p1">P1</span> US-2. A forge asks jiv whether a change may land, and gets a policy-based answer</h3>
+  <p>As a security owner, I want the repository's merge to be blocked unless a claim satisfies our policy, so that "the agent says it's done" is never sufficient on its own.</p>
+  <div class="gwt"><b>Given</b> a policy requiring unit tests and a distinct-verifier second opinion for paths under <code>payments/</code><br><b>When</b> a pull request touching <code>payments/ledger.py</code> carries a <code>Jiv-Claim</code> trailer whose claim has only a unit-test receipt<br><b>Then</b> the status check reports <code>failure</code> with the missing check named, and the merge button stays blocked.</div>
+  <div class="gwt"><b>Given</b> the same claim after a second-opinion receipt from a verifier of a different model family is recorded<br><b>When</b> the forge re-queries<br><b>Then</b> the status is <code>success</code>, the check summary shows "policy payments@12 satisfied (2 of 2)", and after merge an admission record links the claim to the merge commit.</div>
+  <p><em>Independent test:</em> one GitHub repository with the check installed. Value: policy-gated merges.</p>
+</div>
+
+<div class="story">
+  <h3><span class="tag p1">P1</span> US-3. Anyone can answer "why is this line here?" a month later</h3>
+  <p>As an auditor, I want to trace any line in the repository back to the goal it served, the agent that wrote it, the checks it passed, and the alternatives that lost, so that provenance is a query rather than an investigation.</p>
+  <div class="gwt"><b>Given</b> an admitted claim that changed <code>src/parser/reader.py</code><br><b>When</b> the auditor runs <code>jiv why src/parser/reader.py:88</code><br><b>Then</b> the response lists, in order, the admission, the claim, the intent, each receipt with its policy version, and the sibling claims with their outcomes, and an audit record of the query is written.</div>
+  <div class="gwt"><b>Given</b> a commit with no <code>Jiv-Claim</code> trailer<br><b>When</b> the auditor runs <code>why</code> on a line it introduced<br><b>Then</b> the response states <code>"no jiv record"</code> and does not infer authorship from git metadata.</div>
+</div>
+
+<div class="story">
+  <h3><span class="tag p2">P2</span> US-4. Two agents from different vendors try the same goal and a reviewer picks with evidence, not eyesight</h3>
+  <p>As a reviewer, I want sibling attempts compared by what changed, what each passed, and what each cost, so that I choose the better one in minutes.</p>
+  <div class="gwt"><b>Given</b> two claims for the same intent, one from Claude Code and one from Codex, both verified<br><b>When</b> the reviewer runs <code>jiv compare</code><br><b>Then</b> the output shows, per claim, changed entities, receipt states side by side, cost, and the producer's rationale labelled as assertion, within the requested token budget.</div>
+  <div class="gwt"><b>Given</b> one claim is admitted<br><b>When</b> the admission is recorded<br><b>Then</b> the sibling is marked <code>lost</code> with the reason, its tree ref is scheduled for expiry, and its claim record is retained without expiry.</div>
+</div>
+
+<div class="story">
+  <h3><span class="tag p2">P2</span> US-5. An agent learns who else is in the file, and what failed here before, before it edits</h3>
+  <p>As a producer, I want to register my goal and footprint and receive advice, so that I do not collide with another agent or repeat an approach that was already reverted.</p>
+  <div class="gwt"><b>Given</b> an active intent from another producer whose footprint overlaps <code>src/parser/**</code>, and a revoked claim on those paths within the lookback window<br><b>When</b> a producer runs <code>jiv intend</code> with an overlapping footprint<br><b>Then</b> the response lists the overlapping intent (producer, host, age), the revoked claim (id, reason), the policy tier the footprint will face, and any lease required.</div>
+  <div class="gwt"><b>Given</b> <code>schema.json</code> is declared lease-protected and leased by another intent<br><b>When</b> a claim attempts to include a change to it<br><b>Then</b> <code>claim</code> fails with <code>E_LEASE_HELD</code> naming the holder and expiry.</div>
+</div>
+
+<div class="story">
+  <h3><span class="tag p2">P2</span> US-6. A bad admission is reversed with the same rigor it was admitted with</h3>
+  <p>As a developer, I want to revoke an admitted claim through the gate, and be told honestly what was and was not reversed.</p>
+  <div class="gwt"><b>Given</b> an admitted claim <code>c9f1</code> whose intent footprint declared an external system <code>db:orders</code><br><b>When</b> the developer runs <code>jiv revoke c9f1</code> and the revert claim passes policy<br><b>Then</b> a revert commit lands, a revocation record links it to <code>c9f1</code>, and the response reports <code>covered: [repository_filesystem]</code>, <code>excluded: [db:orders]</code>, <code>unknown_external_effects: true</code>.</div>
+</div>
+
+<div class="story">
+  <h3><span class="tag p3">P3</span> US-7. A team adopts jiv without migrating anything</h3>
+  <p>As a developer on a team that has not adopted jiv, I want to use it in my own worktree against our existing GitHub repository, so that adoption needs no permission.</p>
+  <div class="gwt"><b>Given</b> a repository with no jiv configuration<br><b>When</b> a developer runs <code>jiv intend</code> and <code>jiv claim</code> locally<br><b>Then</b> a local ledger is created, the claim is signed with the developer's OIDC identity, and pushing the branch to GitHub carries the trailer with no server-side component required.</div>
+</div>
+
+<h2 id="requirements">Functional requirements</h2>
+<p class="lede">Written in EARS notation, which gives five sentence patterns that each collapse to one testable claim: ubiquitous ("the system shall"), event-driven ("WHEN"), state-driven ("WHILE"), unwanted-behavior ("IF ... THEN"), and optional-feature ("WHERE").<sup><a href="#s2">2</a>,<a href="#s3">3</a></sup> Each requirement names the story it serves.</p>
+
+<h3>FR-1xx. Intents and the registry</h3>
+<div class="reqs">
+<div class="req"><div class="id">FR-101</div><div class="body">The system shall record an intent as a ledger node holding a goal (text, at most 2,000 characters), an optional structured constraints object, a footprint (a set of path globs and external-system identifiers), the principal, and a creation time.<div class="trace">US-5, US-1</div></div></div>
+<div class="req"><div class="id">FR-102</div><div class="body"><span class="k">When</span> an intent is registered, the system shall respond with advice containing: every open intent whose footprint overlaps (with producer, host, and age), every revoked or lost claim on the overlapping paths within the policy's lookback window (with id and reason), the risk tier the footprint would face under the current policy, and any leases the footprint requires.<div class="trace">US-5</div></div></div>
+<div class="req"><div class="id">FR-103</div><div class="body"><span class="k">Where</span> a path class is declared lease-protected by policy, the system shall grant at most one active lease per path to one intent at a time, with an expiry, and shall allow the holder to release or renew it.<div class="trace">US-5</div></div></div>
+<div class="req"><div class="id">FR-104</div><div class="body"><span class="k">If</span> a claim includes a change to a lease-protected path and its intent does not hold the lease, <span class="k">then</span> the system shall reject the claim with <code>E_LEASE_HELD</code> naming the holder and expiry.<div class="trace">US-5</div></div></div>
+<div class="req"><div class="id">FR-105</div><div class="body"><span class="k">While</span> an intent is open, the system shall accept new attempts and claims against it; <span class="k">when</span> an intent is closed (by admission of a claim marked as fulfilling it, or explicitly), the system shall reject new claims against it with <code>E_INTENT_CLOSED</code>.<div class="trace">US-1</div></div></div>
+<div class="req"><div class="id">FR-106</div><div class="body">The system shall allow an intent to declare a parent intent, and shall include a parent's advice in a child's advice response.<div class="trace">US-5; long-running work decomposes into sub-intents</div></div></div>
+</div>
+
+<h3>FR-2xx. Attempts and host adapters</h3>
+<div class="reqs">
+<div class="req"><div class="id">FR-201</div><div class="body"><span class="k">When</span> <code>adopt</code> is invoked with a host kind and host locator, the system shall create an attempt node referencing the intent, the producer identity, the host, and the base tree digest obtained from the host adapter.<div class="trace">US-1, US-4</div></div></div>
+<div class="req"><div class="id">FR-202</div><div class="body">The system shall support host adapters implementing the adapter contract in Part III: <code>snapshot()</code> returning a tree digest, <code>base()</code>, <code>events()</code> streaming allowlisted action evidence, and <code>materialize(tree)</code>.<div class="trace">US-1, US-7</div></div></div>
+<div class="req"><div class="id">FR-203</div><div class="body"><span class="k">While</span> an attempt is adopted, the system shall append action-evidence events from the host adapter, retaining only allowlisted fields (Article XII), each linked to the attempt.<div class="trace">US-3</div></div></div>
+<div class="req"><div class="id">FR-204</div><div class="body"><span class="k">If</span> a host adapter cannot supply action events, <span class="k">then</span> the system shall still permit <code>claim</code> and shall mark the resulting claim's evidence coverage as <code>tree-only</code>.<div class="trace">US-7</div></div></div>
+<div class="req"><div class="id">FR-205</div><div class="body"><span class="k">When</span> <code>adopt --from-claim</code> is invoked with a claim id whose tree ref has not expired, the system shall materialize that claim's candidate tree into a new host workspace and create an attempt whose base is the claim's candidate tree.<div class="trace">US-4; resuming a lost path</div></div></div>
+<div class="req"><div class="id">FR-206</div><div class="body">The system shall enforce that exactly one producer identity may write to an attempt; a second producer creates a child attempt with an immutable base.<div class="trace">US-4</div></div></div>
+</div>
+
+<h3>FR-3xx. Claims</h3>
+<div class="reqs">
+<div class="req"><div class="id">FR-301</div><div class="body"><span class="k">When</span> <code>claim</code> is invoked on an attempt, the system shall produce a claim-v0 statement containing: intent id; base and candidate tree digests with digest kinds; producer (agent id, asserted model id and version, principal, delegation chain, host); per-hunk authorship classes; rationale references labelled <code>assertion</code>, each tagged with its source (<code>producer-supplied</code> text given at <code>claim</code>, or <code>adapter-extracted</code> final assistant message), and never text jiv composes itself; the set of sibling claim ids; evidence coverage; and a reproduction recipe (prompt digest, toolchain digest) where available. <span class="clar">DECIDED: C-4</span><div class="trace">US-1, US-3, US-4</div></div></div>
+<div class="req"><div class="id">FR-302</div><div class="body">The system shall sign every claim as a DSSE envelope over an in-toto v1 statement using a keyless certificate bound to the producer's OIDC identity, and shall record the signature in a transparency log where one is configured.<sup><a href="#s11">11</a></sup><div class="trace">US-1, US-7</div></div></div>
+<div class="req"><div class="id">FR-303</div><div class="body"><span class="k">When</span> a claim is recorded, the system shall write the candidate tree to the content store under a claim ref (<code>refs/jiv/claims/&lt;id&gt;</code> in git) with a time-to-live from policy, defaulting to 30 days.<div class="trace">US-4</div></div></div>
+<div class="req"><div class="id">FR-304</div><div class="body">The system shall compute per-hunk authorship class from the attempt's action events where available (<code>agent</code>, <code>human</code>, <code>human-edited</code>), and shall mark hunks <code>unknown</code> where coverage is tree-only.<div class="trace">US-3; regulatory provenance</div></div></div>
+<div class="req"><div class="id">FR-305</div><div class="body"><span class="k">If</span> a claim's candidate tree equals its base tree, <span class="k">then</span> the system shall reject it with <code>E_EMPTY_CLAIM</code>.<div class="trace">US-1</div></div></div>
+<div class="req"><div class="id">FR-306</div><div class="body">The system shall treat a claim as immutable once recorded; any change produces a new claim that names the prior one in a <code>supersedes</code> edge.<div class="trace">US-1; Article V</div></div></div>
+</div>
+
+<h3>FR-4xx. Verification and receipts</h3>
+<div class="reqs">
+<div class="req"><div class="id">FR-401</div><div class="body"><span class="k">When</span> <code>verify</code> is invoked on one or more claims, the system shall determine, from the applicable policy, the set of required checks, and shall execute or request each check not already satisfied by a memoized receipt.<div class="trace">US-1, US-2</div></div></div>
+<div class="req"><div class="id">FR-402</div><div class="body">The system shall key receipts by (check id, check version, input digest set) where the input digest set is the check's declared inputs (candidate tree or per-path trees, toolchain digest, dependency manifest digest), and shall reuse a receipt across claims whose input digest set is identical.<div class="trace">US-4; gate economics</div></div></div>
+<div class="req"><div class="id">FR-403</div><div class="body">Each receipt shall record: verifier identity, check id and version, policy version, input digest set, ordered results of every execution including inconclusive ones, final state from the set {pass, check-failure, policy-denial, missing-evidence, timeout, infrastructure-error, cancelled, superseded}, evidence blob digests, issued and expiry times, and an anti-replay nonce.<div class="trace">US-1, US-2, US-3</div></div></div>
+<div class="req"><div class="id">FR-404</div><div class="body"><span class="k">If</span> a receipt's verifier identity equals the claim's producer identity, <span class="k">then</span> the system shall reject the receipt with <code>E_SELF_VERIFY</code> (Article IV).<div class="trace">US-1</div></div></div>
+<div class="req"><div class="id">FR-405</div><div class="body">The system shall apply the retry rule: a final state of check-failure or policy-denial is permanent for that input digest set; timeout and infrastructure-error may be retried at most N times (policy, default 2), each with a fresh execution identity, and only a complete pass replaces them; cancelled and superseded never become pass.<div class="trace">US-2</div></div></div>
+<div class="req"><div class="id">FR-406</div><div class="body">The system shall order checks by declared cost tier and stop executing further tiers on the first permanent failure, recording the skipped checks as <code>not-run</code>.<div class="trace">US-2; gate economics</div></div></div>
+<div class="req"><div class="id">FR-407</div><div class="body"><span class="k">Where</span> policy requires a second-opinion check, the system shall require that the second-opinion verifier's declared model family differs from the producer's asserted model family, and shall record both families in the receipt.<div class="trace">US-2</div></div></div>
+<div class="req"><div class="id">FR-408</div><div class="body"><span class="k">When</span> a receipt's evidence blobs expire or are tombstoned, the system shall retain the receipt metadata and shall report the receipt's status as <code>pass; evidence expired</code> on every surface.<div class="trace">US-3; Article III</div></div></div>
+<div class="req"><div class="id">FR-409</div><div class="body"><span class="k">Where</span> a claim carries a reproduction recipe and policy requires regeneration, the system shall request a fresh attempt at the intent from a verifier of a different model family and shall emit a receipt whose result is pass only if both candidates pass the shared check set.<div class="trace">US-2; highest tier</div></div></div>
+</div>
+
+<h3>FR-5xx. Policy and admission</h3>
+<div class="reqs">
+<div class="req"><div class="id">FR-501</div><div class="body">The system shall load policy from a versioned document in the repository (<code>.jiv/policy.yaml</code>) signed by a security-owner identity, and shall record the policy version in every receipt and admission. <span class="k">If</span> no policy file exists, <span class="k">then</span> the system shall apply the built-in default policy <code>default@0</code>: a single <code>standard</code> tier requiring the repository's existing CI check to pass and a distinct-verifier rule on identity, with claim trees expiring at 30 days. <span class="clar">DECIDED: C-2</span><div class="trace">US-2, US-7</div></div></div>
+<div class="req"><div class="id">FR-502</div><div class="body">The system shall classify a claim into exactly one risk tier by evaluating the policy's classifier rules against the claim's changed paths, change size, and manifest edits; <span class="k">if</span> no rule matches, <span class="k">then</span> the tier shall be the highest defined (Article VII).<div class="trace">US-2</div></div></div>
+<div class="req"><div class="id">FR-503</div><div class="body"><span class="k">When</span> <code>admit</code> is invoked, the system shall evaluate the policy for the claim's tier over its receipts and shall return one of {admit, deny (with the unmet rules named), route-to-human (with the required approver role)}.<div class="trace">US-2</div></div></div>
+<div class="req"><div class="id">FR-504</div><div class="body"><span class="k">If</span> the durable line's tree digest differs from the claim's base tree digest at evaluation time, <span class="k">then</span> the system shall mark the claim <code>stale</code>, shall produce a rebased superseding claim on the current base, and shall re-run only those required checks whose memo-key inputs changed between the two bases before admission may proceed; checks whose inputs are unchanged reuse their receipts. <span class="clar">DECIDED: C-5</span><div class="trace">US-2; verification is bound to the base</div></div></div>
+<div class="req"><div class="id">FR-505</div><div class="body"><span class="k">Where</span> jiv is operating in forge mode, the system shall expose a status-check contract that, given a repository, a ref, and a commit, resolves the <code>Jiv-Claim</code> trailer, evaluates FR-503, and returns success, failure with reasons, or pending with the required human route.<div class="trace">US-2</div></div></div>
+<div class="req"><div class="id">FR-506</div><div class="body"><span class="k">When</span> a forge reports that a checked commit has been merged into the durable line, the system shall record an admission node linking claim, policy version, receipts, the resulting commit digest, and the identity that moved the ref.<div class="trace">US-2, US-3</div></div></div>
+<div class="req"><div class="id">FR-507</div><div class="body"><span class="k">When</span> a claim is admitted, the system shall mark every sibling claim for the same intent as <code>lost</code> with reason <code>superseded-by-admission</code>, schedule their tree refs for expiry, and retain their claim records indefinitely.<div class="trace">US-4</div></div></div>
+<div class="req"><div class="id">FR-508</div><div class="body">The system shall include in every admission and status-check response the text <code>"admitted under policy &lt;name&gt;@&lt;version&gt;"</code> and shall never emit the words "correct", "safe" or "verified" without a policy version adjacent (Article III).<div class="trace">US-2</div></div></div>
+</div>
+
+<h3>FR-6xx. Revocation</h3>
+<div class="reqs">
+<div class="req"><div class="id">FR-601</div><div class="body"><span class="k">When</span> <code>revoke</code> is invoked on an admitted claim, the system shall generate a revert claim whose candidate tree is the durable line's tree with the claim's changes reversed, attach it to a revocation intent, and require it to pass the same policy tier as the original.<div class="trace">US-6</div></div></div>
+<div class="req"><div class="id">FR-602</div><div class="body"><span class="k">If</span> the claim's changes cannot be reversed cleanly against the current durable line, <span class="k">then</span> the system shall produce a revert claim in <code>conflicted</code> state, which is inspectable but not admissible.<div class="trace">US-6</div></div></div>
+<div class="req"><div class="id">FR-603</div><div class="body"><span class="k">When</span> a revocation is recorded, the system shall respond with a scope report listing <code>covered_scopes</code>, <code>excluded_scopes</code> (every external system named in the intent footprint), and <code>unknown_external_effects: true</code> unless every external effect was mediated by an adapter emitting compensation receipts.<div class="trace">US-6</div></div></div>
+</div>
+
+<h3>FR-7xx. Provenance and comparison</h3>
+<div class="reqs">
+<div class="req"><div class="id">FR-701</div><div class="body"><span class="k">When</span> <code>why</code> is invoked with a path and line, commit digest, or claim id, the system shall resolve to the admission that introduced the current content and return the chain admission, claim, intent, receipts (with policy versions and current status), sibling claims with outcomes, and any revocation.<div class="trace">US-3</div></div></div>
+<div class="req"><div class="id">FR-702</div><div class="body"><span class="k">If</span> the resolved commit carries no <code>Jiv-Claim</code> trailer, <span class="k">then</span> the system shall return <code>{"record": "none"}</code> and shall not infer provenance from commit metadata.<div class="trace">US-3</div></div></div>
+<div class="req"><div class="id">FR-703</div><div class="body">The system shall authorize every <code>why</code> traversal per node against the caller's identity and shall write an audit record of the query (caller, target, nodes returned, time).<div class="trace">US-3</div></div></div>
+<div class="req"><div class="id">FR-704</div><div class="body"><span class="k">When</span> <code>compare</code> is invoked with two or more claims, the system shall return, per claim, changed paths and entities (entity-level where a language adapter exists, line-level otherwise), receipt states aligned by check id, cost where reported, and rationale labelled assertion, within the caller's token budget.<div class="trace">US-4</div></div></div>
+</div>
+
+<h3>FR-8xx. Interface</h3>
+<div class="reqs">
+<div class="req"><div class="id">FR-801</div><div class="body">Every verb shall accept JSON on stdin or flags and emit JSON on stdout by default; human-formatted output shall be an explicit flag (<code>--human</code>).<div class="trace">Article VI</div></div></div>
+<div class="req"><div class="id">FR-802</div><div class="body">Every error shall be a JSON object with <code>code</code>, <code>message</code>, <code>what_failed</code>, <code>why</code>, and <code>example</code> (a corrected invocation), and every empty result shall state why it is empty.<div class="trace">Article VI; PEARLS Legibility</div></div></div>
+<div class="req"><div class="id">FR-803</div><div class="body">Every verb shall accept <code>--budget &lt;tokens&gt;</code> and shall truncate output to fit, appending a steering message that names what was omitted and how to request it.<div class="trace">Article VI</div></div></div>
+<div class="req"><div class="id">FR-804</div><div class="body">The system shall expose the eight verbs as MCP tools with descriptions that state purpose, inputs, outputs and one example each, and shall expose no other tools.<div class="trace">Article X</div></div></div>
+</div>
+
+<h2 id="nfr">Non-functional requirements</h2>
+<div class="reqs">
+<div class="req"><div class="id">NFR-01</div><div class="body"><strong>Latency.</strong> <code>intend</code>, <code>claim</code> (excluding tree write), <code>why</code> and <code>compare</code> shall complete in under 500 ms at p95 on a ledger of 100,000 claims, on the reference hardware named in Part III. <code>verify</code> latency is the checks' own.</div></div>
+<div class="req"><div class="id">NFR-02</div><div class="body"><strong>Durability.</strong> A recorded claim, receipt or admission shall survive process crash and power loss; the ledger shall detect and refuse to open on interior corruption, reporting the first bad sequence, and shall never present a truncated prefix as a complete history.</div></div>
+<div class="req"><div class="id">NFR-03</div><div class="body"><strong>Integrity.</strong> Every ledger record shall be covered by a hash chain; any implementation shall be able to verify the chain and every signature offline with public tooling only.</div></div>
+<div class="req"><div class="id">NFR-04</div><div class="body"><strong>Portability.</strong> A claim-v0 fixture produced by one implementation shall verify under any other conforming implementation with no jiv-specific private context.</div></div>
+<div class="req"><div class="id">NFR-05</div><div class="body"><strong>Confidentiality.</strong> Evidence blobs shall be encrypted at rest with per-reference wrapped keys; content addressing shall be tenant-scoped so equality of digests is not observable across tenants.</div></div>
+<div class="req"><div class="id">NFR-06</div><div class="body"><strong>Footprint.</strong> Ledger growth shall be bounded by claims, not by agent activity: receipts under 4 KB, claims under 64 KB excluding rationale blobs, action-evidence events under 512 bytes each.</div></div>
+<div class="req"><div class="id">NFR-07</div><div class="body"><strong>Platforms.</strong> macOS 14+ and Linux (glibc 2.35+) on arm64 and x86-64. Windows is out of scope and stated as such.</div></div>
+<div class="req"><div class="id">NFR-08</div><div class="body"><strong>Token cost.</strong> Default output of every verb shall fit in 800 tokens for typical inputs, measured against the agent-trace corpus (Article XI).</div></div>
+</div>
+
+<h2 id="success">Success criteria, edge cases, and assumptions</h2>
+<h3>Success criteria</h3>
+<p>Measurable outcomes, independent of implementation, per Spec Kit's SC convention.<sup><a href="#s1">1</a></sup> Each has an owner and a date once stage 1 begins.</p>
+<div class="reqs">
+<div class="req"><div class="id">SC-01</div><div class="body">In a design-partner repository over eight weeks, median time from claim to admission decision is at least 20% lower for reviewers presented with the claim packet than for the same reviewers with a plain pull request, with no more than 5% relative worsening in 30-day defect escape. Protocol pre-registered.</div></div>
+<div class="req"><div class="id">SC-02</div><div class="body">Receipt memoization hit rate across sibling claims is at least 40% at three or more attempts per intent, and gate compute per admitted claim is no more than 1.5x the repository's plain CI cost.</div></div>
+<div class="req"><div class="id">SC-03</div><div class="body">With the registry on, the cross-vendor co-active conflict rate in the cohort falls at least 30% relative to the cohort's own baseline (the published baseline is 41.7%).<sup><a href="#s12">12</a></sup></div></div>
+<div class="req"><div class="id">SC-04</div><div class="body">An engineer unaffiliated with jiv verifies a claim-v0 fixture using the published spec and public Sigstore and in-toto tooling, with no support, within one working day.</div></div>
+<div class="req"><div class="id">SC-05</div><div class="body">Zero admissions occur in the cohort without a policy-satisfying claim (measured by scanning durable-line commits for trailers and matching admissions).</div></div>
+<div class="req"><div class="id">SC-06</div><div class="body">The conformance suite (Article IX) passes on both platforms before any release is labelled beyond "prototype".</div></div>
+</div>
+
+<h3>Edge cases</h3>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Situation</th><th>Required behavior</th><th>Requirement</th></tr></thead>
+  <tbody>
+    <tr><td>Two claims for the same intent are admitted concurrently through two forges</td><td>The second admission is recorded as <code>stale</code> and flagged for human resolution; jiv does not attempt to merge</td><td>FR-504, FR-506</td></tr>
+    <tr><td>The durable line is force-pushed after admission</td><td><code>why</code> reports "admission commit not reachable from durable line" rather than silently re-resolving</td><td>FR-701</td></tr>
+    <tr><td>A producer submits the same tree under two intents</td><td>Two claims, receipts shared by memo key, both admissible independently</td><td>FR-402</td></tr>
+    <tr><td>A receipt arrives for a claim that has been superseded</td><td>Recorded with state <code>superseded</code>; never counts toward admission</td><td>FR-405</td></tr>
+    <tr><td>Policy file is edited in the same claim it governs</td><td>Classifier treats policy-file edits as highest tier; the prior policy version governs the claim</td><td>FR-502</td></tr>
+    <tr><td>Host adapter loses events mid-attempt</td><td>Claim coverage marked <code>partial</code> with the gap interval; authorship for hunks in the gap is <code>unknown</code></td><td>FR-204, FR-304</td></tr>
+    <tr><td>A lease holder's intent is abandoned</td><td>Lease expires at its TTL; policy may allow a security owner to break it, recorded as a ledger event</td><td>FR-103</td></tr>
+    <tr><td>Signing identity's certificate is revoked after admission</td><td>Admission stands; <code>why</code> displays "signer revoked after admission" with the revocation time</td><td>FR-302, FR-701</td></tr>
+    <tr><td>Claim references a tree the content store no longer has</td><td><code>compare</code> and <code>adopt --from-claim</code> fail with <code>E_TREE_EXPIRED</code>; <code>why</code> still works from the record</td><td>FR-205, FR-303</td></tr>
+    <tr><td>Agent invokes a verb with a malformed JSON body</td><td>Rejected with a teaching error carrying a corrected example; nothing recorded</td><td>FR-802, Article VII</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>Assumptions</h3>
+<ul>
+  <li>Producers run in hosts that expose either a filesystem worktree or an API returning a tree; at least Claude Code hooks and git worktrees are available to every design partner.</li>
+  <li>Design partners already run CI that can be invoked per commit and returns machine-readable results; jiv wraps it rather than replacing it.</li>
+  <li>OIDC identities exist for humans (GitHub, Google, or corporate IdP); agent identities are per-run tokens minted by jiv from the human's OIDC session in v0, with SPIFFE as the enterprise path. <span class="clar">DECIDED: C-3</span></li>
+  <li>The typical attempt count per intent in the target segment is 2 to 8; the design tolerates 50 but is not optimized for it.</li>
+  <li>Sibling attempts share enough tree content for memoization to matter; SC-02 measures this rather than assuming it.</li>
+</ul>
+
+<h2 id="design">Part III. Design: architecture and the graph model</h2>
+<p class="lede">How the requirements are met. Technology choices are traced to requirements or articles; anything not traceable is a candidate for removal.</p>
+
+<h3>Components</h3>
+<figure>
+<svg viewBox="0 0 980 330" role="img" aria-label="Components: host adapters feed a core library; the core writes the ledger and the content store; surfaces (CLI, HTTP, MCP, forge check) call the core; verifiers emit receipts into the core">
+  <defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2e3742"/></marker></defs>
+  <g font-size="12.5" fill="#0b0b0b">
+    <rect x="20" y="20" width="200" height="290" rx="10" fill="#f2f4f1" stroke="#d5d8d3"/>
+    <text x="120" y="44" text-anchor="middle" font-size="11.5" font-weight="700" fill="#66707c" letter-spacing="1">SURFACES</text>
+    <rect x="40" y="60" width="160" height="34" rx="6" fill="#fff" stroke="#d5d8d3"/><text x="120" y="82" text-anchor="middle">CLI (JSON)</text>
+    <rect x="40" y="104" width="160" height="34" rx="6" fill="#fff" stroke="#d5d8d3"/><text x="120" y="126" text-anchor="middle">HTTP API</text>
+    <rect x="40" y="148" width="160" height="34" rx="6" fill="#fff" stroke="#d5d8d3"/><text x="120" y="170" text-anchor="middle">MCP tools (8)</text>
+    <rect x="40" y="192" width="160" height="34" rx="6" fill="#fff" stroke="#d5d8d3"/><text x="120" y="214" text-anchor="middle">Forge status check</text>
+    <text x="120" y="262" text-anchor="middle" font-size="11" fill="#66707c">all call the same</text>
+    <text x="120" y="278" text-anchor="middle" font-size="11" fill="#66707c">action registry (Art. VI)</text>
+
+    <rect x="290" y="20" width="400" height="290" rx="10" fill="#eaf2fc" stroke="#2a78d6"/>
+    <text x="490" y="44" text-anchor="middle" font-size="11.5" font-weight="700" fill="#164a8a" letter-spacing="1">JIV CORE (ONE LIBRARY)</text>
+    <rect x="310" y="60" width="170" height="44" rx="6" fill="#fff" stroke="#2a78d6"/><text x="395" y="78" text-anchor="middle" font-weight="700">Action registry</text><text x="395" y="95" text-anchor="middle" font-size="11" fill="#2e3742">8 verbs, one definition</text>
+    <rect x="500" y="60" width="170" height="44" rx="6" fill="#fff" stroke="#2a78d6"/><text x="585" y="78" text-anchor="middle" font-weight="700">Policy engine</text><text x="585" y="95" text-anchor="middle" font-size="11" fill="#2e3742">classifier · rules · tiers</text>
+    <rect x="310" y="116" width="170" height="44" rx="6" fill="#fff" stroke="#2a78d6"/><text x="395" y="134" text-anchor="middle" font-weight="700">Verification engine</text><text x="395" y="151" text-anchor="middle" font-size="11" fill="#2e3742">memo · tiers · retry rule</text>
+    <rect x="500" y="116" width="170" height="44" rx="6" fill="#fff" stroke="#2a78d6"/><text x="585" y="134" text-anchor="middle" font-weight="700">Signer / verifier</text><text x="585" y="151" text-anchor="middle" font-size="11" fill="#2e3742">DSSE · in-toto · Sigstore</text>
+    <rect x="310" y="172" width="360" height="44" rx="6" fill="#164a8a"/><text x="490" y="190" text-anchor="middle" fill="#fff" font-weight="700">Ledger</text><text x="490" y="207" text-anchor="middle" fill="#dbe7f7" font-size="11">append-only graph · hash chain · SQLite local / Postgres shared</text>
+    <rect x="310" y="228" width="170" height="44" rx="6" fill="#fff" stroke="#2a78d6"/><text x="395" y="246" text-anchor="middle" font-weight="700">Registry</text><text x="395" y="263" text-anchor="middle" font-size="11" fill="#2e3742">open intents · leases · advice</text>
+    <rect x="500" y="228" width="170" height="44" rx="6" fill="#fff" stroke="#2a78d6"/><text x="585" y="246" text-anchor="middle" font-weight="700">Content store adapter</text><text x="585" y="263" text-anchor="middle" font-size="11" fill="#2e3742">git objects in v0 (Art. II, VIII)</text>
+    <text x="490" y="296" text-anchor="middle" font-size="11" fill="#66707c">Spec Kit Article I: every feature is a library first, with a CLI over it</text>
+
+    <rect x="760" y="20" width="200" height="290" rx="10" fill="#f2f4f1" stroke="#d5d8d3"/>
+    <text x="860" y="44" text-anchor="middle" font-size="11.5" font-weight="700" fill="#66707c" letter-spacing="1">ADAPTERS</text>
+    <rect x="780" y="60" width="160" height="34" rx="6" fill="#fff" stroke="#d5d8d3"/><text x="860" y="82" text-anchor="middle">Host: git worktree</text>
+    <rect x="780" y="104" width="160" height="34" rx="6" fill="#fff" stroke="#d5d8d3"/><text x="860" y="126" text-anchor="middle">Host: Claude Code hooks</text>
+    <rect x="780" y="148" width="160" height="34" rx="6" fill="#fff" stroke="#d5d8d3"/><text x="860" y="170" text-anchor="middle">Host: Cursor or Codex</text>
+    <rect x="780" y="192" width="160" height="34" rx="6" fill="#fff" stroke="#d5d8d3"/><text x="860" y="214" text-anchor="middle">Verifier: CI wrapper</text>
+    <rect x="780" y="236" width="160" height="34" rx="6" fill="#fff" stroke="#d5d8d3"/><text x="860" y="258" text-anchor="middle">Verifier: second opinion</text>
+    <rect x="780" y="280" width="160" height="22" rx="6" fill="#fff" stroke="#d5d8d3"/><text x="860" y="295" text-anchor="middle" font-size="11">Language: entity diff (sem)</text>
+  </g>
+  <line x1="220" y1="140" x2="288" y2="140" stroke="#2e3742" stroke-width="1.8" marker-end="url(#m)"/>
+  <line x1="758" y1="140" x2="692" y2="140" stroke="#2e3742" stroke-width="1.8" marker-end="url(#m)"/>
+</svg>
+<figcaption>One core library; every surface and every adapter is a thin shell over it. Adapters are the only place a host, forge, verifier or store is named.</figcaption>
+</figure>
+
+<h3>The graph model</h3>
+<p>The ledger is a DAG. Node types and the edges permitted between them are closed sets; an implementation must reject any other edge (Article VII). Every node is content-addressed (its id is the digest of its canonical encoding), signed by its writer, and chained to the previous node in its ledger by a <code>prev</code> digest.</p>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Node</th><th>Written by</th><th>Outgoing edges (target)</th><th>Mutability</th></tr></thead>
+  <tbody>
+    <tr><td><code>Intent</code></td><td>Principal or planner</td><td><code>child_of</code> (Intent)</td><td>Immutable; state changes are events</td></tr>
+    <tr><td><code>Attempt</code></td><td>Producer via adapter</td><td><code>serves</code> (Intent), <code>based_on</code> (Tree ref), <code>child_of</code> (Attempt), <code>resumes</code> (Claim)</td><td>Immutable; events append</td></tr>
+    <tr><td><code>Event</code></td><td>Host adapter</td><td><code>of</code> (Attempt)</td><td>Immutable</td></tr>
+    <tr><td><code>Claim</code></td><td>Producer</td><td><code>from</code> (Attempt), <code>serves</code> (Intent), <code>base</code> (Tree ref), <code>candidate</code> (Tree ref), <code>sibling_of</code> (Claim), <code>supersedes</code> (Claim), <code>reverts</code> (Claim)</td><td>Immutable</td></tr>
+    <tr><td><code>Receipt</code></td><td>Verifier</td><td><code>attests</code> (Claim), <code>under</code> (Policy), <code>evidence</code> (Blob ref)</td><td>Immutable; evidence blobs may be tombstoned</td></tr>
+    <tr><td><code>Policy</code></td><td>Security owner</td><td><code>supersedes</code> (Policy)</td><td>Immutable, versioned</td></tr>
+    <tr><td><code>Admission</code></td><td>Gate or forge callback</td><td><code>admits</code> (Claim), <code>under</code> (Policy), <code>satisfied_by</code> (Receipt+), <code>produced</code> (Commit ref)</td><td>Immutable</td></tr>
+    <tr><td><code>Revocation</code></td><td>Gate</td><td><code>revokes</code> (Admission), <code>via</code> (Claim), <code>produced</code> (Commit ref)</td><td>Immutable</td></tr>
+    <tr><td><code>Lease</code></td><td>Registry</td><td><code>held_by</code> (Intent)</td><td>Immutable; release and expiry are events</td></tr>
+    <tr><td><code>Tombstone</code></td><td>Security owner</td><td><code>deletes</code> (Blob ref)</td><td>Immutable</td></tr>
+    <tr><td><code>AuditEntry</code></td><td>Core, on <code>why</code></td><td><code>queried</code> (any node)</td><td>Immutable</td></tr>
+  </tbody>
+  <caption>Tree, Commit and Blob refs are (digest kind, digest) pairs into the content store, not ledger nodes (Article II, VIII).</caption>
+</table>
+</div>
+
+<h4>Invariants (checked by the conformance suite)</h4>
+<ul>
+  <li>G-1. Every Claim has exactly one <code>from</code>, one <code>serves</code>, one <code>base</code>, one <code>candidate</code>; <code>base</code> and <code>candidate</code> differ (FR-305).</li>
+  <li>G-2. Every Receipt's <code>attests</code> target exists and the receipt's verifier identity differs from the claim's producer identity (FR-404).</li>
+  <li>G-3. Every Admission has one <code>admits</code> and cites a Policy that was current at admission time; every Receipt in <code>satisfied_by</code> attests that same claim (FR-503).</li>
+  <li>G-4. At most one Admission per Claim; at most one non-revoked Admission per Intent unless the policy allows multiple (stacked claims).</li>
+  <li>G-5. <code>sibling_of</code> is symmetric and only between claims with the same <code>serves</code> target.</li>
+  <li>G-6. The graph is acyclic over <code>child_of</code>, <code>supersedes</code>, <code>resumes</code>, <code>reverts</code>.</li>
+  <li>G-7. The <code>prev</code> chain of each ledger is unbroken and each node's stored digest equals the digest of its canonical bytes (NFR-03).</li>
+  <li>G-8. No node carries a field outside its schema; unknown fields are rejected, not preserved (Article XII).</li>
+</ul>
+
+<h4>Git as a projection</h4>
+<p>An admission in forge mode is recorded after the forge merges; in hosted mode (out of v0 scope) it is what causes the merge. In both, the durable-line commit carries one trailer, <code>Jiv-Claim: &lt;claim digest&gt;</code> (the namespaced name was decided in C-7 so it cannot collide with <code>Assisted-by</code> or <code>Generated-by</code> conventions), and optionally <code>Jiv-Admission: &lt;admission digest&gt;</code>. The trailer is the only thing jiv writes into git history, and it is derivable from the ledger, so git can be rebuilt from the ledger plus the content store but the ledger cannot be rebuilt from git (Article I). Candidate trees for unadmitted claims live under <code>refs/jiv/claims/&lt;id&gt;</code> with an expiry; they are never pushed by default fetch refspecs and are excluded from the durable line's reachability.</p>
+
+<h3>State machines</h3>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Entity</th><th>States</th><th>Transitions (event → state)</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Intent</strong></td><td><code>open</code>, <code>fulfilled</code>, <code>closed</code></td><td>register → open; admission with <code>fulfills: true</code> → fulfilled; explicit close or parent close → closed. No transition out of fulfilled or closed.</td></tr>
+    <tr><td><strong>Attempt</strong></td><td><code>adopted</code>, <code>claimed</code>, <code>released</code></td><td>adopt → adopted; claim → claimed (may claim again; each claim supersedes); host reports workspace gone or explicit release → released.</td></tr>
+    <tr><td><strong>Claim</strong></td><td><code>recorded</code>, <code>verifying</code>, <code>verified</code>, <code>denied</code>, <code>routed</code>, <code>admitted</code>, <code>stale</code>, <code>lost</code>, <code>superseded</code>, <code>conflicted</code>, <code>revoked</code></td><td>claim → recorded; verify → verifying; all required receipts pass → verified; permanent failure → denied; policy requires human → routed; admit → admitted; base moved → stale (from recorded/verifying/verified/routed); sibling admitted → lost; new claim supersedes → superseded; revert claim cannot apply → conflicted; revocation recorded → revoked (from admitted only).</td></tr>
+    <tr><td><strong>Receipt</strong></td><td>{pass, check-failure, policy-denial, missing-evidence, timeout, infrastructure-error, cancelled, superseded} plus <code>evidence-expired</code> overlay</td><td>Terminal on write except that timeout and infrastructure-error may be followed by a new receipt for the same key (FR-405). Expiry overlays, never replaces, the state (FR-408).</td></tr>
+    <tr><td><strong>Lease</strong></td><td><code>held</code>, <code>released</code>, <code>expired</code>, <code>broken</code></td><td>grant → held; release → released; TTL → expired; security-owner break → broken (recorded with reason).</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="datamodel">Data model and formats</h2>
+<p class="lede">All formats are JSON, canonicalized with JCS (RFC 8785) before hashing, wrapped in DSSE envelopes, and expressed as in-toto v1 statements so that existing Sigstore and SLSA tooling can verify them without jiv.<sup><a href="#s11">11</a></sup> Digests are <code>{kind, value}</code> pairs (Article VIII).</p>
+
+<h3>claim-v0</h3>
+<pre><code>predicateType: https://jiv.dev/claim/v0
+subject:      [{ name: "candidate", digest: { "git-tree-sha1": "9c1e…" } }]
+predicate:
+  intent:        { id, goal_digest, footprint: [globs], external: ["db:orders"] }
+  base:          { tree: {kind, value}, commit?: {kind, value} }
+  producer:      { agent_id, model_asserted: {family, id, version}, principal,
+                   delegation: [scope tokens], host: {kind, locator} }
+  attempt:       { id, coverage: "events" | "partial" | "tree-only", gaps?: [[t0,t1]] }
+  authorship:    [{ path, hunks: [{range, class: "agent"|"human"|"human-edited"|"unknown"}] }]
+  rationale:     [{ kind: "assertion", source: "producer-supplied"|"adapter-extracted", blob: {kind, value} }]
+  siblings:      [claim digests]
+  supersedes?:   claim digest
+  reverts?:      claim digest
+  reproduce?:    { prompt: {kind,value}, toolchain: {kind,value}, seed? }
+  created:       RFC 3339 UTC
+  prev:          previous ledger node digest</code></pre>
+<p>Size bound: 64 KB excluding the rationale blob (NFR-06). Fields are closed; a claim with an unknown field is invalid (G-8).</p>
+
+<h3>receipt-v0</h3>
+<pre><code>predicateType: https://jiv.dev/receipt/v0
+subject:      [{ name: "claim", digest: { sha256: "…" } }]
+predicate:
+  verifier:      { id, kind: "ci"|"static"|"agent"|"human", model_family?: string }
+  check:         { id, version, tier: 0..4, inputs: [{name, digest}] }
+  memo_key:      sha256(check.id ‖ check.version ‖ canonical(inputs))
+  policy:        { name, version }
+  executions:    [{ exec_id, started, ended, state, evidence: [{kind, value, media_type}] }]
+  final_state:   pass | check-failure | policy-denial | missing-evidence | timeout |
+                 infrastructure-error | cancelled | superseded
+  issued, expires, nonce, prev</code></pre>
+<p>Evidence blobs are stored separately, encrypted with per-reference wrapped keys (NFR-05), and referenced by digest; the receipt is valid after the blobs are gone (FR-408).</p>
+
+<h3>admission-v0 and revocation-v0</h3>
+<pre><code>predicateType: https://jiv.dev/admission/v0
+subject:      [{ name: "claim", digest }]
+predicate:
+  policy:        { name, version, tier }
+  satisfied_by:  [receipt digests]
+  decision:      admit | deny | route
+  route?:        { role, resolved_by?, resolved_at? }
+  produced?:     { commit: {kind, value}, ref: "refs/heads/main", mover: identity }
+  mode:          forge | hosted
+  prev
+
+predicateType: https://jiv.dev/revocation/v0
+subject:      [{ name: "admission", digest }]
+predicate:
+  via:           revert claim digest
+  scope:         { covered: ["repository_filesystem"], excluded: [...], unknown_external_effects: bool }
+  produced?:     { commit, ref, mover }
+  prev</code></pre>
+
+<h3>intent-v0, event-v0, lease-v0</h3>
+<pre><code>Intent   { id, goal (≤2000 chars), constraints?: object, footprint: [globs], external: [ids],
+           parent?: intent id, principal, created, prev }
+Event    { attempt, seq, at, tool: {name, version?}, action: string, exit: int|string,
+           links?: [{kind: "tree"|"blob", digest}], prev }        // allowlist is exhaustive (Art. XII)
+Lease    { path_class, path, holder: intent id, granted, expires, prev }</code></pre>
+
+<h3>Identity</h3>
+<p>Humans authenticate with OIDC (GitHub, Google, corporate IdP). Agents receive workload identities minted per run by the host or by SPIFFE, carrying <code>principal</code>, <code>agent_id</code>, <code>scope</code> and <code>expiry</code>; effective permission is the intersection of principal, agent ceiling and task scope, never the union.<sup><a href="#s6">6</a></sup> Signing is keyless: a short-lived certificate from a Fulcio-compatible CA bound to the identity, logged to a Rekor-compatible transparency log when configured.<sup><a href="#s11">11</a></sup> jiv never holds long-lived keys for anyone, and agents never hold forge credentials; they hold a token that reaches jiv, and jiv reaches the forge.<sup><a href="#s13">13</a></sup> In v0, agent tokens are minted by jiv per run from the human's OIDC session, carrying principal, agent id, scope and expiry; SPIFFE workload identity is the enterprise path. <span class="clar">DECIDED: C-3</span></p>
+
+<h2 id="policy">policy-v0: the language</h2>
+<p class="lede">YAML, signed, at <code>.jiv/policy.yaml</code>. Exactly ten rule kinds (Article X). A policy is a list of tiers; a classifier assigns each claim to one tier; each tier lists requirements. Anything a rule kind cannot express is expressed by writing a verifier that emits a receipt for a new <code>check</code> id.</p>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>#</th><th>Rule kind</th><th>Meaning</th><th>Parameters</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td><code>classify</code></td><td>Assign a tier from path globs, change size, manifest or policy edits. First match wins; no match is the highest tier.</td><td><code>tier</code>, <code>paths</code>, <code>max_lines</code>, <code>manifest_edit</code>, <code>policy_edit</code></td></tr>
+    <tr><td>2</td><td><code>require_check</code></td><td>A receipt with <code>final_state: pass</code> for this check id must exist.</td><td><code>check</code>, <code>version_min</code>, <code>tier_cost</code></td></tr>
+    <tr><td>3</td><td><code>require_distinct_verifier</code></td><td>Verifier identity, principal, or model family must differ from the producer's. (Identity is always required by Article IV; this rule raises it.)</td><td><code>dimension: identity|principal|model_family</code></td></tr>
+    <tr><td>4</td><td><code>require_second_opinion</code></td><td>An agent verifier of a different model family must emit a pass receipt for check <code>review</code>.</td><td><code>families_excluded</code>, <code>rubric</code></td></tr>
+    <tr><td>5</td><td><code>require_human</code></td><td>Admission is routed to a role; an unresolved route denies.</td><td><code>role</code>, <code>timeout</code>, <code>on_timeout: deny</code></td></tr>
+    <tr><td>6</td><td><code>require_regeneration</code></td><td>FR-409: an independent re-attempt must agree under the shared check set.</td><td><code>family_excluded</code>, <code>checks</code></td></tr>
+    <tr><td>7</td><td><code>lease</code></td><td>Declare path classes that require a lease before a claim may touch them.</td><td><code>paths</code>, <code>ttl</code>, <code>breakable_by</code></td></tr>
+    <tr><td>8</td><td><code>retry</code></td><td>Bound inconclusive retries (FR-405).</td><td><code>max_inconclusive</code></td></tr>
+    <tr><td>9</td><td><code>expiry</code></td><td>TTLs for claim trees and evidence blobs; lookback window for advice.</td><td><code>claim_tree_ttl</code>, <code>evidence_ttl</code>, <code>advice_lookback</code></td></tr>
+    <tr><td>10</td><td><code>deny</code></td><td>Paths no claim may touch (e.g. secrets, generated lockfiles owned by a bot).</td><td><code>paths</code>, <code>unless_role</code></td></tr>
+  </tbody>
+</table>
+</div>
+
+<h4>Example</h4>
+<pre><code>name: payments
+version: 12
+signed_by: role:security-owner
+tiers:
+  - name: low
+    classify: { paths: ["docs/**", "**/*.md"], max_lines: 400 }
+    require_check: [{ check: format, tier_cost: 0 }, { check: unit, tier_cost: 2 }]
+  - name: standard
+    classify: { paths: ["src/**"], max_lines: 800 }
+    require_check: [{ check: format }, { check: typecheck }, { check: unit }, { check: integration, tier_cost: 3 }]
+    require_distinct_verifier: { dimension: model_family }
+  - name: high
+    classify: { paths: ["payments/**", "auth/**"], manifest_edit: true, policy_edit: true }
+    require_check: [{ check: format }, { check: typecheck }, { check: unit }, { check: integration }, { check: security-scan }]
+    require_second_opinion: { families_excluded: [producer], rubric: review-v2 }
+    require_human: { role: payments-lead, timeout: 72h, on_timeout: deny }
+lease: { paths: ["**/schema.json", "**/*.lock", "migrations/**"], ttl: 4h, breakable_by: security-owner }
+retry: { max_inconclusive: 2 }
+expiry: { claim_tree_ttl: 30d, evidence_ttl: 90d, advice_lookback: 180d }
+deny: { paths: ["secrets/**"], unless_role: security-owner }</code></pre>
+
+<h3>Verification engine</h3>
+<p>Given a claim and its tier, the engine computes the required check set, then for each check computes the memo key from the check's declared inputs. A per-path input declaration (e.g. <code>unit</code> declares <code>src/parser/**</code> as its input when the test map says so) is what lets sibling claims share receipts; a whole-tree declaration is the safe default. Checks run in ascending <code>tier_cost</code>; the first permanent failure stops the run (FR-406). Each execution gets a fresh execution id; inconclusive states are retried under the retry rule with the full execution list retained in the receipt (FR-405). Receipts are signed by the verifier adapter's identity, never by the core, so that the core cannot manufacture evidence.</p>
+
+<h3>Admission protocol (forge mode)</h3>
+<ol>
+  <li>Producer pushes a branch whose head commit carries <code>Jiv-Claim: &lt;digest&gt;</code> (written by <code>jiv claim --stamp</code>, which amends or creates the commit).</li>
+  <li>The forge invokes the status check with (repo, ref, head commit). jiv resolves the trailer, loads the claim, and checks that the commit's tree digest equals the claim's candidate tree; a mismatch is <code>failure: E_TREE_MISMATCH</code>.</li>
+  <li>jiv checks staleness: if the claim's base tree differs from the current durable-line tree, jiv produces a rebased superseding claim and re-verifies only the checks whose inputs changed, reusing the rest (FR-504, decided C-5).</li>
+  <li>jiv evaluates the policy (FR-503) and returns success, failure with unmet rules, or pending with the human route.</li>
+  <li>On the forge's merge event, jiv records the admission with the merge commit and the ref mover (FR-506), marks siblings lost (FR-507), and closes or leaves the intent per the claim's <code>fulfills</code> flag.</li>
+  <li>If the merge event never arrives (webhook lost), a reconciler scans the durable line for trailers without admissions and records them with <code>mover: unknown</code> and a warning.</li>
+</ol>
+<p>The forge is the linearization point in v0. This is why no witness ref, reftable backend or compare-and-swap protocol appears in this specification; those belong to hosted mode.</p>
+
+<h3>Host adapter contract</h3>
+<pre><code>interface HostAdapter {
+  kind(): string                                  // "git-worktree" | "claude-code" | "cursor" | "codex-cloud" | "jj"
+  attach(locator, intent): AttemptHandle          // validates the locator, returns base tree
+  base(h): TreeRef
+  snapshot(h): TreeRef                            // writes the current state to the content store, returns digest
+  events(h): AsyncIterable&lt;Event&gt;               // allowlisted only; may be empty (coverage: tree-only)
+  materialize(tree: TreeRef, locator?): Locator   // for adopt --from-claim
+  release(h): void
+}</code></pre>
+<p>Adapters are the only components that know a host exists. The Claude Code adapter subscribes to <code>PreToolUse</code> and <code>PostToolUse</code> hooks and snapshots the worktree; the git-worktree adapter polls the index and working tree; the Codex cloud-task adapter uses the vendor task API to fetch base and candidate trees and is the third v0 adapter <span class="clar">DECIDED: C-1</span>; a Cursor adapter follows when a design partner needs it.</p>
+
+<h3>Registry and advice</h3>
+<p>The registry is an index over open intents and leases, keyed by footprint globs expanded against the current durable-line tree. Advice for a new intent is computed as: overlapping open intents (glob intersection on expanded paths), lost or revoked claims whose changed paths intersect within <code>advice_lookback</code>, the tier the footprint would classify to, and lease requirements. Advice is informational except leases, which are enforced at <code>claim</code> (FR-104). The registry never blocks an intent from being registered; PEARLS' rule is notify, then let the agent adapt.<sup><a href="#s6">6</a></sup></p>
+
+<h3>Provenance resolution (<code>why</code>)</h3>
+<p>For a path and line: find the durable-line commit that last touched the line (git blame or equivalent), read its trailer, load the admission and walk edges: admission → claim → intent; claim → receipts → policy; claim → siblings → their terminal states; admission → revocation if any. For a commit digest or claim digest, start at the corresponding node. Every node visited is authorization-checked against the caller (FR-703); nodes the caller may not see are returned as <code>{ id, redacted: true }</code> so the shape of the chain is visible without the content. The query and its result digest are appended as an AuditEntry.</p>
+
+<h3>Storage</h3>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Store</th><th>Local (single user)</th><th>Shared (team)</th><th>Holds</th></tr></thead>
+  <tbody>
+    <tr><td>Ledger</td><td>SQLite file at <code>.jiv/ledger.db</code>, WAL mode, fsync on commit</td><td>Postgres behind the HTTP API, shipped as a customer-hosted container in v0 (decided C-6); one ledger per repository, one schema per tenant</td><td>All nodes, edges, hash chain, indexes for path, intent, memo key</td></tr>
+    <tr><td>Content</td><td>The repository's git object store</td><td>The forge's git object store, reached through the forge API or a mirror</td><td>Base, candidate and admitted trees under <code>refs/jiv/claims/*</code> with TTL</td></tr>
+    <tr><td>Evidence blobs</td><td>Encrypted files under <code>.jiv/evidence/</code></td><td>Object storage with per-reference wrapped keys</td><td>Check logs, diffs, review transcripts of verifiers</td></tr>
+    <tr><td>Rationale blobs</td><td>Same as evidence</td><td>Same as evidence</td><td>The producer's explanation, labelled assertion</td></tr>
+  </tbody>
+  <caption>Local and shared ledgers use the same schema; a local ledger can be pushed into a shared one because nodes are content-addressed and chained per writer.</caption>
+</table>
+</div>
+
+<h3>Reference hardware for NFR-01</h3>
+<p>Apple M-series, 10 cores, 32 GB, NVMe, APFS; and an x86-64 Linux equivalent on ext4. Corpus: a synthetic ledger of 100,000 claims across 5,000 intents with a receipt distribution of 3 per claim, plus the git/git repository at a pinned revision as the content store. Both platforms reported, neither cherry-picked.</p>
+
+<h2 id="contracts">Contracts: CLI, HTTP, MCP, forge</h2>
+<p class="lede">One action registry, four surfaces (Article VI). The CLI is documented here; HTTP and MCP are mechanical mappings and share the same JSON shapes.</p>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Verb</th><th>Input (JSON or flags)</th><th>Output (JSON)</th><th>Errors</th></tr></thead>
+  <tbody>
+    <tr><td><code>jiv intend</code></td><td><code>goal</code>, <code>footprint[]</code>, <code>external[]?</code>, <code>parent?</code>, <code>constraints?</code></td><td><code>{intent, advice: {overlapping[], history[], tier, leases[]}}</code></td><td><code>E_FOOTPRINT_EMPTY</code>, <code>E_PARENT_CLOSED</code></td></tr>
+    <tr><td><code>jiv adopt</code></td><td><code>host</code>, <code>locator</code>, <code>intent</code> | <code>from_claim</code></td><td><code>{attempt, base, coverage}</code></td><td><code>E_HOST_UNREACHABLE</code>, <code>E_TREE_EXPIRED</code>, <code>E_INTENT_CLOSED</code></td></tr>
+    <tr><td><code>jiv claim</code></td><td><code>attempt</code>, <code>rationale?</code>, <code>fulfills?</code>, <code>stamp?</code></td><td><code>{claim, candidate, siblings[], tree_ref, expires}</code></td><td><code>E_EMPTY_CLAIM</code>, <code>E_LEASE_HELD</code>, <code>E_DENY_PATH</code>, <code>E_SIGN_FAILED</code></td></tr>
+    <tr><td><code>jiv verify</code></td><td><code>claims[]</code>, <code>checks?[]</code>, <code>wait?</code></td><td><code>{per_claim: {required[], receipts[], memo_hits, gaps[]}}</code></td><td><code>E_SELF_VERIFY</code>, <code>E_POLICY_UNSIGNED</code></td></tr>
+    <tr><td><code>jiv compare</code></td><td><code>claims[]</code>, <code>budget?</code>, <code>entity?</code></td><td><code>{per_claim: {paths[], entities[], receipts_by_check{}, cost?, rationale}}</code></td><td><code>E_TREE_EXPIRED</code></td></tr>
+    <tr><td><code>jiv admit</code></td><td><code>claim</code>, <code>mode: forge|local</code></td><td><code>{decision, policy: {name, version, tier}, unmet[], route?, text}</code></td><td><code>E_STALE</code>, <code>E_TREE_MISMATCH</code>, <code>E_ROUTE_PENDING</code></td></tr>
+    <tr><td><code>jiv revoke</code></td><td><code>claim</code>, <code>reason</code></td><td><code>{revert_claim, decision, scope: {covered[], excluded[], unknown_external_effects}}</code></td><td><code>E_NOT_ADMITTED</code>, <code>E_CONFLICTED</code></td></tr>
+    <tr><td><code>jiv why</code></td><td><code>path:line</code> | <code>commit</code> | <code>claim</code>, <code>budget?</code></td><td><code>{record: "none"} | {admission, claim, intent, receipts[], siblings[], revocation?}</code></td><td><code>E_UNAUTHORIZED</code></td></tr>
+  </tbody>
+  <caption>Every error object carries <code>code, message, what_failed, why, example</code> (FR-802). Every verb accepts <code>--budget</code> (FR-803) and <code>--human</code> (FR-801).</caption>
+</table>
+</div>
+
+<h4>Forge status-check contract</h4>
+<pre><code>POST /v0/check
+{ repo, ref, head_commit, durable_ref, event: "push"|"pr_opened"|"pr_synchronized"|"merged", merge_commit? }
+→ 200 { state: "success"|"failure"|"pending", policy: {name, version, tier}, summary, unmet[], route? }
+GitHub: delivered as a Check Run with the summary as the title; Origin/Entire/GitLab: same body over their status APIs.</code></pre>
+
+<h4>Quickstart validation scenario</h4>
+<pre><code>git clone &lt;partner repo&gt; && cd repo
+jiv init                                  # local ledger, reads .jiv/policy.yaml or writes a default
+jiv intend "make CSV parser streaming" --footprint "src/parser/**"
+jiv adopt --host git-worktree --locator ../wt-a --intent $I
+# ... agent edits in ../wt-a ...
+jiv claim --attempt $A --stamp            # commit carries Jiv-Claim trailer
+jiv verify $C --wait
+jiv admit $C --mode local                 # prints decision and policy version
+jiv why src/parser/reader.py:1            # returns the chain</code></pre>
+<p>Passing this scenario end to end on both platforms, with the conformance suite green, is the exit criterion for stage 1.</p>
+
+<h2 id="security">Threat model</h2>
+<p class="lede">Assets: the integrity of the ledger, the confidentiality of evidence and rationale, and the meaning of "admitted". Adversary: a producer that is an optimizer, a compromised host, a malicious insider, and a curious tenant on a shared ledger.</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Threat</th><th>Mitigation</th><th>Where</th><th>Residual</th></tr></thead>
+  <tbody>
+    <tr><td>Producer forges a passing receipt</td><td>Receipts signed by verifier identities the producer does not hold; Article IV check on identity equality; transparency log</td><td>FR-302, FR-404</td><td>A verifier adapter compromised on the same host as the producer can lie; v0 names the runtime TCB per host and claims no more</td></tr>
+    <tr><td>Producer modifies base tests so its change passes</td><td>Policy <code>deny</code> on test paths for low tiers; test-path edits classify to the highest tier; second-opinion rubric includes test adequacy</td><td>policy-v0, FR-502</td><td>Adequacy of tests is a judgment; "pre-existing" proves timing, not quality</td></tr>
+    <tr><td>Poisoned repository instructions steer the second-opinion agent</td><td>Second-opinion verifier receives the claim packet and diff, not repository instruction files, unless the rubric requires them; different model family</td><td>FR-407</td><td>Correlated blind spots across families</td></tr>
+    <tr><td>Replay of an old receipt against a new claim</td><td>Receipt subject is the claim digest; memo keys include input digests; nonce and expiry</td><td>FR-403</td><td>None known</td></tr>
+    <tr><td>Tampering with the ledger</td><td>Per-node signatures, hash chain, offline verifiability; shared ledger is append-only at the database role level</td><td>NFR-03</td><td>A database administrator can truncate; detected, not prevented, by chain verification against the transparency log</td></tr>
+    <tr><td>Secrets captured into evidence or rationale</td><td>Allowlist at write for events; secret scanning before evidence persistence; short evidence TTL; per-reference keys and tombstones</td><td>Article XII, NFR-05</td><td>Rationale blobs are producer-authored free text; scanning is best-effort and stated as such</td></tr>
+    <tr><td>Cross-tenant digest equality reveals shared content</td><td>Tenant-scoped content addressing (keyed digests) for evidence; tree digests are already public in git</td><td>NFR-05</td><td>None beyond what git exposes</td></tr>
+    <tr><td>Agent uses forge credentials to bypass the check</td><td>Agents hold jiv-scoped tokens only; forge tokens live in jiv's service; branch protection requires the check</td><td>Identity design</td><td>A human with bypass rights can merge without a claim; SC-05 detects it</td></tr>
+    <tr><td>Unauthorized provenance traversal</td><td>Per-node authorization on <code>why</code>; audit entry per query; redacted node stubs</td><td>FR-703</td><td>Traffic analysis on redacted shapes</td></tr>
+    <tr><td>Lease squatting by a stuck agent</td><td>Lease TTL; security-owner break recorded as an event</td><td>FR-103</td><td>Ordinary contention</td></tr>
+  </tbody>
+</table>
+</div>
+<p>Adversarial fixtures for each row are part of the conformance suite (Article IX) and are exit criteria for stage 3.</p>
+
+<h2 id="tasks">Part IV. Tasks</h2>
+<p class="lede">Derived from the design, ordered by dependency, each traced to the requirements it satisfies. <code>[P]</code> marks tasks that can run in parallel with their neighbors, per Spec Kit convention.<sup><a href="#s1">1</a></sup> Every task begins with its tests, which must fail before implementation starts (Article IX).</p>
+
+<h3>Phase -1. Constitutional gates</h3>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Gate</th><th>Question</th><th>Answer for this plan</th></tr></thead>
+  <tbody>
+    <tr><td>I</td><td>Is git history authoritative anywhere?</td><td class="good">No. Admissions are recorded in the ledger; trailers are derived.</td></tr>
+    <tr><td>II</td><td>Does jiv retain source bytes?</td><td class="good">No. Trees live in the git object store under TTL refs.</td></tr>
+    <tr><td>III</td><td>Any surface says "verified" without a policy version?</td><td class="good">No. FR-508 forbids it; a lint on output strings enforces it.</td></tr>
+    <tr><td>VI</td><td>Any human-only capability?</td><td class="good">No GUI in v0; all surfaces map the registry.</td></tr>
+    <tr><td>VIII</td><td>Is a store assumed?</td><td class="warn">The git-worktree adapter and the git content-store adapter are the only v0 implementations. Justified: adoption. Tracked below.</td></tr>
+    <tr><td>IX</td><td>Are fixtures independent of the implementation?</td><td class="good">Fixtures are generated by a separate script from the schema (T-03), reviewed by a second person, and frozen before T-10 begins.</td></tr>
+    <tr><td>X</td><td>More than eight verbs or ten rule kinds?</td><td class="good">Eight and ten exactly. <code>init</code> is a bootstrap command, not a verb; it creates no ledger nodes.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h4>Complexity tracking</h4>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Exception</th><th>Justification</th><th>Removal condition</th></tr></thead>
+  <tbody>
+    <tr><td>Only git-backed content store in v0 (VIII)</td><td>Every design partner is on git; a second store would delay stage 1 with no user</td><td>First design partner with a large-binary or jj-backed repository</td></tr>
+    <tr><td>Three host adapters, not one</td><td>US-4 (cross-vendor compare) is the value proposition and needs two hosts; git-worktree is the fallback for everyone else</td><td>None; this is the minimum for the P2 stories</td></tr>
+    <tr><td>Two ledger backends (SQLite, Postgres)</td><td>US-7 requires zero-infrastructure local use; US-2 requires a shared service for the forge check</td><td>None</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>Phase 0. Specification and fixtures</h3>
+<div class="task"><div class="tid">T-01</div><div>Finalize this document: fold the seven decisions into the normative text, freeze schemas for claim-v0, receipt-v0, admission-v0, revocation-v0, intent-v0, event-v0, lease-v0 as JSON Schema files.</div><div class="ttrace">All FR; C-1..C-6</div></div>
+<div class="task"><div class="tid">T-02</div><div>Write policy-v0 as a JSON Schema plus a prose semantics section; include the example policy as a fixture.</div><div class="ttrace">FR-501..508</div></div>
+<div class="task"><div class="tid">T-03</div><div>[P] Generate golden fixtures from the schemas with an independent script: valid, invalid (unknown field, missing edge, self-verify, empty claim), tampered signature, expired evidence, stale base, cyclic supersedes. Freeze and check in.</div><div class="ttrace">Article IX; G-1..G-8</div></div>
+<div class="task"><div class="tid">T-04</div><div>[P] Assemble the agent-trace corpus for Article XI benchmarks: at least 200 recorded sessions across two hosts, redacted, with consent.</div><div class="ttrace">NFR-08; Article XI</div></div>
+<div class="task"><div class="tid">T-05</div><div>[P] Write the conformance test runner that consumes fixtures and reports per-invariant results; run it against an empty stub and confirm it fails everywhere.</div><div class="ttrace">SC-06</div></div>
+
+<h3>Phase 1. Core library</h3>
+<div class="task"><div class="tid">T-10</div><div>Canonicalization and digests: JCS encoding, digest kinds, node id computation; property tests that re-encoding is idempotent.</div><div class="ttrace">Article VIII; NFR-03</div></div>
+<div class="task"><div class="tid">T-11</div><div>Ledger store, SQLite backend: append, read, chain verification, corruption detection with first-bad-sequence reporting, crash tests with fault injection.</div><div class="ttrace">NFR-02, NFR-03</div></div>
+<div class="task"><div class="tid">T-12</div><div>[P] Graph layer: node and edge types, invariant checks G-1..G-8 on write, indexes for path, intent, memo key, sibling.</div><div class="ttrace">G-1..G-8; NFR-01</div></div>
+<div class="task"><div class="tid">T-13</div><div>[P] Signing and verification: DSSE envelopes, in-toto statements, Sigstore keyless client, transparency log optional; offline verify with public tooling as a test.</div><div class="ttrace">FR-302; NFR-04</div></div>
+<div class="task"><div class="tid">T-14</div><div>Action registry with the eight verbs as typed functions; error object shape; budget truncation with steering messages.</div><div class="ttrace">FR-801..803; Article VI</div></div>
+<div class="task"><div class="tid">T-15</div><div>Content store adapter for git: write tree under <code>refs/jiv/claims/&lt;id&gt;</code>, TTL sweeper, reachability exclusion, tree digest equality with commit trees.</div><div class="ttrace">FR-303; Article II</div></div>
+
+<h3>Phase 2. Intent, adopt, claim</h3>
+<div class="task"><div class="tid">T-20</div><div>Intent registration and registry index; advice computation (overlaps, history, tier, leases); parent intents.</div><div class="ttrace">FR-101, 102, 105, 106</div></div>
+<div class="task"><div class="tid">T-21</div><div>[P] Leases: grant, renew, release, expire, break with event; enforcement at claim.</div><div class="ttrace">FR-103, 104</div></div>
+<div class="task"><div class="tid">T-22</div><div>[P] Host adapter contract and the git-worktree adapter (snapshot, base, polling events, materialize, release).</div><div class="ttrace">FR-201, 202, 205</div></div>
+<div class="task"><div class="tid">T-23</div><div>[P] Claude Code adapter: PreToolUse/PostToolUse hook subscription, allowlisted events, coverage and gap tracking.</div><div class="ttrace">FR-203, 204; Article XII</div></div>
+<div class="task"><div class="tid">T-24</div><div><code>claim</code>: build claim-v0 from attempt, authorship classes from events, sibling linking, supersedes, stamp trailer, empty-claim and deny-path rejection.</div><div class="ttrace">FR-301, 304, 305, 306</div></div>
+<div class="task"><div class="tid">T-25</div><div>Single-writer enforcement and child attempts.</div><div class="ttrace">FR-206</div></div>
+
+<h3>Phase 3. Policy, verify, admit</h3>
+<div class="task"><div class="tid">T-30</div><div>Policy loader: parse, verify signature, version, classifier evaluation with highest-tier default, policy-edit detection.</div><div class="ttrace">FR-501, 502</div></div>
+<div class="task"><div class="tid">T-31</div><div>Verification engine: required-check computation, memo keys with per-path inputs, tier ordering with stop-on-failure, retry rule, receipt assembly and signing by verifier adapters.</div><div class="ttrace">FR-401..406, 408</div></div>
+<div class="task"><div class="tid">T-32</div><div>[P] CI wrapper verifier: invoke the repository's existing CI for a tree, parse results, emit receipts with evidence blobs.</div><div class="ttrace">FR-403</div></div>
+<div class="task"><div class="tid">T-33</div><div>[P] Second-opinion verifier: claim-packet input, model-family declaration and check, rubric-driven review, receipt.</div><div class="ttrace">FR-407</div></div>
+<div class="task"><div class="tid">T-34</div><div><code>admit --mode local</code>: policy evaluation, decision object, staleness, FR-508 wording lint.</div><div class="ttrace">FR-503, 504, 508</div></div>
+<div class="task"><div class="tid">T-35</div><div>Evidence store: encryption with per-reference wrapped keys, tombstones, expiry overlay on receipt status.</div><div class="ttrace">FR-408; NFR-05; Article V</div></div>
+
+<h3>Phase 4. Forge mode and the shared ledger</h3>
+<div class="task"><div class="tid">T-40</div><div>HTTP API over the action registry; Postgres ledger backend packaged as a customer-hosted container (C-6); tenant scoping; push of a local ledger into a shared one.</div><div class="ttrace">Article VI; NFR-05</div></div>
+<div class="task"><div class="tid">T-41</div><div>Forge status-check contract; GitHub App delivering Check Runs; reconciler for lost merge events.</div><div class="ttrace">FR-505, 506</div></div>
+<div class="task"><div class="tid">T-42</div><div>[P] Generic webhook adapter for Origin, Entire, GitLab status APIs.</div><div class="ttrace">FR-505</div></div>
+<div class="task"><div class="tid">T-43</div><div>Admission recording, sibling loss, intent fulfillment; concurrent-admission edge case.</div><div class="ttrace">FR-506, 507</div></div>
+
+<h3>Phase 5. Compare, why, revoke</h3>
+<div class="task"><div class="tid">T-50</div><div><code>why</code>: blame-to-trailer resolution, chain walk, per-node authorization, redacted stubs, audit entries, "no record" and "not reachable" cases.</div><div class="ttrace">FR-701..703</div></div>
+<div class="task"><div class="tid">T-51</div><div>[P] <code>compare</code>: path and entity diffs (line-level baseline; sem adapter where available), receipt alignment, cost, budgeted output.</div><div class="ttrace">FR-704</div></div>
+<div class="task"><div class="tid">T-52</div><div>[P] <code>revoke</code>: revert claim generation, conflicted state, revocation intent, scope report.</div><div class="ttrace">FR-601..603</div></div>
+<div class="task"><div class="tid">T-53</div><div><code>adopt --from-claim</code> materialization and expiry handling.</div><div class="ttrace">FR-205</div></div>
+
+<h3>Phase 6. Surfaces, adapters, hardening</h3>
+<div class="task"><div class="tid">T-60</div><div>MCP server exposing exactly the eight verbs with reviewed descriptions; description review per PEARLS Legibility.</div><div class="ttrace">FR-804</div></div>
+<div class="task"><div class="tid">T-61</div><div>[P] Third host adapter: Codex cloud tasks (C-1).</div><div class="ttrace">FR-202; US-4</div></div>
+<div class="task"><div class="tid">T-62</div><div>[P] Regeneration verifier (FR-409) behind a policy flag.</div><div class="ttrace">FR-409</div></div>
+<div class="task"><div class="tid">T-63</div><div>Adversarial fixtures from the threat model; NFR-01 benchmark on both platforms; NFR-08 token measurement against the trace corpus.</div><div class="ttrace">Threat model; NFR-01, NFR-08</div></div>
+<div class="task"><div class="tid">T-64</div><div>Design-partner deployment; pre-register the SC-01 protocol before the first claim; instrument SC-02, SC-03, SC-05.</div><div class="ttrace">SC-01..05</div></div>
+
+<h3>Traceability matrix</h3>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Story</th><th>Requirements</th><th>Success criteria</th><th>Tasks</th></tr></thead>
+  <tbody>
+    <tr><td>US-1 Claim and see what checked it</td><td>FR-201..204, 301..306, 401..404, 801..803</td><td>SC-01, SC-04, SC-06</td><td>T-10..15, T-22..24, T-31, T-32</td></tr>
+    <tr><td>US-2 Forge asks jiv</td><td>FR-405..407, 501..508</td><td>SC-02, SC-05</td><td>T-30..35, T-40..43</td></tr>
+    <tr><td>US-3 Why is this line here</td><td>FR-203, 304, 408, 701..703</td><td>SC-04</td><td>T-23, T-35, T-50</td></tr>
+    <tr><td>US-4 Compare two vendors' attempts</td><td>FR-205, 206, 402, 507, 704</td><td>SC-02</td><td>T-25, T-51, T-53, T-61</td></tr>
+    <tr><td>US-5 Advice before edits</td><td>FR-101..106</td><td>SC-03</td><td>T-20, T-21</td></tr>
+    <tr><td>US-6 Revoke with rigor</td><td>FR-601..603</td><td>SC-05</td><td>T-52</td></tr>
+    <tr><td>US-7 Adopt without permission</td><td>FR-302, 801, NFR-07</td><td>SC-04</td><td>T-11, T-13, T-14</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="clarify">Clarifications: decided</h2>
+<p class="lede">Seven decisions were open when this draft was written. All seven were resolved on September 3, 2026 by accepting the recommended default. They are recorded here with the options that were considered, and each is marked in place where it lands in the text.</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Id</th><th>Decision</th><th>Options considered</th><th>Decided</th><th>Lands in</th></tr></thead>
+  <tbody>
+    <tr><td><span class="clar">C-1</span></td><td>Third host adapter for v0</td><td>Cursor worktrees · Codex cloud tasks · jj workspaces</td><td class="good">Codex cloud tasks: the cross-vendor case for US-4, with an API. Cursor follows when a design partner is Cursor-only.</td><td>Scope; adapter contract; T-61</td></tr>
+    <tr><td><span class="clar">C-2</span></td><td>Default policy when no <code>.jiv/policy.yaml</code> exists</td><td>Refuse all · single standard tier over existing CI · highest tier for everything</td><td class="good">Built-in <code>default@0</code>: one standard tier requiring existing CI plus distinct-verifier on identity, so US-7 works on day one.</td><td>FR-501</td></tr>
+    <tr><td><span class="clar">C-3</span></td><td>Agent identity issuance</td><td>Host-minted · SPIFFE · jiv-minted per run from human OIDC</td><td class="good">jiv-minted per-run tokens from the human's OIDC session for v0; SPIFFE as the enterprise path.</td><td>Assumptions; Identity</td></tr>
+    <tr><td><span class="clar">C-4</span></td><td>Source of the rationale blob</td><td>Producer text at <code>claim</code> · adapter-extracted final message · both, labelled</td><td class="good">Both, each tagged with its source; never a summary jiv writes itself.</td><td>FR-301; claim-v0</td></tr>
+    <tr><td><span class="clar">C-5</span></td><td>Rebased admission</td><td>Never · full re-verification · re-verify changed-input checks only</td><td class="good">Allowed, re-verifying only checks whose memo-key inputs changed. This is what memoization is for.</td><td>FR-504; admission protocol step 3</td></tr>
+    <tr><td><span class="clar">C-6</span></td><td>Shared-ledger deployment</td><td>jiv-hosted SaaS · customer-hosted container · both</td><td class="good">Customer-hosted container first; audit-adjacent buyers require it and jiv holds evidence for no one.</td><td>Storage table; T-40</td></tr>
+    <tr><td><span class="clar">C-7</span></td><td>Trailer name</td><td><code>Jiv-Claim</code> · <code>Claim</code> · <code>Provenance</code></td><td class="good"><code>Jiv-Claim</code>; namespaced, so it cannot collide with <code>Assisted-by</code> or <code>Generated-by</code>.</td><td>Git as a projection; FR-505</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="keystone">
+  <div class="label">What happens next</div>
+  <p>With C-1 through C-7 decided, T-01 freezes the schemas, T-03 and T-05 produce fixtures and a failing conformance runner, and T-10 starts. The first external milestone is the quickstart scenario passing on both platforms with the conformance suite green, which is the point at which the word "prototype" comes off.</p>
+</div>
+
+<h2 id="sources">Sources</h2>
+<ol class="sources">
+  <li id="s1">GitHub, spec-kit repository, "Spec-Driven Development" methodology document and templates (fetched September 3, 2026). <span class="src-note">Used for: the constitution / specify / clarify / plan / tasks / analyze phases; spec.md structure (prioritized, independently testable user stories, Given/When/Then scenarios, FR and SC ids, edge cases, assumptions); [NEEDS CLARIFICATION] markers; Phase -1 constitutional gates and complexity tracking; [P] task markers; Article I "every feature begins as a library" and the test-first article. <b>Primary.</b></span><br><span class="url">github.com/github/spec-kit/blob/main/spec-driven.md</span></li>
+  <li id="s2">Kiro documentation, "Feature Specs" (fetched September 3, 2026). <span class="src-note">Used for: the requirements.md / design.md / tasks.md split, EARS notation as the acceptance-criteria format, and the "analyze requirements" step for inconsistencies and gaps. <b>Primary</b> (vendor documentation).</span><br><span class="url">kiro.dev/docs/specs/feature-specs/</span></li>
+  <li id="s3">BCMS, "Spec-Driven Development (SDD): The Definitive 2026 Guide". <span class="src-note">Used for: the five EARS patterns (ubiquitous, event-driven, state-driven, unwanted-behavior, optional-feature); specs as living, version-controlled artifacts; common failure modes (over- and under-specification, skipping the constitution, no human checkpoints). <b>Secondary.</b></span><br><span class="url">thebcms.com/blog/spec-driven-development/</span></li>
+  <li id="s4">Colin Eberhardt, Scott Logic, "Putting Spec Kit Through Its Paces: Radical Idea or Reinvented Waterfall?" (November 26, 2025). <span class="src-note">Used for: the hands-on comparison (33.5 min agent time plus 3.5 h review and 2,577 lines of markdown versus 8 min plus 15 min iteratively), the redundancy and waterfall criticisms, and the open question of how bug fixes flow back to specs. <b>Primary</b> (practitioner evaluation).</span><br><span class="url">blog.scottlogic.com/2025/11/26/putting-spec-kit-through-its-paces-radical-idea-or-reinvented-waterfall.html</span></li>
+  <li id="s5">MarkTechPost, "9 Best AI Tools for Spec-Driven Development in 2026: Kiro, BMAD, GSD, and More" (May 8, 2026). <span class="src-note">Used for: the 2026 landscape (Spec Kit 93,000+ stars; the constitution as "the persistent contract between the developer and the agent"; BMAD file-based handoffs; GSD; Tessl's spec registry) and the trend toward persistent living specifications. <b>Secondary.</b></span><br><span class="url">marktechpost.com/2026/05/08/9-best-ai-tools-for-spec-driven-development-in-2026-kiro-bmad-gsd-and-more-compare/</span></li>
+  <li id="s6">Vj Anma, "PEARLS: The Six Properties of Agent-First Software Design," v1.8 (July 2026), this folder. <span class="src-note">Used for: Parity, Legibility and Accountability principles; interface-only redesign doubling task success; 30% reward-hacking; 97.1% defective tool descriptions; permission intersection; advisory coordination over locks. <b>Primary</b> for the framework; embedded figures cite their own studies.</span><br><span class="url">jiv/docs/PEARLS v1.8 (Vj Anma, published preprint) reference.pdf</span></li>
+  <li id="s7">GitButler, "Agentic Version Control Benchmarks" (July 7, 2026) and 2389-research/agentjj post-mortem (archived February 2026), via the landscape report in this folder. <span class="src-note">Used for: the measured record that human-ergonomic VCS choices hurt agents (jj slower than git for agents; the staging-area finding). <b>Secondary</b>, vendor-run benchmark treated as directional.</span><br><span class="url">jiv/research/post-git-competitive-landscape-2026-09.html</span></li>
+  <li id="s8">Faros AI telemetry (May 2026), via "Git Under Agents" (September 2, 2026), this folder. <span class="src-note">Used for: +441.5% median PR time-in-review and +31.3% PRs merged with no review. <b>Secondary</b> compilation of a primary dataset.</span><br><span class="url">jiv/research/git-pain-points-2026-09.html</span></li>
+  <li id="s9">Ehsani et al., "Where Do AI Coding Agents Fail?" (MSR '26, arXiv:2601.15195). <span class="src-note">Used for: 38% reviewer abandonment versus 3% incorrect implementation among rejected agent PRs. <b>Primary</b> (preprint).</span><br><span class="url">arxiv.org/html/2601.15195</span></li>
+  <li id="s10">"jiv should be a claim ledger and an admission gate, not a workbench" (September 3, 2026), this folder. <span class="src-note">Used for: the positioning against Codex Best-of-N, Cursor 3, Entire and Origin, and the design decisions this specification formalizes. <b>Primary</b> for the design rationale; its market claims are footnoted inside it.</span><br><span class="url">jiv/docs/jiv-claim-ledger-proposal-2026-09.html</span></li>
+  <li id="s11">Sigstore, "sigstore-a2a: Sigstore A2A Agent Signing" (2026); in-toto Attestation Framework v1; DSSE specification; RFC 8785 (JCS). <span class="src-note">Used for: keyless OIDC-bound signing, transparency logging, statement and envelope formats, and JSON canonicalization. <b>Primary</b> (specifications and repository); sigstore-a2a is marked prototype by its authors.</span><br><span class="url">github.com/sigstore/sigstore-a2a · github.com/in-toto/attestation · datatracker.ietf.org/doc/rfc8785</span></li>
+  <li id="s12">Xu, Subramanian, Karthik, "AI Agent Pull Requests on GitHub: Frequency, Structure, and Merge Conflict Rates" (arXiv:2607.04697, July 2026). <span class="src-note">Used for: the 41.7% cross-agent co-active conflict baseline in SC-03. <b>Primary</b> (preprint, peer review unconfirmed).</span><br><span class="url">arxiv.org/html/2607.04697</span></li>
+  <li id="s13">Eugene Petrenko, "What Did the Agent Just Push? Auditing Git for AI Agents" (June 20, 2026). <span class="src-note">Used for: agents never holding real forge credentials; proxy as hard boundary versus hooks as best effort. <b>Secondary</b> (practitioner design note).</span><br><span class="url">jonnyzzz.com/blog/2026/06/20/auditing-git-for-ai-agents/</span></li>
+</ol>
+
+<footer class="doc">
+  Methodology note. This specification follows the artifact structure that Spec Kit and Kiro converged on in 2025 and 2026 (constitution, prioritized user stories with Given/When/Then scenarios, EARS requirements, numbered success criteria, a plan gated by the constitution, tasks traced to requirements, and explicit clarification markers), collapsed into one file because this folder's convention is single-file HTML. It takes the strongest published criticism of that method seriously: the value is in behavior and contracts that agents can be held to, not in volume, so implementation detail is confined to Part III and the task list is meant to be regenerated from this document rather than maintained by hand. Schemas are shown as annotated sketches; the normative JSON Schema files are task T-01. Nothing here has been implemented; the walkthrough outputs in the companion overview and the CLI shapes in Part III are design intent.
+</footer>
+
+</div>
+</body>
+</html>

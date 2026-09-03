@@ -1,0 +1,7 @@
+/jiv
+/bin/
+/.jiv/keys/
+*.db
+*.db-wal
+*.db-shm
+.DS_Store

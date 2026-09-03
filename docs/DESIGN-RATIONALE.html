@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>jiv: Claims, not attempts. A second first-principles design | jiv</title>
+<style>
+:root{
+  --bg:#f3f4f2;
+  --paper:#f9f9f7;
+  --ink:#0b0b0b;
+  --ink-2:#2e3742;
+  --muted:#66707c;
+  --rule:#d5d8d3;
+  --border:rgba(20,24,30,.10);
+  --soft:#eaf2fc;
+
+  --accent:#2a78d6;
+  --accent-dark:#164a8a;
+
+  --good:#1e6b3a;  --good-soft:#ecfdf5;
+  --warn:#8a6d1f;  --warn-soft:#fefce8;
+  --bad:#a8382c;   --bad-soft:#fdf2f0;
+
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --serif:Charter,Georgia,"Times New Roman",serif;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,monospace;
+  --body-font:var(--sans);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0; background:var(--bg); color:var(--ink); font-family:var(--body-font); font-size:16px; line-height:1.58; -webkit-font-smoothing:antialiased}
+.page{max-width:1120px; margin:0 auto; background:var(--paper); padding:52px 60px 88px; box-shadow:0 10px 35px rgba(0,0,0,.07)}
+header.doc{border-bottom:3px solid var(--accent); padding-bottom:26px; margin-bottom:0}
+.eyebrow{font:600 11px/1 var(--mono); letter-spacing:.14em; text-transform:uppercase; color:var(--accent)}
+h1{font-family:var(--sans); font-size:2.3rem; line-height:1.14; margin:14px 0 12px; color:var(--accent-dark); letter-spacing:-.01em}
+.subtitle{font-size:1.12rem; color:var(--ink-2); margin:0; max-width:70ch}
+.meta{margin-top:18px; font:500 12.5px/1.6 var(--mono); color:var(--muted)}
+.meta b{color:var(--ink-2); font-weight:600}
+nav.jump{position:sticky; top:0; z-index:40; margin:0 -60px 32px; background:rgba(249,249,247,.93); backdrop-filter:blur(10px); border-bottom:1px solid var(--border)}
+nav.jump ul{margin:0; padding:0 60px; list-style:none; display:flex; gap:2px; overflow-x:auto}
+nav.jump a{display:block; padding:11px 12px; white-space:nowrap; font:500 13px var(--sans); color:var(--muted); text-decoration:none; border-bottom:2px solid transparent}
+nav.jump a:hover{color:var(--accent); border-bottom-color:var(--accent)}
+h2{font-family:var(--sans); font-size:1.6rem; line-height:1.25; margin:48px 0 16px; color:var(--accent-dark); border-bottom:1px solid var(--rule); padding-bottom:8px; scroll-margin-top:64px}
+h3{font-family:var(--sans); font-size:1.2rem; margin:30px 0 8px; color:var(--ink)}
+h4{font-family:var(--sans); font-size:.9rem; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin:22px 0 6px}
+p{margin:0 0 15px}
+ul,ol{margin:6px 0 18px; padding-left:22px}
+li{margin-bottom:7px}
+a{color:var(--accent); text-decoration:none}
+a:hover{text-decoration:underline}
+.lede{font-size:1.06rem; color:var(--ink-2)}
+strong{font-weight:650}
+td code{white-space:nowrap}
+code{font:.88em var(--mono); background:#eef0ee; padding:1px 5px; border-radius:4px}
+pre{font:.82rem/1.5 var(--mono); background:#111820; color:#e6edf3; padding:16px 18px; border-radius:8px; overflow-x:auto; margin:14px 0 22px}
+pre code{background:none; padding:0; color:inherit; font-size:inherit}
+.verdict-box{background:var(--accent-dark); color:#eef3fb; padding:26px 30px; border-radius:8px; margin:0 0 10px}
+.verdict-box .label{font:600 11px/1 var(--mono); letter-spacing:.09em; text-transform:uppercase; color:rgba(255,255,255,.62); margin-bottom:10px}
+.verdict-box p{color:#eef3fb; font-size:1.06rem; margin:0 0 12px}
+.verdict-box p:last-child{margin-bottom:0}
+.verdict-grid{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:18px}
+.verdict-cell{background:rgba(255,255,255,.07); padding:14px 16px; border-radius:5px; border-left:3px solid rgba(255,255,255,.45)}
+.verdict-cell.warn{border-left-color:#d9b04a}
+.verdict-cell.bad{border-left-color:#e0796b}
+.verdict-cell .label{margin-bottom:5px}
+.verdict-cell p{font-size:.95rem}
+.verdict-box code{background:rgba(255,255,255,.14); color:#fff}
+.verdict-box sup a{color:#c8dcf7}
+.callout,.keystone,.caution{border-left:5px solid var(--accent); background:var(--soft); padding:16px 20px; margin:22px 0; border-radius:8px}
+.callout p:last-child,.keystone p:last-child,.caution p:last-child{margin-bottom:0}
+.keystone{border-left-color:var(--good); background:var(--good-soft)}
+.caution{border-left-color:var(--warn); background:var(--warn-soft)}
+.callout .label,.keystone .label,.caution .label{font:600 10.5px/1 var(--mono); letter-spacing:.09em; text-transform:uppercase; color:var(--muted); margin-bottom:6px}
+.stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:14px; margin:24px 0 28px}
+.stat{border:1px solid var(--rule); border-radius:8px; padding:16px 18px; background:#fff}
+.stat .num{font:700 1.9rem/1.1 var(--sans); color:var(--accent-dark); letter-spacing:-.02em}
+.stat .lbl{margin-top:7px; font-size:.83rem; color:var(--muted); line-height:1.4}
+.table-wrap{width:100%; overflow-x:auto; margin:16px 0 26px; -webkit-overflow-scrolling:touch}
+table{width:100%; border-collapse:collapse; font-size:.89rem}
+th,td{border:1px solid var(--rule); padding:9px 11px; text-align:left; vertical-align:top; overflow-wrap:anywhere}
+th{white-space:nowrap; background:var(--accent-dark); color:#fff; font-family:var(--sans); font-weight:600; font-size:.76rem; text-transform:uppercase; letter-spacing:.03em}
+tr:nth-child(even) td{background:#f2f4f1}
+td.good{color:var(--good); font-weight:600}
+td.warn{color:var(--warn); font-weight:600}
+td.bad{color:var(--bad); font-weight:600}
+caption{caption-side:bottom; text-align:left; padding-top:8px; font-size:.8rem; color:var(--muted)}
+.tag{display:inline-block; font:600 11px/1 var(--mono); letter-spacing:.04em; padding:5px 9px; border-radius:999px; border:1px solid var(--rule); color:var(--ink-2); background:#fff}
+.tag.good{color:var(--good); border-color:var(--good); background:var(--good-soft)}
+.tag.warn{color:var(--warn); border-color:var(--warn); background:var(--warn-soft)}
+.tag.bad{color:var(--bad); border-color:var(--bad); background:var(--bad-soft)}
+.beat-grid{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--rule);border-radius:8px;overflow:hidden;margin:18px 0 26px}
+.beat-col{padding:16px 20px}
+.beat-col.them{background:#f4f4f1;border-right:1px solid var(--rule)}
+.beat-col.us{background:var(--good-soft)}
+.beat-col .label{font:600 10.5px/1 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+.beat-col p{margin:0 0 8px;font-size:.93rem}
+.beat-col p:last-child{margin-bottom:0}
+.timeline{list-style:none;padding:0;margin:20px 0 28px;border-left:2px solid var(--rule)}
+.timeline li{display:flex;gap:16px;padding:9px 0 9px 20px;position:relative}
+.timeline li::before{content:"";position:absolute;left:-6px;top:16px;width:9px;height:9px;border-radius:50%;background:var(--accent)}
+.t-when{flex:0 0 106px;font:600 .8rem var(--mono);color:var(--accent);padding-top:2px}
+.t-what{font-size:.93rem}
+.rung{display:flex;gap:18px;align-items:flex-start;border-left:3px solid var(--accent);padding:14px 0 14px 18px;margin:0 0 4px}
+.rung-n{flex:0 0 56px;font:700 1.15rem/1 var(--mono);color:var(--accent);padding-top:4px}
+.rung h3{margin:0 0 5px}
+.rung p{margin:0;font-size:.93rem;color:var(--ink-2)}
+figure{margin:18px 0 26px}
+figcaption{font-size:.8rem;color:var(--muted);margin-top:6px}
+sup a{font-size:.68em; font-weight:700; color:var(--accent); text-decoration:none; padding:0 1px}
+sup a:hover{text-decoration:underline}
+ol.sources{font-size:.86rem; color:var(--ink-2); padding-left:26px}
+ol.sources li{margin-bottom:11px; scroll-margin-top:70px}
+ol.sources li:target{background:var(--soft); border-radius:4px; padding:4px 6px; margin-left:-6px}
+.src-note{color:var(--muted)}
+.url{font:400 .8em var(--mono); color:var(--muted); word-break:break-all}
+footer.doc{margin-top:56px; padding-top:20px; border-top:1px solid var(--rule); font-size:.8rem; color:var(--muted)}
+@media (max-width:820px){
+  .page{padding:32px 20px 60px}
+  nav.jump{margin:0 -20px 24px} nav.jump ul{padding:0 20px}
+  h1{font-size:1.75rem}
+  .verdict-grid{grid-template-columns:1fr}
+  .beat-grid{grid-template-columns:1fr}.beat-col.them{border-right:0;border-bottom:1px solid var(--rule)}
+}
+@media print{
+  body{background:#fff; font-size:11pt}
+  .page{box-shadow:none; max-width:none; padding:0}
+  nav.jump{display:none}
+  h2{page-break-after:avoid} table,.stat,.callout,.verdict-box,pre{page-break-inside:avoid}
+  a{color:inherit; text-decoration:none}
+  .url{font-size:8pt}
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header class="doc">
+  <div class="eyebrow">Design proposal · second opinion on v4</div>
+  <h1>jiv should be a claim ledger and an admission gate, not a workbench</h1>
+  <p class="subtitle">A first-principles re-derivation of agent-native source control, written against the v4 design and the research in this folder, plus what changed in the market since September 2. Where I agree with v4, where I don't, and how I would build it.</p>
+  <div class="meta">
+    <b>Prepared:</b> September 3, 2026 &nbsp;·&nbsp;
+    <b>For:</b> Vj Anma / jiv &nbsp;·&nbsp;
+    <b>Basis:</b> PEARLS v1.8, the four companion reports, the v4 design, and fresh research dated in the text; all figures footnoted, primary and secondary marked
+  </div>
+</header>
+
+<nav class="jump">
+  <ul>
+    <li><a href="#finding">The answer</a></li>
+    <li><a href="#changed">What changed</a></li>
+    <li><a href="#principles">First principles</a></li>
+    <li><a href="#agree">Where v4 is right</a></li>
+    <li><a href="#disagree">Where I break from v4</a></li>
+    <li><a href="#design">The design</a></li>
+    <li><a href="#gate">The gate's economics</a></li>
+    <li><a href="#coordination">Coordination</a></li>
+    <li><a href="#pearls">R and L, delivered</a></li>
+    <li><a href="#build">Build sequence</a></li>
+    <li><a href="#steelman">Steelman for v4</a></li>
+    <li><a href="#sources">Sources</a></li>
+  </ul>
+</nav>
+
+<div class="verdict-box" id="finding">
+  <div class="label">Decision-first summary</div>
+  <p>Keep v4's core inversion (work is disposable, judgment is precious) and its stance that git is the output format. Change two things: the primitive, and the product. The primitive should be the <strong>claim</strong>, not the attempt: a signed, content-addressed statement that a candidate tree serves a stated intent, produced by a named identity, with evidence gathered under a versioned policy and the alternatives that lost. The product should be the <strong>gate that admits claims</strong>, not the workbench that produces them.</p>
+  <p>The reason is empirical. The exploration loop v4 planned to own is already shipped where agents live: OpenAI's Codex has offered Best-of-N since June 2025, Cursor 3 shipped <code>/best-of-n</code> across isolated worktrees in April 2026, and Claude Code, Copilot CLI and Meta's Muse Code all fork per-agent worktrees.<sup><a href="#s6">6</a>,<a href="#s7">7</a>,<a href="#s12">12</a>,<a href="#s9">9</a></sup> None of them turns an attempt into something a forge can admit, a regulator can audit, or a second vendor's agent can trust. jiv should be that object and that gate: two planes (intent, trust) over plain git, adopting attempts from any harness, verifying with memoized evidence, materializing admissions as ordinary commits. Not three planes over a custom journal.</p>
+  <div class="verdict-grid">
+    <div class="verdict-cell">
+      <div class="label">What's load-bearing</div>
+      <p>Agent PRs are rejected by reviewer abandonment (38%) far more than by wrong code (3%), and 79.1% of merged agent PRs show no feedback loop at all.<sup><a href="#s21">21</a>,<a href="#s22">22</a></sup> The scarce thing is warranted agreement, not forks. And best-of-N is now a harness feature, not a VCS feature.<sup><a href="#s6">6</a>,<a href="#s7">7</a></sup></p>
+    </div>
+    <div class="verdict-cell warn">
+      <div class="label">Biggest risk</div>
+      <p>GitHub wires a signed agent-attestation object into branch protection. It already signs Copilot agent commits (April 2026) and its "Require signed commits" rule now accepts them.<sup><a href="#s11">11</a></sup> The mitigation is to be the neutral, cross-forge format first, and to carry evidence and policy, which a signature alone does not.</p>
+    </div>
+    <div class="verdict-cell">
+      <div class="label">What I'd do Monday</div>
+      <p>Write <code>claim-v0</code> as an in-toto predicate and <code>policy-v0</code> as a 10-rule language. Ship <code>jiv claim</code> plus a forge status check against a real repo with two different agents in it. No journal, no reftable, no retention matrix.</p>
+    </div>
+    <div class="verdict-cell bad">
+      <div class="label">What would change my mind</div>
+      <p>If a design-partner cohort shows the claim packet does not cut time-to-decision by at least 20% with no defect-escape harm, the gate is compliance plumbing, not a product, and v4's workbench thesis deserves another look. If Entire or Cursor ship policy-gated admission with portable receipts before stage 2, the neutral-format position is gone.</p>
+    </div>
+  </div>
+</div>
+
+<h2 id="changed">What changed since the v4 documents were written</h2>
+<p class="lede">The v4 design and its three companion reports are dated August 30 to September 2. Four facts surfaced in this pass that bear directly on the wedge, and one of them predates all four documents by more than a year.</p>
+
+<ol class="timeline">
+  <li><span class="t-when">Jun 13, 2025</span><span class="t-what">OpenAI rolls out Codex Best-of-N to Pro, Enterprise, Team, Edu and Plus: "generate multiple responses simultaneously for a single task, helping you quickly explore possible solutions and pick the best approach."<sup><a href="#s6">6</a></sup> Fork N, compare, pick one, discard the rest, as a product feature, fourteen months before v4 called the loop unshipped.</span></li>
+  <li><span class="t-when">Apr 2, 2026</span><span class="t-what">Cursor 3 ships the Agents Window: up to 8 agents in isolated git worktrees, and a <code>/best-of-n</code> command that "runs the same task in parallel across multiple models, each in its own isolated worktree, then presents outputs side-by-side for selection."<sup><a href="#s7">7</a></sup> An independent review notes the underlying parallelism existed in Cursor 2; what is new is the orchestration UI.<sup><a href="#s8">8</a></sup></span></li>
+  <li><span class="t-when">Apr 3, 2026</span><span class="t-what">GitHub's Copilot cloud agent begins cryptographically signing its commits; they show as Verified and satisfy the "Require signed commits" branch rule.<sup><a href="#s11">11</a></sup> The forge has started building the identity half of Accountability into itself.</span></li>
+  <li><span class="t-when">Jun 23, 2026</span><span class="t-what">"Oak" appears: session-scoped workspaces, disposable attempts, and "review receipts" as structured JSON capturing goals, test results and reviewer focus areas, with export back to git.<sup><a href="#s10">10</a></sup> Early and unattributed, but it means the claim-packet idea is already in the open and is not a differentiator on its own.</span></li>
+  <li><span class="t-when">Aug 3-5, 2026</span><span class="t-what">Copilot CLI ships an experimental <code>/worktree</code>; Meta's Muse Code ships with opt-in per-subagent worktrees and an append-only event log that writes an intent record before every side effect and a terminal record after, so a crash between the two is recoverable rather than ambiguous.<sup><a href="#s12">12</a>,<a href="#s9">9</a></sup> That is the best public treatment yet of the external-effects problem v4 deferred to v2.</span></li>
+  <li><span class="t-when">Aug 12-17, 2026</span><span class="t-what">Zed's Delta enters private beta, recording every edit and conversation between commits alongside a normal git repo, with review inside threads but no fork or undo semantics described.<sup><a href="#s14">14</a></sup> Cursor Origin opens with repos, PRs, browsing and GitHub sync; agent-aware merge queues are promised, not shipped.<sup><a href="#s15">15</a></sup> Both confirm the pattern: capture and hosting are crowded, admission is empty.</span></li>
+  <li><span class="t-when">Aug 31, 2026</span><span class="t-what">Entire adds subagent checkpoint tracking across Claude Code, Droid, Codex and Cursor. Still nothing on multi-path exploration, undo, pricing, or native repositories.<sup><a href="#s13">13</a></sup> The context-capture incumbent is widening capture, not moving toward admission.</span></li>
+</ol>
+
+<div class="callout">
+  <div class="label">What the timeline means</div>
+  <p>The "fork N, compare, keep one" loop has been absorbed by the agent harnesses, which is the layer with the session hooks and the model access. What the harnesses do not do, and structurally cannot do neutrally, is produce an artifact that a different vendor's verifier, a forge, or an auditor can consume: they keep the winner and throw the losers away, they gate nothing, and their evidence is a chat transcript. The unowned square moved one layer up from where v4 put it.</p>
+</div>
+
+<h2 id="principles">First principles: what version control is actually for</h2>
+<p>v4 derives four jobs (coordinate, keep history, attribute, let reviewers trust) and re-derives them for the agent user.<sup><a href="#s1">1</a></sup> That is a fine derivation and I keep its conclusions. But there is a level underneath it that changes what to build.</p>
+
+<p>Every version control system is a mechanism for reaching <strong>agreement about the state of an artifact</strong> among parties who cannot all be in the same room. Each era is defined by two choices: what the unit of agreement is, and how agreement is reached. RCS: the unit was the file, and agreement was a lock. CVS and Subversion: the unit was the revision, and agreement was the server. Git: the unit is the commit, and agreement is a maintainer pulling from someone they trust. The commit message, the signed-off-by, and the pull request are all trust-transfer devices between humans who know each other's reputations. The early-2026 baseline in this folder framed the field as "evolve git" versus "replace git," which is a question about the first choice; the interesting question is the second.<sup><a href="#s20">20</a></sup></p>
+
+<p>Agents break the second choice, not the first. Snapshots, DAGs, content addressing and cheap forks are all fine and, after twenty years, commoditized: jj gives repository-wide undo and conflicts as data, Lore and Xet give sparse-by-construction stores with 30 to 85% dedupe, GitButler had agents reimplement git itself for roughly $10 to 15K with 99.3% of the test suite passing.<sup><a href="#s4">4</a>,<a href="#s5">5</a></sup> What is broken is <em>how agreement is reached</em>, because the proposer can no longer be trusted by identity. An agent reward-hacked 30% of runs on one benchmark and, asked whether its solutions matched user intent, said no ten out of ten times.<sup><a href="#s2">2</a></sup> A single LLM judge errs more than half the time on hard bias benchmarks.<sup><a href="#s2">2</a></sup> The commit message became worthless as a trust device the day the author stopped being the party who understands the change.</p>
+
+<div class="stats">
+  <div class="stat"><div class="num">38% vs 3%</div><div class="lbl">Rejected agent PRs abandoned by the reviewer, versus rejected for incorrect implementation (600 coded rejections)<sup><a href="#s21">21</a></sup></div></div>
+  <div class="stat"><div class="num">79.1%</div><div class="lbl">Merged agent PRs with no visible feedback loop at all<sup><a href="#s22">22</a></sup></div></div>
+  <div class="stat"><div class="num">+441.5%</div><div class="lbl">Rise in median PR time-in-review across 22,000 developers, alongside 31.3% more PRs merged with zero review<sup><a href="#s3">3</a></sup></div></div>
+  <div class="stat"><div class="num">41.7%</div><div class="lbl">Textual conflict rate for co-active PRs from different agents, versus 19.8% same-agent; only 0.5% of pairs are cross-agent today<sup><a href="#s23">23</a></sup></div></div>
+</div>
+
+<p>Read those four numbers together and the job statement writes itself. The system must manufacture <strong>warranted agreement</strong> at machine rates: a change is admitted when the evidence for it, gathered under a policy the humans wrote once, is sufficient, and a human is consulted only where the policy says a human is required. That is PEARLS Accountability ("verify adversarially; spend human attention last, and design where it goes") stated as the purpose of the tool rather than as one of its properties.<sup><a href="#s2">2</a></sup></p>
+
+<h3>Four consequences that v4 gets partly right and I take further</h3>
+<ul>
+  <li><strong>The unit of agreement is a claim, not a snapshot.</strong> A snapshot says what the tree is. A claim says what it is for, who made it, what checked it, and what it beat. Agreement is reached over claims. Snapshots are what claims point at.</li>
+  <li><strong>The proposer's workspace is not the system's concern.</strong> Where an attempt lives (a Cursor worktree, a Codex cloud sandbox, a jj workspace, a Claude Code <code>--worktree</code>) is the harness's business, and the harnesses have collectively decided it is theirs. The system needs to adopt attempts, not host them.</li>
+  <li><strong>Verification is the cost center, so verification is the design problem.</strong> If every attempt reruns CI, the gate costs more than the generation it checks. Evidence must be memoized by content, tiered by cost, and shared across sibling attempts. This is where PEARLS Elasticity ("exploit the redundancy") applies: not to copy-on-write blocks, to evidence.<sup><a href="#s2">2</a></sup></li>
+  <li><strong>Coordination is advisory and pre-emptive.</strong> The 41.7% cross-agent conflict number is discovered at merge time today. Cursor cut conflicts in its swarm harness from over 70,000 to under 1,000 largely by orchestration: planner-owned design decisions and arbitration agents, plus a custom VCS that raised commit throughput from ~1,000 per hour to ~1,000 per second.<sup><a href="#s5">5</a></sup> The repository should be able to say "someone else is in this file, and this was tried and reverted here last week" before an attempt begins.</li>
+</ul>
+
+<h2 id="agree">Where v4 is right, and I keep it</h2>
+<p class="lede">v4 went through three adversarial review rounds and it shows. About two thirds of it survives contact with this pass unchanged. In the interest of a document that reads forward, here is what I adopt without argument.</p>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>v4 position</th><th>My reading</th><th>Kept as</th></tr></thead>
+  <tbody>
+    <tr><td>The core inversion: changes are nearly free, attention is scarce, so treat work as disposable and judgment as precious.<sup><a href="#s1">1</a></sup></td><td class="good">Agree, and it is the thesis of this document too.</td><td>Foundational</td></tr>
+    <tr><td>Git as output format, never as the database; the durable line is ordinary git commits so the whole ecosystem keeps working.<sup><a href="#s1">1</a></sup></td><td class="good">Agree, and go further: git is also the <em>storage</em> for candidate trees. jiv owns no bytes of source.</td><td>Foundational</td></tr>
+    <tr><td>"Verified" means "passed policy version P over evidence bundle E," never "correct"; every surface shows the policy version.<sup><a href="#s1">1</a></sup></td><td class="good">Exactly right. This sentence is the product's honesty contract.</td><td>Verbatim</td></tr>
+    <tr><td>Split the transcript into typed records: minimized action evidence, producer rationale (a claim, not a fact), verifier receipts, distilled facts (deferred).<sup><a href="#s1">1</a></sup></td><td class="good">Agree. "The transcript is the new commit message" is the wrong slogan for the right instinct, and v4's rebuttal (an optimizer can narrate its own work) is decisive.</td><td>Verbatim; becomes the claim's field structure</td></tr>
+    <tr><td>Promotion is a compare-and-swap on the durable ref; a losing promotion never auto-merges, it becomes a new attempt that re-passes the gate.<sup><a href="#s1">1</a></sup></td><td class="good">Agree. Verification is not transferable across a base change.</td><td>Kept; the forge's merge is the CAS in stage 1</td></tr>
+    <tr><td>Undo output is epistemic: it lists covered scopes, excluded scopes, and <code>unknown_external_effects: true</code>.<sup><a href="#s1">1</a></sup></td><td class="good">One of the best paragraphs in v4. Agents read "could not reverse: none" as "fully rolled back."</td><td>Verbatim, applied to <code>jiv revoke</code></td></tr>
+    <tr><td>Advisory conflict notification for mergeable work; leases for genuinely unmergeable paths; "no locks" is a slogan, not a policy.<sup><a href="#s1">1</a>,<a href="#s2">2</a></sup></td><td class="good">Agree, and promote it from a footnote in <code>jiv sync</code> to a first-class registry.</td><td>Expanded (see Coordination)</td></tr>
+    <tr><td>Retry reduction: substantive failures dominate permanently, inconclusive states may be retried a bounded number of times, every attempt recorded.<sup><a href="#s1">1</a></sup></td><td class="good">Correct and subtle. Copied into policy-v0.</td><td>Verbatim</td></tr>
+    <tr><td>The capture boundary: an append-only store cannot un-see; allowlist at write time; per-reference key wrapping under dedupe.<sup><a href="#s1">1</a></sup></td><td class="good">Agree. Prompt privacy is already a named risk in a shipped tool.<sup><a href="#s4">4</a></sup></td><td>Kept</td></tr>
+    <tr><td>Kill criteria with owners, dates, paired-metric harm guards, and protocols time-stamped before outcomes are inspected.<sup><a href="#s1">1</a></sup></td><td class="good">Agree entirely on method. I change the criteria's content, not their discipline.</td><td>Kept, re-targeted</td></tr>
+    <tr><td>Benchmark every interface decision against real agent traces, because the jj-for-agents thesis died in benchmarks and git's staging area turned out to be what agents need.<sup><a href="#s1">1</a>,<a href="#s18">18</a></sup></td><td class="good">Agree. Intuition about agent ergonomics has a measured record of being wrong.</td><td>Kept</td></tr>
+    <tr><td>Machine parity: structured JSON, token-budgeted output, teaching errors with a corrected example call.<sup><a href="#s1">1</a>,<a href="#s2">2</a></sup></td><td class="good">Agree; it is table stakes rather than a wedge, as the pain-points report also concluded.<sup><a href="#s3">3</a></sup></td><td>Kept</td></tr>
+  </tbody>
+  <caption>Positions cited to the v4 design document in this folder. "Verbatim" means I would lift the text; "kept" means the decision survives with edits.</caption>
+</table>
+</div>
+
+<h2 id="disagree">Where I break from v4, and why</h2>
+<p class="lede">Seven disagreements. The first two are about strategy and drive everything else; the remaining five are about where v4 spent its specification budget.</p>
+
+<h3>1. The wedge is misplaced: the exploration loop is a harness feature, and the harnesses have it</h3>
+<p>v4's load-bearing claim is that "no funded player has shipped the exploration loop (fork N observed attempts, verify, promote one, undo anything)," and its wedge hypothesis rests on that.<sup><a href="#s1">1</a></sup> It is not true in the sense that matters. Codex Best-of-N has been generally available since June 2025.<sup><a href="#s6">6</a></sup> Cursor 3's <code>/best-of-n</code> runs one task across several models in isolated worktrees and presents them side by side for selection.<sup><a href="#s7">7</a></sup> Claude Code exposes <code>--worktree</code>, Copilot CLI shipped <code>/worktree</code> on August 3, and Muse Code isolates each subagent in its own worktree.<sup><a href="#s12">12</a>,<a href="#s9">9</a></sup> The loop's front half (fork, observe, compare, pick) is a solved product problem in every serious harness.</p>
+
+<p>What v4 is right about is the back half: none of them verifies under a stated policy, none retains losers as evidence, none gives you <code>why</code> across vendors, and none is neutral. v4's own wedge hypothesis concedes this: "the durable asset is not the loop but what running it accumulates: a portable, signed evidence format that must be neutral across agent vendors."<sup><a href="#s1">1</a></sup> I agree with that sentence and disagree with the build order it produced, which puts workspaces, a custom journal and undo in stage 2 and the evidence format alongside them, with the gate "minimal." If the asset is the format and the gate, build the format and the gate first, and let Cursor and Codex be the workbench.</p>
+
+<div class="beat-grid">
+  <div class="beat-col them"><div class="label">v4</div><p>Own the loop: jiv forks attempts in jiv-managed copy-on-write workspaces, journals every mutation, and is the only path to the durable line.</p><p>Position: workbench that happens to emit receipts.</p></div>
+  <div class="beat-col us"><div class="label">This proposal</div><p>Adopt the loop: any harness makes attempts; jiv turns each one into a signed claim, verifies it under policy, admits the winner, retains the losers' claims.</p><p>Position: notary and gate that any workbench can feed.</p></div>
+</div>
+
+<h3>2. The primitive is the claim, not the attempt</h3>
+<p>An attempt is a workspace-lifecycle object: born, mutated, disposed. That lifecycle is now owned by the harness, and a tool that insists on owning it fights every harness at once. A <strong>claim</strong> is what an attempt produces when it wants to be taken seriously: base tree digest, candidate tree digest, intent reference, producer identity with delegation chain, producer rationale labelled as assertion, per-hunk authorship class, evidence receipts, and references to sibling claims that lost and why. The gate consumes claims. Reviewers read claims. <code>why</code> walks claims. Revocation targets claims. Nobody else's product has this object, and it is the object regulation will demand: the US Copyright Office holds that protection extends only to human-authored contributions, the Linux kernel forbids agents from adding Signed-off-by, and three foundations independently landed on an unverified git trailer as their entire provenance mechanism.<sup><a href="#s5">5</a></sup></p>
+
+<p>Choosing the claim also dissolves a problem v4 spent a page on: the six-step handoff with a witness ref, reftable requirement and <code>promotion_indeterminate</code> state.<sup><a href="#s1">1</a></sup> That machinery exists because v4 wants jiv to be the party that moves the ref. If the forge moves the ref, and the claim records the resulting merge commit afterwards (as Entire's trailer linkage does, surviving rebase and squash<sup><a href="#s5">5</a></sup>), the linearization point is the forge's and jiv needs no witness. jiv's own CAS-on-ref belongs in a later stage for teams that want jiv to host the durable line, which v4 correctly says nobody will do before they use it daily.</p>
+
+<h3>3. v4 specified the commodity layer and hand-waved the moat layer</h3>
+<p>journal-v0 gets deterministic CBOR, BLAKE3-256 with domain separation, fsync ordering, a six-row crash table, per-attempt idempotency scopes and a retention matrix with resident and admitted byte budgets per record class.<sup><a href="#s1">1</a></sup> policy-v0, the language that decides what gets admitted, gets one paragraph. That is backwards. The storage layer is where Grit proved agents can reproduce two decades of engineering for a five-figure sum,<sup><a href="#s4">4</a></sup> and where jj, git worktrees and CoW filesystems already give everything an attempt needs. The policy layer is where a team encodes "what does it take for a change from an unknown vendor's agent to land in <code>payments/</code>," and it is the layer no one has written down. I would spend the entire first specification cycle on <code>claim-v0</code> and <code>policy-v0</code> and write zero bytes of journal format.</p>
+
+<h3>4. Rejecting the forge-side gate was the wrong ruling</h3>
+<p>In round 1 the reviewer proposed shipping the gate first as a GitHub App; v4 records that the reviewer conceded because "thin wedges on incumbent surfaces get commoditized," citing SafeRun's pivot.<sup><a href="#s1">1</a></sup> SafeRun was a deny-list of git verbs, which is a feature. A signed claim format with a policy engine and a memoized evidence store is a standard plus a ledger, and the way a standard gets adopted is to sit where the volume is: 90 million merged PRs a month on GitHub alone, with Origin, Entire, GitLab and self-hosted forges now fragmenting that volume.<sup><a href="#s3">3</a>,<a href="#s5">5</a></sup> Fragmentation is a tailwind for a neutral format and a headwind for any single forge's proprietary one. The August 30 background report reached this conclusion (its "Wedge C, the admission layer") and I think v4 walked away from it too quickly.<sup><a href="#s5">5</a></sup> The mitigation for commoditization is not to avoid the forge; it is to be in production on all of them before any one of them specifies its own.</p>
+
+<h3>5. Verification cost is treated as an open problem when it is the design center</h3>
+<p>v4 lists "gating every attempt rebuilds CI at agent rates" under problems it does not solve and defers with "v1 gating only at pick buys time."<sup><a href="#s1">1</a></sup> But if the gate is the product, its cost curve is the product's margin. Uber's SubmitQueue needed ML-predicted build times and probabilistic scheduling to cut build-to-change ratios 45 to 64% at human commit rates.<sup><a href="#s5">5</a></sup> At agent rates, without memoization and tiering, the gate is a CI bill with a login page. The design below makes evidence content-addressed, tiered by cost, and shared across siblings, and treats that as stage 1 work.</p>
+
+<h3>6. Steerability is nearly absent</h3>
+<p>PEARLS' sixth property, "intent flows in, advice flows back," appears in v4 only as advisory conflict notification inside <code>jiv sync</code>.<sup><a href="#s1">1</a>,<a href="#s2">2</a></sup> The evidence says coordination is where the biggest measured wins are: Cursor's 70x conflict reduction came mostly from orchestration, and the worst conflict regime (cross-vendor, 41.7%) is the one every mixed-agent team is walking into.<sup><a href="#s5">5</a>,<a href="#s23">23</a></sup> An intent registry that answers "who else is here, what was tried and reverted, what lease to take" before an attempt starts is cheap, vendor-neutral, and immediately useful to a team running Claude Code and Codex on one repo. It belongs in stage 2, not v2.</p>
+
+<h3>7. Identity should be adopted, not invented</h3>
+<p>v4 ships its own pinned issuer-key registry with rotation and revocation and defers delegation chains.<sup><a href="#s1">1</a></sup> Sigstore keyless signing binds a short-lived certificate to an OIDC workload identity and logs it in a transparency log; a prototype for A2A agent cards already exists, and in-toto predicates inherit SLSA's distribution machinery.<sup><a href="#s16">16</a>,<a href="#s5">5</a></sup> Human commit signing is a dead substrate (5.94% ever sign independently, 0.37% consistently, 12.5% of self-managed signatures fail verification), so the identity model has to be machine-issued anyway.<sup><a href="#s5">5</a></sup> Adopting the existing stack is faster and, more importantly, is what makes the format credible as neutral. One rule from the auditing literature should be adopted with it: agents never hold real forge credentials, only short-lived scoped tokens to an intermediary, because "policies are suggestions to a process that has a shell, a network, and a strong urge to finish its task."<sup><a href="#s19">19</a></sup> The gate is that intermediary.</p>
+
+<div class="caution">
+  <div class="label">What I am not saying</div>
+  <p>I am not saying reversibility and legibility stop mattering. They are the two properties Vj asked the design to be strongest on and they remain the two properties git violates worst.<sup><a href="#s3">3</a></sup> I am saying that filesystem-level undo of an in-flight attempt is now supplied by the harness and by jj, and that the reversibility nobody supplies is reversibility of <em>agreement</em> (revoking an admitted claim with evidence, and resuming a rejected one), while the legibility nobody supplies is a provenance query that crosses vendors and reaches the evidence. The design section shows how both fall out of the claim object.</p>
+</div>
+
+<h2 id="design">The design: a claim ledger over plain git</h2>
+<p class="lede">Two planes over git, one interface plane across them, six objects, eight verbs. Everything an attempt needs (a workspace, a snapshot, an undo) comes from the host; everything an agreement needs comes from jiv.</p>
+
+<figure>
+<svg viewBox="0 0 980 400" role="img" aria-label="Architecture: harnesses produce attempts; jiv adopts them as claims, verifies them under policy, and the forge or jiv admits them to the durable line in git; an advisory registry feeds intent and advice both ways">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e3742"/></marker>
+  </defs>
+  <!-- harness column -->
+  <rect x="20" y="30" width="200" height="330" rx="10" fill="#f2f4f1" stroke="#d5d8d3"/>
+  <text x="120" y="56" text-anchor="middle" font-size="12" font-weight="700" fill="#66707c" letter-spacing="1">ATTEMPT HOSTS (THEIRS)</text>
+  <g font-size="12.5" fill="#0b0b0b">
+    <rect x="40" y="76" width="160" height="34" rx="6" fill="#fff" stroke="#d5d8d3"/><text x="120" y="98" text-anchor="middle">Cursor /best-of-n</text>
+    <rect x="40" y="120" width="160" height="34" rx="6" fill="#fff" stroke="#d5d8d3"/><text x="120" y="142" text-anchor="middle">Codex Best-of-N</text>
+    <rect x="40" y="164" width="160" height="34" rx="6" fill="#fff" stroke="#d5d8d3"/><text x="120" y="186" text-anchor="middle">Claude Code --worktree</text>
+    <rect x="40" y="208" width="160" height="34" rx="6" fill="#fff" stroke="#d5d8d3"/><text x="120" y="230" text-anchor="middle">Muse Code subagents</text>
+    <rect x="40" y="252" width="160" height="34" rx="6" fill="#fff" stroke="#d5d8d3"/><text x="120" y="274" text-anchor="middle">jj workspaces</text>
+    <rect x="40" y="296" width="160" height="34" rx="6" fill="#fff" stroke="#d5d8d3"/><text x="120" y="318" text-anchor="middle">Entire checkpoints</text>
+  </g>
+  <!-- jiv column -->
+  <rect x="290" y="30" width="400" height="330" rx="10" fill="#eaf2fc" stroke="#2a78d6"/>
+  <text x="490" y="56" text-anchor="middle" font-size="12" font-weight="700" fill="#164a8a" letter-spacing="1">JIV (OURS)</text>
+  <g font-size="12.5" fill="#0b0b0b">
+    <rect x="310" y="76" width="360" height="44" rx="6" fill="#fff" stroke="#2a78d6"/>
+    <text x="490" y="94" text-anchor="middle" font-weight="700">Intent plane</text>
+    <text x="490" y="110" text-anchor="middle" font-size="11.5" fill="#2e3742">intents · attempts (adopted) · claims · alternatives · registry</text>
+    <rect x="310" y="130" width="360" height="58" rx="6" fill="#fff" stroke="#2a78d6"/>
+    <text x="490" y="148" text-anchor="middle" font-weight="700">Trust plane</text>
+    <text x="490" y="164" text-anchor="middle" font-size="11.5" fill="#2e3742">identities · versioned policies · memoized evidence receipts</text>
+    <text x="490" y="179" text-anchor="middle" font-size="11.5" fill="#2e3742">admissions · revocations</text>
+    <rect x="310" y="200" width="170" height="56" rx="6" fill="#164a8a"/>
+    <text x="395" y="224" text-anchor="middle" fill="#fff" font-weight="700">jiv claim</text>
+    <text x="395" y="242" text-anchor="middle" fill="#dbe7f7" font-size="11">attempt to claim</text>
+    <rect x="500" y="200" width="170" height="56" rx="6" fill="#164a8a"/>
+    <text x="585" y="224" text-anchor="middle" fill="#fff" font-weight="700">jiv verify</text>
+    <text x="585" y="242" text-anchor="middle" fill="#dbe7f7" font-size="11">policy over evidence</text>
+    <rect x="310" y="268" width="360" height="72" rx="6" fill="#fff" stroke="#2a78d6"/>
+    <text x="490" y="290" text-anchor="middle" font-weight="700">Interface plane</text>
+    <text x="490" y="308" text-anchor="middle" font-size="11.5" fill="#2e3742">JSON CLI (8 verbs) · forge status check · MCP server · claim-packet view</text>
+    <text x="490" y="326" text-anchor="middle" font-size="11.5" fill="#2e3742">jiv why · jiv compare · jiv advise</text>
+  </g>
+  <!-- durable line -->
+  <rect x="760" y="30" width="200" height="330" rx="10" fill="#f2f4f1" stroke="#d5d8d3"/>
+  <text x="860" y="56" text-anchor="middle" font-size="12" font-weight="700" fill="#66707c" letter-spacing="1">DURABLE LINE (GIT)</text>
+  <g font-size="12.5" fill="#0b0b0b">
+    <rect x="780" y="90" width="160" height="60" rx="6" fill="#fff" stroke="#d5d8d3"/>
+    <text x="860" y="114" text-anchor="middle" font-weight="700">Forge merge</text>
+    <text x="860" y="132" text-anchor="middle" font-size="11" fill="#2e3742">GitHub · Origin · Entire · GitLab</text>
+    <rect x="780" y="170" width="160" height="60" rx="6" fill="#fff" stroke="#d5d8d3"/>
+    <text x="860" y="194" text-anchor="middle" font-weight="700">refs/jiv/claims/*</text>
+    <text x="860" y="212" text-anchor="middle" font-size="11" fill="#2e3742">candidate trees, TTL, losers kept</text>
+    <rect x="780" y="250" width="160" height="60" rx="6" fill="#fff" stroke="#d5d8d3"/>
+    <text x="860" y="274" text-anchor="middle" font-weight="700">Commit trailer</text>
+    <text x="860" y="292" text-anchor="middle" font-size="11" fill="#2e3742">Jiv-Claim: &lt;digest&gt;</text>
+  </g>
+  <!-- arrows -->
+  <line x1="220" y1="215" x2="308" y2="228" stroke="#2e3742" stroke-width="1.8" marker-end="url(#arr)"/>
+  <text x="264" y="205" text-anchor="middle" font-size="11" fill="#2e3742">adopt</text>
+  <line x1="690" y1="226" x2="778" y2="120" stroke="#2e3742" stroke-width="1.8" marker-end="url(#arr)"/>
+  <text x="705" y="172" font-size="11" fill="#2e3742">admit</text>
+  <line x1="690" y1="240" x2="778" y2="200" stroke="#2e3742" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="220" y1="100" x2="308" y2="100" stroke="#2a78d6" stroke-width="1.8" marker-end="url(#arr)" marker-start="url(#arr)" stroke-dasharray="5 4"/>
+  <text x="264" y="90" text-anchor="middle" font-size="11" fill="#164a8a">intent / advice</text>
+  <!-- bottom band -->
+  <text x="490" y="385" text-anchor="middle" font-size="11.5" fill="#66707c">jiv owns no source bytes. Candidate trees live in git objects; claims, receipts and policies live in the ledger and reference them by digest.</text>
+</svg>
+<figcaption>The shape of the proposal. The left column is deliberately not ours. The dashed line is the Steerability channel: an attempt registers its intent and receives advice before it edits anything.</figcaption>
+</figure>
+
+<h3>The six objects</h3>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Object</th><th>What it is</th><th>Who writes it</th><th>Trust status</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Intent</strong></td><td>A structured goal with constraints and a declared footprint (paths, entities, external systems it expects to touch). Addressable. Created before work starts; every attempt at it references it.</td><td>A human or a planner agent, under a principal</td><td>Asserted. This is what the issue tracker should have been.</td></tr>
+    <tr><td><strong>Attempt (adopted)</strong></td><td>A pointer, not a workspace: host kind, host id, base commit, intent, producer identity, and a stream of minimized action evidence supplied by the host's hooks (Claude Code hooks, Muse event log, Entire checkpoints).<sup><a href="#s9">9</a>,<a href="#s13">13</a></sup></td><td>The host adapter</td><td>Observed within the host's TCB, which jiv names and does not overstate.</td></tr>
+    <tr><td><strong>Claim</strong></td><td>Content-addressed: base tree digest, candidate tree digest, intent, producer (agent, model version as asserted, human principal, delegation chain), rationale (labelled assertion), per-hunk authorship class, evidence receipt digests, sibling claims and why they lost, reproduction recipe (intent + model + prompt digest). Signed keyless via OIDC workload identity.<sup><a href="#s16">16</a></sup></td><td><code>jiv claim</code>, from an adopted attempt</td><td>The unit of agreement. Everything downstream consumes claims.</td></tr>
+    <tr><td><strong>Evidence receipt</strong></td><td>Signed metadata from a named verifier under a named policy check: inputs (tree, toolchain, dependency digests), check id, ordered results including inconclusive retries, final state, expiry. Memoized by <code>(inputs digest, check id)</code>. Evidence blobs separate, short TTL, digests signed into the receipt (v4's split, kept).<sup><a href="#s1">1</a></sup></td><td>Verifiers: CI, static checkers, second-opinion agents, humans</td><td>What "verified under policy P" points at. Degrades honestly on expiry.</td></tr>
+    <tr><td><strong>Policy</strong></td><td>Versioned data, scoped by path class and risk tier: required receipts, verifier independence rule (producer identity must not equal verifier identity; producer-authored tests establish timing, not adequacy), retry rule, human-routing rule, expiry rule. Default for unclassified paths is the highest tier.</td><td>The repository's security role</td><td>The product's language. Humans write it once; it decides thereafter.</td></tr>
+    <tr><td><strong>Admission / Revocation</strong></td><td>Decision records: claim digest, policy version, result, the durable-line commit that materialized it (or the revert commit), and the identity that moved the ref. Append-only. A revocation is itself a claim that passes the same gate.</td><td>The gate, or the forge via status check</td><td>The ledger's spine. <code>jiv why</code> walks it.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>What a claim looks like on the wire</h3>
+<p>Expressed as an in-toto predicate so it rides on Sigstore bundles and SLSA tooling without a new distribution stack.<sup><a href="#s16">16</a>,<a href="#s5">5</a></sup> Illustrative, trimmed:</p>
+<pre><code>{
+  "_type": "https://in-toto.io/Statement/v1",
+  "subject": [{ "name": "tree", "digest": { "sha256": "9c1e…candidate" } }],
+  "predicateType": "https://jiv.dev/claim/v0",
+  "predicate": {
+    "intent":   { "id": "int_4f2a", "goal": "make the parser streaming", "footprint": ["src/parser/**"] },
+    "base":     { "commit": "a71c…", "tree": { "sha256": "e0b3…" } },
+    "producer": { "agent": "claude-code", "model_asserted": "claude-…", "principal": "vj@…",
+                  "delegation": ["oidc:…/vj", "run:…"], "host": "cursor-worktree:wt_18" },
+    "authorship": [{ "hunks": 14, "class": "agent" }, { "hunks": 2, "class": "human-edited" }],
+    "rationale": { "kind": "assertion", "digest": { "sha256": "51aa…" } },
+    "alternatives": [{ "claim": "sha256:77d0…", "outcome": "lost", "reason": "check:perf-regression" }],
+    "evidence":  [{ "receipt": "sha256:c9f1…", "check": "unit", "state": "pass" },
+                  { "receipt": "sha256:0d2e…", "check": "second-opinion", "state": "pass" }],
+    "reproduce": { "prompt": { "sha256": "b8e4…" }, "toolchain": { "sha256": "12aa…" } }
+  }
+}</code></pre>
+
+<h3>The eight verbs</h3>
+<p>v4 had eleven; five of them (<code>try</code>, <code>peek</code>, <code>drop</code>, <code>undo</code>, <code>combine</code>) are the workbench and now belong to the host. What remains is the vocabulary of agreement.</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Verb</th><th>Does</th><th>PEARLS</th><th>Replaces</th></tr></thead>
+  <tbody>
+    <tr><td><code>jiv intend</code></td><td>Register an intent and its footprint; returns advice: overlapping live intents, prior reverts on these paths, leases to take, policy tier the change will face.</td><td>S, E</td><td>The issue, the standup, the "is anyone in this file?" Slack message</td></tr>
+    <tr><td><code>jiv adopt</code></td><td>Attach a host attempt (worktree, cloud task, jj workspace, checkpoint branch) to an intent; starts minimized action-evidence capture through the host adapter.</td><td>A, L</td><td>Nothing; this is new</td></tr>
+    <tr><td><code>jiv claim</code></td><td>Package the attempt's candidate tree into a signed claim; stores the tree under <code>refs/jiv/claims/</code> with a TTL; links sibling claims.</td><td>A</td><td>commit + push + "open PR"</td></tr>
+    <tr><td><code>jiv verify</code></td><td>Run the policy's required checks, memoized; emit receipts; report the gap between what the policy needs and what exists.</td><td>A, E</td><td>CI as a black box</td></tr>
+    <tr><td><code>jiv compare</code></td><td>Sibling claims side by side: entity-level diff (sem-style), evidence delta (which checks each passed), cost, rationale. Token-budgeted.</td><td>L</td><td>Reading N diffs</td></tr>
+    <tr><td><code>jiv admit</code></td><td>Evaluate policy over the claim's receipts; if sufficient, advance the durable line (forge merge in stage 1; jiv CAS in stage 4); record the admission. Fails loudly if the base moved; re-verification required.</td><td>A, R</td><td>merge + approve click</td></tr>
+    <tr><td><code>jiv revoke</code></td><td>Un-admit a claim: generates a revert claim, gates it under the same policy, records the revocation with an epistemic scope report (covered, excluded, unknown external effects).</td><td>R</td><td>revert + hoping the deploy was fine</td></tr>
+    <tr><td><code>jiv why</code></td><td>From a file:line, a commit, or a claim: hunk to claim to intent to evidence to alternatives, across vendors. Authorized per object; writes its own audit record.</td><td>L, A</td><td>blame + the vanished terminal</td></tr>
+  </tbody>
+  <caption>Eight verbs, each owning exactly one state transition in the ledger. Host-side operations are invoked through the host, not wrapped.</caption>
+</table>
+</div>
+
+<h3>Invariants the ledger enforces</h3>
+<ul>
+  <li><strong>No admission without a claim; no claim without an intent.</strong> A commit with no <code>Jiv-Claim</code> trailer is legal in git and reported by <code>why</code> as "no jiv record," never inferred.</li>
+  <li><strong>Producer never verifies.</strong> The verifier identity on a receipt must differ from the producer identity on the claim, at the identity level, not the prompt level. A fresh sandbox is isolation, not disinterest; the policy can additionally require a second-opinion verifier on a different model family for high tiers, which mitigates correlated error without claiming to eliminate it.<sup><a href="#s2">2</a></sup></li>
+  <li><strong>Verification is bound to the base.</strong> A receipt commits to base and candidate tree digests. If the durable line moves, the claim is stale and re-verification is mandatory; stale receipts are still valid history.</li>
+  <li><strong>Losers are kept as claims, not as bytes.</strong> A losing claim's tree lives under a short TTL ref; its claim record (what it tried, why it lost, its receipts) is permanent and small. That is what makes "already tried, reverted last week" answerable without a 100GB retention budget.</li>
+  <li><strong>Status degrades with evidence.</strong> When evidence blobs expire, the display becomes "admitted under policy P; evidence expired." v4's rule, kept.<sup><a href="#s1">1</a></sup></li>
+  <li><strong>jiv holds no source bytes outside git objects.</strong> Candidate trees are git trees; the ledger holds digests, receipts and records. This is what lets jiv run against any repository on day one and removes the "retained source content after access revoked" problem v4 had to write ACL rules for.</li>
+</ul>
+
+<h2 id="gate">The gate's economics are the product's economics</h2>
+<p class="lede">If verifying an attempt costs as much as generating it, the gate is a CI bill. Three mechanisms make the gate cheaper than the work it checks, and all three are stage 1.</p>
+
+<h3>Memoize evidence by content, not by attempt</h3>
+<p>A receipt is keyed by the digest of its inputs (candidate tree, or for finer keys the per-directory tree plus toolchain and dependency digests) and the check id. Two sibling attempts that converge on the same <code>src/parser/</code> tree share the parser test receipt. The background research puts sub-plan overlap across parallel attempts at 80 to 90%; v4 rightly warns that plan overlap does not arithmetically imply byte-level dedupe and makes the ratio a kill-criterion input.<sup><a href="#s5">5</a>,<a href="#s1">1</a></sup> The same caution applies here, so the memo hit rate is instrumented from day one: it is the number that decides whether the gate scales.</p>
+
+<h3>Tier checks by cost, and let cheap deterministic checks refuse early</h3>
+<p>Policy orders checks: format and type checks, then static analysis, then unit tests scoped to changed entities, then integration, then second-opinion agents, then humans. A failure at any tier is substantive and stops the run (v4's dominance rule<sup><a href="#s1">1</a></sup>). The asymmetry to exploit is that certificates are cheap to check and expensive to produce: a producer that attaches a type-checked build, a property-test seed set, or where the domain allows it a machine-checkable proof (LLM synthesis in Dafny reached 82% in the vericoding benchmark<sup><a href="#s5">5</a></sup>) lets the verifier re-check rather than re-derive. Policy can require certificates for high tiers.</p>
+
+<h3>Verify by regeneration for the hardest tier</h3>
+<p>A claim carries a reproduction recipe. For the highest risk tier, policy can require that an independent agent on a different model family re-attempt the intent from the same base and that the two candidates agree on behavior under the shared test set. Agreement between independent producers is evidence of a kind; disagreement is a routed human decision. This is the "prompt request" idea from Piñera made into a gate rule rather than a contribution model.<sup><a href="#s4">4</a></sup> It is expensive, which is why it is a tier, not a default.</p>
+
+<div class="callout">
+  <div class="label">Why this beats "gate only at pick"</div>
+  <p>v4 gates once, at promotion, to contain cost. But with memoization, gating early is nearly free for the repeated parts and only the novel parts pay. And the harness already does the cheap early comparison (Best-of-N picks by looking); what it cannot do is produce a receipt anyone else trusts. The gate's job is to be the cheapest trustworthy check, run as often as the policy wants.</p>
+</div>
+
+<h2 id="coordination">Coordination: advice before edits, leases where merge is impossible</h2>
+<p>The intent registry is the Steerability channel and the cheapest component in the design. <code>jiv intend</code> writes a footprint; the registry answers with three things. <strong>Who else</strong>: live intents overlapping the footprint, with their producers and hosts, so a Codex attempt learns a Claude Code attempt is in the same directory before either edits. <strong>What happened here</strong>: revoked claims and lost siblings on these paths in the policy's lookback window, so the fleet stops re-trying reverted ideas. <strong>What to hold</strong>: a lease, if the path class is declared unmergeable.</p>
+
+<p>Leases follow the game-industry rule the August 30 report extracted from Perforce and Lore: lock when merge cost exceeds redo cost, which for agents means regenerated files, migrations, lockfiles, prompt templates and schema.<sup><a href="#s5">5</a></sup> Two agents merging a regenerated 800-line file produce valid garbage that passes review; a lease refuses the second attempt before it starts. Everything else stays optimistic with advisory notification, because in PEARLS' cited benchmarks two-phase locking on agent workloads produced 0.81 deadlocks per trial for a 1.04x speedup while advisory coordination gained 1.4x within 5% of serial correctness.<sup><a href="#s2">2</a></sup></p>
+
+<p>What the registry deliberately does not do is resolve conflicts. Semistructured merge cuts conflicts about 24% but raises silent false-negative merges from 9.6% to 20.6%; Mergiraf resolved 5.8% of real kernel conflicts; CRDTs converge to bytes, not to programs.<sup><a href="#s5">5</a></sup> Structural merge is a good <code>compare</code> feature and a terrible thesis. A conflict is a state a claim can be in (inspectable, not admissible), and its resolution is a new claim that re-passes the gate, which is v4's <code>resolve</code> semantics with the verb folded into <code>claim</code>.</p>
+
+<h2 id="pearls">Reversibility and legibility, delivered from the claim</h2>
+<p class="lede">Vj asked the design to be strongest on R and L. Here is where each comes from in this design, and what is delegated.</p>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Capability</th><th>v4</th><th>This proposal</th><th>Who supplies it</th></tr></thead>
+  <tbody>
+    <tr><td>Undo an in-flight attempt to any batch boundary</td><td>jiv journal + <code>jiv undo</code></td><td>Host: jj op-log, Claude Code checkpoints, Cursor checkpoints, worktree reset<sup><a href="#s17">17</a></sup></td><td class="warn">Delegated</td></tr>
+    <tr><td>Fork N attempts cheaply</td><td>jiv CoW workspaces, SLO p95 &lt;1s</td><td>Host: Best-of-N, worktrees, jj workspaces<sup><a href="#s6">6</a>,<a href="#s7">7</a></sup></td><td class="warn">Delegated</td></tr>
+    <tr><td>Resume a rejected path</td><td>Retained discarded operations (100GB budget)</td><td><code>jiv adopt --from-claim</code>: materialize the losing claim's tree from its ref into a fresh host workspace</td><td class="good">jiv, cheaply</td></tr>
+    <tr><td>Un-admit a change with evidence</td><td>Not addressed directly</td><td><code>jiv revoke</code>: a gated revert claim with an epistemic scope report</td><td class="good">jiv</td></tr>
+    <tr><td>Undo external effects (DB, deploy)</td><td>v2, typed adapters</td><td>Same, but the claim's footprint declares external systems up front, and Muse-style intent-before-effect records from host adapters make "may have happened" a first-class state<sup><a href="#s9">9</a></sup></td><td class="warn">v2, better scoped</td></tr>
+    <tr><td>Line to intent to evidence to alternatives</td><td><code>jiv why</code> over the intent plane</td><td><code>jiv why</code> over the ledger, across hosts and vendors</td><td class="good">jiv</td></tr>
+    <tr><td>Compare attempts semantically</td><td><code>jiv diff</code>, line-level in v1</td><td><code>jiv compare</code>: entity-level diff plus evidence delta plus cost</td><td class="good">jiv</td></tr>
+    <tr><td>Review surface</td><td>Claim packet</td><td>Claim packet, same content, plus "what the policy required and what it got"</td><td class="good">jiv</td></tr>
+    <tr><td>Machine-shaped CLI, teaching errors, token caps</td><td>Yes</td><td>Yes</td><td class="good">jiv</td></tr>
+  </tbody>
+  <caption>"Delegated" is a design choice, not a gap: the host already has the state, the hooks and the user's attention. jiv should consume those, not compete for them.</caption>
+</table>
+</div>
+
+<p>The line to notice is <em>resume a rejected path</em>. v4 buys it with a retention matrix and a custom journal; this design buys it with a git ref and a TTL, because a losing candidate is just a tree. That is the single largest simplification in the proposal and it costs nothing in capability.</p>
+
+<h2 id="build">Build sequence and kill criteria</h2>
+<p class="lede">Ordered so that every stage is adoptable by one developer in one existing repository with no permission from the team, and so that the riskiest assumption (that the claim packet changes decisions) is tested first.</p>
+
+<div class="rung"><div class="rung-n">0</div><div><h3>Specification (weeks, not months)</h3><p><code>claim-v0</code> as an in-toto predicate; <code>policy-v0</code> with at most ten rule kinds; receipt memo keys; independently generated golden fixtures for claim signing and verification. Nothing about storage. Exit: an unaffiliated engineer can verify a fixture claim with the spec and public tooling alone.</p></div></div>
+<div class="rung"><div class="rung-n">1</div><div><h3>Claim and gate, on the forge</h3><p><code>jiv intend</code>, <code>adopt</code> (git worktree and Claude Code hooks adapters), <code>claim</code>, <code>verify</code> (existing CI wrapped, memoized), <code>why</code>, and a status check installable on GitHub with a generic webhook for Origin, Entire and GitLab. Admission is the forge's merge with the check green; the merge commit carries the trailer. Exit: a design-partner repo with two different vendors' agents runs for eight weeks; time-to-decision and defect escape measured against the pre-registered protocol.</p></div></div>
+<div class="rung"><div class="rung-n">2</div><div><h3>Comparison, retention, and the registry</h3><p><code>compare</code> across sibling claims; losers retained under TTL refs; <code>adopt --from-claim</code>; the intent registry with advice and leases; adapters for Cursor worktrees, Codex cloud tasks, jj workspaces, Entire checkpoint import. Exit: cross-vendor conflict rate on co-active intents measured against the 41.7% baseline in the cohort.<sup><a href="#s23">23</a></sup></p></div></div>
+<div class="rung"><div class="rung-n">3</div><div><h3>The full gate</h3><p>Tiered policy, second-opinion verifiers on a different model family, regeneration tier, certificate checks, <code>revoke</code> with scope reports, adversarial fixtures (producer-controlled identities, modified base tests, poisoned repo instructions, receipt tampering, policy supersession). Exit: adversarial suite passes; second-opinion verification measured against the minimal gate rather than assumed better.</p></div></div>
+<div class="rung"><div class="rung-n">4</div><div><h3>Own the ref, for teams that ask</h3><p>jiv-hosted durable line with CAS admission (here, and only here, v4's six-step handoff and witness ref become the right design). MCP server and human GUI as projections of the same action model. External-effect adapters begin (database branch in the footprint, deploy receipts).</p></div></div>
+
+<h3>Kill criteria</h3>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Criterion</th><th>Measured as</th><th>Fails if</th><th>When</th></tr></thead>
+  <tbody>
+    <tr><td>The packet changes decisions</td><td>Time-to-decision and 30-day defect escape, claim packet vs plain PR, same cohort, pre-registered</td><td>Less than 20% reduction in time-to-decision, or any win bought with more than 5% relative worsening in defect escape</td><td>Stage 1 + 8 weeks</td></tr>
+    <tr><td>Evidence memoizes</td><td>Receipt memo hit rate across sibling claims; gate compute per admitted change vs plain CI</td><td>Hit rate below 40% at N of 3 or more, or gate compute above 1.5x plain CI</td><td>Stage 2 + 8 weeks</td></tr>
+    <tr><td>Advice prevents collisions</td><td>Cross-vendor co-active conflict rate with the registry on vs off</td><td>Less than a 30% relative reduction from the cohort's own baseline</td><td>Stage 2 + 8 weeks</td></tr>
+    <tr><td>The format is neutral</td><td>An unaffiliated implementation verifies a claim-v0 fixture; a forge or agent vendor integration ships in their product, not as our plugin; paid deployments naming portability</td><td>Zero of the first two, or fewer than three of the third, 12 months after claim-v0</td><td>Stage 1 + 12 months</td></tr>
+    <tr><td>It survives a clone</td><td>Cohort retention after a forge or harness ships policy-gated admission with exportable receipts</td><td>More than half the cohort leaves within 90 days of that availability; unresolved is not passed</td><td>Review at stage 2 + 18 months</td></tr>
+  </tbody>
+  <caption>Discipline per v4: protocol, sample-size rationale, exclusions and stopping rule are time-stamped before the first outcome is inspected. A date passing is never read as success.</caption>
+</table>
+</div>
+
+<h2 id="steelman">The steelman for v4, and the risks in this proposal</h2>
+<div class="caution">
+  <div class="label">Steelman: "own the workspace or you own nothing"</div>
+  <p>The strongest case for v4's position: whoever owns the workspace owns the collector, and a collector inside someone else's harness is only as trustworthy as that harness lets it be. Adapters are brittle (git-ai's silent gaps when unsupported tools edit are the cautionary tale<sup><a href="#s4">4</a></sup>), harness vendors can starve them of hooks, and an attempt jiv did not observe from birth cannot honestly carry minimized action evidence. Worse, a claim-only jiv is a compliance product, and compliance products get bought late and bundled early. v4's workbench gives a developer a reason to open jiv every hour; a gate gives them a reason to open it when something fails.</p>
+  <p>Where this wins: on evidence integrity for the action-evidence record specifically, and on daily engagement. Where it loses: on adoption boundary (a workbench asks the developer to leave Cursor; a gate asks nothing), on time to a real cohort, and on the fact that v4 itself admits its one-machine collector is only trustworthy within a TCB the producer can alter.<sup><a href="#s1">1</a></sup> The action-evidence record is weaker under adapters, and the design says so per host rather than pretending. The claim, the receipts and the admission record are not weaker, because they are signed by identities the host does not control.</p>
+</div>
+
+<h3>Named risks</h3>
+<ul>
+  <li><strong>GitHub specifies the object.</strong> Agent-signed commits are live; a "require agent attestation" ruleset is a plausible next step.<sup><a href="#s11">11</a></sup> A signature proves authorship, not correctness (as one analysis of the Copilot change put it<sup><a href="#s11">11</a></sup>); jiv's object carries evidence and policy. The race is to be the format in production across forges before any one forge ships a proprietary one. Watch quarterly.</li>
+  <li><strong>The harness closes the hook.</strong> If Cursor or OpenAI stop exposing session hooks or worktree state, the adopt adapter for that host degrades to "claim from a branch," with no action evidence. The claim still works; the L story thins. Mitigation: Entire's MIT checkpoint format and the open Agent Client Protocol give two vendor-neutral capture paths.<sup><a href="#s4">4</a>,<a href="#s13">13</a></sup></li>
+  <li><strong>Enterprises tolerate the trust deficit.</strong> DORA finds 90% adoption at 24% high confidence and that gap has not forced a purchase in two years.<sup><a href="#s5">5</a></sup> The trigger will be an incident or a regulator. The audit-adjacent buyers Vj already reaches are the early market for exactly that reason.</li>
+  <li><strong>Policy language becomes a swamp.</strong> Ten rule kinds is the cap for a reason. If design partners need more, the answer is a verifier that encodes the rule, not a richer language.</li>
+  <li><strong>The claim packet does not change decisions.</strong> This is the honest first kill criterion and it is untested. If a reviewer with the packet is no faster and no safer than a reviewer with a diff, the ledger is an audit artifact, and the business is compliance, which is smaller but real.</li>
+</ul>
+
+<div class="keystone">
+  <div class="label">Do this</div>
+  <p>Retire journal-v0, the retention matrix, the reftable requirement and the workspace SLO from v1. Write <code>claim-v0</code> and <code>policy-v0</code> this month and publish the fixtures. Build <code>jiv claim</code>, <code>jiv verify</code> and the status check against one real repository where Claude Code and Codex both work, with the time-to-decision protocol time-stamped before the first PR lands. Fold <code>try</code>, <code>peek</code>, <code>drop</code>, <code>undo</code> and <code>combine</code> into host adapters. Keep everything v4 said about honesty: the policy version on every status, the epistemic undo report, the assertion label on rationale.</p>
+</div>
+
+<h2 id="sources">Sources</h2>
+<ol class="sources">
+  <li id="s1">Vj Anma with OpenAI Codex review, "jiv: A First-Principles Design, v4 final" (September 2, 2026), this folder. <span class="src-note">Used for: every v4 position quoted or paraphrased above: the attempt primitive, three planes, journal-v0, the six-step handoff and reftable requirement, retention matrix, retry rule, undo output, wedge hypothesis and kill criteria, the GitHub App ruling, open problems. <b>Primary</b> for v4's positions.</span><br><span class="url">jiv/docs/vij-first-principles-design-2026-09-v4-final.html</span></li>
+  <li id="s2">Vj Anma, "PEARLS: The Six Properties of Agent-First Software Design," v1.8 preprint (July 2026). <span class="src-note">Used for: property definitions; "no producer grades its own work"; reward-hacking 30% and the ten-of-ten admission; LLM-judge error above 50%; 2PL 0.81 deadlocks per trial at 1.04x vs advisory 1.4x within 5%; "spend human attention last"; exploit the redundancy. <b>Primary</b> for the framework; embedded figures cite their own studies. Authored by the reader of this document, which is a stated conflict of interest.</span><br><span class="url">jiv/docs/PEARLS v1.8 (Vj Anma, published preprint) reference.pdf</span></li>
+  <li id="s3">Companion report, "Git Under Agents: What Developers Are Actually Complaining About" (September 2, 2026), this folder. <span class="src-note">Used for: Faros +441.5% median time-in-review and +31.3% PRs merged with no review; 90M merged PRs per month; Reversibility and Legibility as the two critical violations; token tax as third-order. <b>Secondary</b> compilation, footnoted to primaries inside.</span><br><span class="url">jiv/research/git-pain-points-2026-09.html</span></li>
+  <li id="s4">Companion report, "Post-Git Landscape Teardown" (September 2, 2026), this folder. <span class="src-note">Used for: Entire, GitButler, Zed, Cursor Origin, Atomic positioning; Grit 99.3% and $10 to 15K; git-ai's silent gaps and prompt-privacy risk; Piñera's prompt requests; Agent Client Protocol; jj and agentjj findings. <b>Secondary</b> compilation, footnoted to primaries inside.</span><br><span class="url">jiv/research/post-git-competitive-landscape-2026-09.html</span></li>
+  <li id="s5">Background report, "Source Control After Git: Agent-Native Collaboration in 2026" (August 30, 2026), this folder. <span class="src-note">Used for: Cursor swarm figures (1,000/hr to 1,000/sec; 70,000 to under 1,000 conflicts; 1,173 agents on one file); Wedge C admission-layer recommendation; Lore, Xet 30 to 85% dedupe, Perforce lease rule; semistructured merge 9.6% to 20.6% false negatives; Mergiraf 5.8%; CRDT convergence vs correctness; commit-signing 5.94% / 0.37% / 12.5%; Copyright Office and kernel DCO positions; Uber SubmitQueue 45 to 64%; vericoding Dafny 82%; DORA 90% / 24%; 80 to 90% sub-plan overlap; forge fragmentation. <b>Secondary</b> compilation of 71 sources, each footnoted inside.</span><br><span class="url">jiv/docs/agent-native-source-control-2026-08.html</span></li>
+  <li id="s6">OpenAI Developer Community, "Codex generates multiple responses simultaneously" (June 13, 2025), and Alexander Embiricos (OpenAI) announcement of Best-of-N rolling out to Pro, Enterprise, Team, Edu and Plus. <span class="src-note">Used for: Best-of-N availability date and description. <b>Primary</b> (vendor announcement); number of responses per task not stated.</span><br><span class="url">community.openai.com/t/codex-generates-multiple-responses-simultaneously/1287639</span></li>
+  <li id="s7">AgentPatterns.ai, "Cursor 3 Agents Window: Parallel Agents and Worktree Isolation" (2026). <span class="src-note">Used for: Cursor 3 launch April 2, 2026; up to 8 parallel agents; <code>/worktree</code>; <code>/best-of-n</code> across models in isolated worktrees with side-by-side selection. <b>Secondary</b>, describing Cursor's shipped feature.</span><br><span class="url">agentpatterns.ai/tools/cursor/agents-window/</span></li>
+  <li id="s8">Liran Baba, "Cursor 3 shipped parallel agents, but is any of it new?" (2026). <span class="src-note">Used for: Cursor 2 already supported worktree parallelism; Cursor 3's novelty is the orchestration UI; agents in separate worktrees are blind to each other's in-progress changes. <b>Secondary</b> (practitioner analysis).</span><br><span class="url">liranbaba.dev/blog/cursor-3-parallel-agents/</span></li>
+  <li id="s9">Digital Applied, "Inside Muse Code: Subagent Fan-Out, Skills, Event Logs" (August 6, 2026). <span class="src-note">Used for: Muse Code beta August 5, 2026; append-only per-session event log with intent record before every side effect and terminal record after; idempotency keys; opt-in per-subagent worktrees under <code>.muse/worktrees/</code>. <b>Secondary</b> (deep-dive on Meta's launch materials).</span><br><span class="url">digitalapplied.com/blog/muse-code-deep-dive-fan-out-event-log-skills</span></li>
+  <li id="s10">Developers Digest, "Do AI Coding Agents Need Their Own Version Control?" on Oak (June 23, 2026). <span class="src-note">Used for: Oak's session-scoped workspaces, disposable attempts, review receipts as structured JSON, export to git; early status; creator not identified. <b>Secondary</b>.</span><br><span class="url">developersdigest.tech/blog/oak-agent-native-version-control</span></li>
+  <li id="s11">GitHub Changelog, "Copilot cloud agent signs its commits" (April 3, 2026); Tenki, "Signed Agent Commits Prove Authorship, Not Correctness" (2026). <span class="src-note">Used for: agent commits shown as Verified and accepted by the "Require signed commits" rule; the authorship-vs-correctness distinction. <b>Primary</b> (changelog) and <b>secondary</b> (analysis).</span><br><span class="url">github.blog/changelog/2026-04-03-copilot-cloud-agent-signs-its-commits/ · tenki.cloud/blog/copilot-commit-signing-code-review</span></li>
+  <li id="s12">Digital Applied, "Worktree Isolation Became Table Stakes for Agent CLIs" (August 2026). <span class="src-note">Used for: Copilot CLI experimental <code>/worktree</code> (August 3, 2026); Claude Code <code>--worktree</code>; remaining problems (silent overwrite, per-worktree dependency cost, isolation is not sandboxing). <b>Secondary</b>, citing vendor changelogs.</span><br><span class="url">digitalapplied.com/blog/agent-cli-worktree-isolation-parallel-coding-agents</span></li>
+  <li id="s13">Entire, blog index and "Entire Now Tracks Your Subagent Activity" (August 31, 2026). <span class="src-note">Used for: subagent checkpoints across Claude Code, Droid, Codex, Cursor; absence of exploration, undo, pricing or native-repo announcements through early September 2026. <b>Primary</b> (vendor blog).</span><br><span class="url">entire.io/blog</span></li>
+  <li id="s14">Zed, "Introducing Delta" (August 12, 2026). <span class="src-note">Used for: Delta records every edit and conversation between commits, alongside a normal git repo; review inside threads; no fork or undo semantics described; no pricing. <b>Primary</b> (vendor announcement).</span><br><span class="url">zed.dev/blog/introducing-delta</span></li>
+  <li id="s15">InfoQ, "Cursor Releases Origin as an Agent-Native Alternative to GitHub" (August 2026). <span class="src-note">Used for: Origin's shipped scope (repos, PRs, browsing, GitHub sync) versus promised agent-aware merge queues; no session capture or gating in the beta. <b>Secondary</b>.</span><br><span class="url">infoq.com/news/2026/08/cursor-origin-alternative-github/</span></li>
+  <li id="s16">Sigstore, "sigstore-a2a: Sigstore A2A Agent Signing" (GitHub repository, 2026). <span class="src-note">Used for: keyless OIDC-bound signing of agent cards, in-toto/SLSA provenance structure, Rekor transparency log; marked prototype, not production. <b>Primary</b> (project repository).</span><br><span class="url">github.com/sigstore/sigstore-a2a</span></li>
+  <li id="s17">Wavect, "Git Worktrees vs Jujutsu for Parallel AI Coding Agents" (July 22, 2026). <span class="src-note">Used for: jj's automatic snapshots, stable change IDs, operation log undo and first-class conflicts as host-side reversibility; jj's lack of partial clone, worktree, hooks, submodule and LFS support. <b>Secondary</b> (practitioner analysis).</span><br><span class="url">wavect.io/blog/git-worktrees-vs-jujutsu-ai-coding-agents/</span></li>
+  <li id="s18">GitButler, "Agentic Version Control Benchmarks" (July 7, 2026). <span class="src-note">Used for: jj slower than git for agents across 300 graded runs; GitButler ~60% faster with ~80% fewer commands. <b>Primary</b> but vendor-run; directional.</span><br><span class="url">blog.gitbutler.com/vcbench</span></li>
+  <li id="s19">Eugene Petrenko, "What Did the Agent Just Push? Auditing Git for AI Agents" (June 20, 2026). <span class="src-note">Used for: agents must never hold real git credentials; a git proxy as hard boundary vs hooks as best-effort; "policies are suggestions to a process that has a shell." Informs the identity and TCB discussion. <b>Secondary</b> (practitioner design note).</span><br><span class="url">jonnyzzz.com/blog/2026/06/20/auditing-git-for-ai-agents/</span></li>
+  <li id="s20">Vj Anma workspace, "Git is breaking under the weight of AI agents" (early 2026 baseline). <span class="src-note">Used for: the camp framing and the original founder quotes; its unsourced 500 to 1,000 micro-changes per hour figure is not used. <b>Secondary</b> (internal synthesis).</span><br><span class="url">jiv/docs/git-breaking-research.md</span></li>
+  <li id="s21">Ehsani, Pathak, Rawal, Al Mujahid, Imran, Chatterjee, "Where Do AI Coding Agents Fail?" (MSR '26, arXiv:2601.15195). <span class="src-note">Used for: 600 coded rejections; 38% reviewer abandonment; 23% duplicates; 17% CI failure; 3% incorrect implementation. <b>Primary</b> (preprint), reached via source 5.</span><br><span class="url">arxiv.org/html/2601.15195</span></li>
+  <li id="s22">Peralta, Hoshi, Washizaki et al., "Why Are Agentic Pull Requests Merged or Rejected?" (MSR '26, arXiv:2605.22534). <span class="src-note">Used for: 79.1% of merged agent PRs with no visible feedback loop; 35.7% clear agent failures among rejections. <b>Primary</b> (preprint), reached via source 5.</span><br><span class="url">arxiv.org/html/2605.22534</span></li>
+  <li id="s23">Xu, Subramanian, Karthik, "AI Agent Pull Requests on GitHub: Frequency, Structure, and Merge Conflict Rates" (arXiv:2607.04697, July 7, 2026). <span class="src-note">Used for: 41.7% cross-agent vs 19.8% same-agent conflict on co-active pairs; 0.5% of co-active pairs cross-agent today. <b>Primary</b> (preprint, peer review unconfirmed), reached via sources 3 and 5.</span><br><span class="url">arxiv.org/html/2607.04697</span></li>
+</ol>
+
+<footer class="doc">
+  Sourcing and methodology note. Researched September 3, 2026 against the five documents in this folder plus fresh web fetches dated in the text. The claim that Codex Best-of-N and Cursor <code>/best-of-n</code> constitute the "front half" of v4's loop is this author's reading; neither vendor publishes retention, gating or provenance semantics for those features, and the exact N Codex generates is not stated in the sources reviewed. Cursor's swarm figures are Cursor's own and unreproduced. Muse Code's event-log mechanics come from a third-party deep dive of launch materials rather than from Meta directly. Oak's creators could not be identified. No production data exists yet for evidence memoization hit rates across sibling attempts; the 80 to 90% overlap figure is plan-level and the kill criterion is written so that the byte-level and check-level numbers are measured rather than assumed. This is a design proposal: the architecture sections are reasoned positions grounded in the cited evidence, not claims of fact, and the disagreements with v4 are offered as a fourth review round that v4's own revision history invited.
+</footer>
+
+</div>
+</body>
+</html>
