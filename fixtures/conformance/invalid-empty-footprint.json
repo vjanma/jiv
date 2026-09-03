@@ -1,0 +1,30 @@
+{
+  "name": "invalid-empty-footprint",
+  "description": "An intent with an empty footprint is rejected (E_FOOTPRINT_EMPTY collapses to schema rejection at the ledger).",
+  "invariants": [
+    "G-8"
+  ],
+  "expect": {
+    "error": "E_SCHEMA",
+    "ok": false
+  },
+  "keys": {
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "1111111111111111111111111111111111111111"
+  },
+  "ledger": null,
+  "input": {
+    "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6W10sImdvYWwiOiJtYWtlIENTViBwYXJzZXIgc3RyZWFtaW5nIiwicHJldiI6bnVsbCwicHJpbmNpcGFsIjoidXNlcjpmaXh0dXJlQGppdi5kZXYifSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vaml2LmRldi9pbnRlbnQvdjAiLCJzdWJqZWN0IjpbeyJkaWdlc3QiOnsic2hhMjU2IjoiM2UzOWMyYjEzMzU2MDA5OGEzZWQyM2M0ZDU1YzM4ZDAxODRiYTMzMmFhMGZmMTllZDNkZTIyZDgxYzg2MGU1ZiJ9LCJuYW1lIjoiZ29hbCJ9XX0=",
+    "payloadType": "application/vnd.in-toto+json",
+    "signatures": [
+      {
+        "keyid": "user:fixture@jiv.dev",
+        "sig": "9WFCVS+vmik3dGezL0xtPsLhgim9entklV85F7UdGBDz4bGolYdirFsuKcWKjYKAw1+Sl/6VgttMvwJNVW/ODQ=="
+      }
+    ]
+  }
+}

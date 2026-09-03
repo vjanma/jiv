@@ -1,0 +1,30 @@
+{
+  "name": "invalid-missing-required",
+  "description": "An intent without a principal is rejected (FR-101).",
+  "invariants": [
+    "G-8"
+  ],
+  "expect": {
+    "error": "E_SCHEMA",
+    "ok": false
+  },
+  "keys": {
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "1111111111111111111111111111111111111111"
+  },
+  "ledger": null,
+  "input": {
+    "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzcmMvcGFyc2VyLyoqIl0sImdvYWwiOiJtYWtlIENTViBwYXJzZXIgc3RyZWFtaW5nIiwicHJldiI6bnVsbH0sInByZWRpY2F0ZVR5cGUiOiJodHRwczovL2ppdi5kZXYvaW50ZW50L3YwIiwic3ViamVjdCI6W3siZGlnZXN0Ijp7InNoYTI1NiI6IjNlMzljMmIxMzM1NjAwOThhM2VkMjNjNGQ1NWMzOGQwMTg0YmEzMzJhYTBmZjE5ZWQzZGUyMmQ4MWM4NjBlNWYifSwibmFtZSI6ImdvYWwifV19",
+    "payloadType": "application/vnd.in-toto+json",
+    "signatures": [
+      {
+        "keyid": "user:fixture@jiv.dev",
+        "sig": "wkrD2yoBWjCTGsW0QmKtuELznfaVfJtfqvCQiZuMxqqlLnKhddUrMsK0r5SDSSwSGRUZ8NAREppzOG/MKOiWBQ=="
+      }
+    ]
+  }
+}

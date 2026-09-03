@@ -1,0 +1,41 @@
+{
+  "name": "valid-child-intent",
+  "description": "An intent naming an existing parent is accepted (FR-106).",
+  "invariants": [
+    "G-6",
+    "G-7"
+  ],
+  "expect": {
+    "ok": true
+  },
+  "keys": {
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "1111111111111111111111111111111111111111"
+  },
+  "ledger": [
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzcmMvcGFyc2VyLyoqIl0sImdvYWwiOiJwYXJzZXIgd29yayIsInByZXYiOm51bGwsInByaW5jaXBhbCI6InVzZXI6Zml4dHVyZUBqaXYuZGV2In0sInByZWRpY2F0ZVR5cGUiOiJodHRwczovL2ppdi5kZXYvaW50ZW50L3YwIiwic3ViamVjdCI6W3siZGlnZXN0Ijp7InNoYTI1NiI6ImU1MTgxM2JkM2EwMWE2NzQ2N2M2ZWViZTYxZDdkMjA5OGU0ZWVlNDk0ZTk2YjVkYTZmZTFjY2NkNDQ2NDFiNWUifSwibmFtZSI6ImdvYWwifV19",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "XPLxUC4FhEjTDLOX6jcC7RuJa0/CW8BZSZzNC6kL3yR7PE60oLy7ZklY4V9aIx03OT1+x9JTKqN0Z9pr63UQAw=="
+        }
+      ]
+    }
+  ],
+  "input": {
+    "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzcmMvcGFyc2VyL3JlYWRlci5weSJdLCJnb2FsIjoibWFrZSBDU1YgcGFyc2VyIHN0cmVhbWluZyIsInBhcmVudCI6InNoYTI1NjpmNjAwYTlkODM5Njg0OWMwNmQ4MGZlZDRiODAwZDNlYmYwNDRkN2VkMWY3ZjRkYmM3ZjhiZmMxYzQzNjg4ZDI0IiwicHJldiI6InNoYTI1NjpmNjAwYTlkODM5Njg0OWMwNmQ4MGZlZDRiODAwZDNlYmYwNDRkN2VkMWY3ZjRkYmM3ZjhiZmMxYzQzNjg4ZDI0IiwicHJpbmNpcGFsIjoidXNlcjpmaXh0dXJlQGppdi5kZXYifSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vaml2LmRldi9pbnRlbnQvdjAiLCJzdWJqZWN0IjpbeyJkaWdlc3QiOnsic2hhMjU2IjoiM2UzOWMyYjEzMzU2MDA5OGEzZWQyM2M0ZDU1YzM4ZDAxODRiYTMzMmFhMGZmMTllZDNkZTIyZDgxYzg2MGU1ZiJ9LCJuYW1lIjoiZ29hbCJ9XX0=",
+    "payloadType": "application/vnd.in-toto+json",
+    "signatures": [
+      {
+        "keyid": "user:fixture@jiv.dev",
+        "sig": "KmCHaTywaVu9S3djkzIrDiJvz/49e6qXSgAqDyGjOf/wY0iAfSZ1nrsNBbCsxmLL4YSYOEVJB6rM3xrzzEYoAw=="
+      }
+    ]
+  }
+}

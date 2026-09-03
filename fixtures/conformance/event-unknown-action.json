@@ -1,0 +1,41 @@
+{
+  "name": "event-unknown-action",
+  "description": "A state-change event with an action outside the closed set is rejected (D-14, state machines).",
+  "invariants": [
+    "G-8"
+  ],
+  "expect": {
+    "error": "E_SCHEMA",
+    "ok": false
+  },
+  "keys": {
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "1111111111111111111111111111111111111111"
+  },
+  "ledger": [
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzcmMvcGFyc2VyLyoqIl0sImdvYWwiOiJtYWtlIENTViBwYXJzZXIgc3RyZWFtaW5nIiwicHJldiI6bnVsbCwicHJpbmNpcGFsIjoidXNlcjpmaXh0dXJlQGppdi5kZXYifSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vaml2LmRldi9pbnRlbnQvdjAiLCJzdWJqZWN0IjpbeyJkaWdlc3QiOnsic2hhMjU2IjoiM2UzOWMyYjEzMzU2MDA5OGEzZWQyM2M0ZDU1YzM4ZDAxODRiYTMzMmFhMGZmMTllZDNkZTIyZDgxYzg2MGU1ZiJ9LCJuYW1lIjoiZ29hbCJ9XX0=",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "BVFtKxGvN9FrKapTQw19EHtMYaxjM/NBRU/Q706XZ2f+TWno7yju9ywW/N+lLxtU5Jtrqem9L7LfWyCrFxdABg=="
+        }
+      ]
+    }
+  ],
+  "input": {
+    "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiYWN0aW9uIjoiaW50ZW50LnJlb3BlbiIsImF0IjoiMjAyNi0wOS0wM1QxMDowNTowMFoiLCJleGl0IjowLCJvZiI6eyJpZCI6InNoYTI1NjowMjJlNDQwMzJjMjFjNDkyYjc4MWYwYjNlYWQ0Njk5Y2MzM2MxYzAwN2JlNzFmZDM0ZmRkNjUzNmI4ZGVlMDFkIiwia2luZCI6ImludGVudCJ9LCJwcmV2Ijoic2hhMjU2OjAyMmU0NDAzMmMyMWM0OTJiNzgxZjBiM2VhZDQ2OTljYzMzYzFjMDA3YmU3MWZkMzRmZGQ2NTM2YjhkZWUwMWQiLCJzZXEiOjAsInRvb2wiOnsibmFtZSI6ImppdiJ9fSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vaml2LmRldi9ldmVudC92MCIsInN1YmplY3QiOlt7ImRpZ2VzdCI6eyJzaGEyNTYiOiIwMjJlNDQwMzJjMjFjNDkyYjc4MWYwYjNlYWQ0Njk5Y2MzM2MxYzAwN2JlNzFmZDM0ZmRkNjUzNmI4ZGVlMDFkIn0sIm5hbWUiOiJpbnRlbnQifV19",
+    "payloadType": "application/vnd.in-toto+json",
+    "signatures": [
+      {
+        "keyid": "user:fixture@jiv.dev",
+        "sig": "sm2fkskbLjLqV9Lbk/brFVX+uE4ACxDVwTPdM5RIWQzDvjgaI0NWb4vGovnMHyQt9XikT7/o9k/ZVYYArV6pBQ=="
+      }
+    ]
+  }
+}

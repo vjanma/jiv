@@ -4,8 +4,8 @@
 
 | Task | Title | Status | Commit |
 |------|-------|--------|--------|
-| T-01 | Freeze schemas (claim, receipt, admission, revocation, intent, event, lease) as JSON Schema | todo | |
-| T-02 | policy-v0 JSON Schema, prose semantics, example policy fixture | todo | |
+| T-01 | Freeze schemas (claim, receipt, admission, revocation, intent, event, lease) as JSON Schema | done | 98e01c2 |
+| T-02 | policy-v0 JSON Schema, prose semantics, example policy fixture | done | 98e01c2 |
 | T-03 | Golden fixtures from an independent generator (valid, invalid, tampered, expired, stale, cyclic) | todo | |
 | T-04 | Agent-trace corpus (200 sessions, two hosts) | todo | out of tonight's scope |
 | T-05 | Conformance runner; fails against an empty stub | todo | |

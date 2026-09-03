@@ -1,0 +1,30 @@
+{
+  "name": "cyclic-child-of",
+  "description": "An intent whose parent does not exist is rejected (G-6).",
+  "invariants": [
+    "G-6"
+  ],
+  "expect": {
+    "error": "E_MISSING_EDGE",
+    "ok": false
+  },
+  "keys": {
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "1111111111111111111111111111111111111111"
+  },
+  "ledger": null,
+  "input": {
+    "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzcmMvKioiXSwiZ29hbCI6Imxvb3AiLCJwYXJlbnQiOiJzaGEyNTY6ZTA2ZTMwOWI2NmIzNTQzM2ZkMzExZTliYWIxMmE5ODQzNjcxZGU2MGNiMTIyNjM2ZDQzZWJkODc3NTRkZWQ2MiIsInByZXYiOm51bGwsInByaW5jaXBhbCI6InVzZXI6Zml4dHVyZUBqaXYuZGV2In0sInByZWRpY2F0ZVR5cGUiOiJodHRwczovL2ppdi5kZXYvaW50ZW50L3YwIiwic3ViamVjdCI6W3siZGlnZXN0Ijp7InNoYTI1NiI6IjI1NDYzN2Y3MmVmY2RkYjZhNTQ1YmNjYmQwYzNiYjg0ZTYzOTM2NDdkZWI1ZmQzNDRkZTY1ODRjY2MxZTc0M2MifSwibmFtZSI6ImdvYWwifV19",
+    "payloadType": "application/vnd.in-toto+json",
+    "signatures": [
+      {
+        "keyid": "user:fixture@jiv.dev",
+        "sig": "exigRHnjz8btMHIarktIG9KPR7SGukxhDG+1DlHgs8RJ3ZFmHLjjHVCVKtJ6QLRGGw+X/6dFIxY0Pe3qBOxWBw=="
+      }
+    ]
+  }
+}
