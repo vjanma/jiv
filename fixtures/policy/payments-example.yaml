@@ -1,0 +1,21 @@
+# The example policy from the specification (policy-v0 section), frozen as a fixture (T-02).
+name: payments
+version: 12
+signed_by: role:security-owner
+tiers:
+  - name: low
+    classify: { paths: ["docs/**", "**/*.md"], max_lines: 400 }
+    require_check: [{ check: format, tier_cost: 0 }, { check: unit, tier_cost: 2 }]
+  - name: standard
+    classify: { paths: ["src/**"], max_lines: 800 }
+    require_check: [{ check: format }, { check: typecheck }, { check: unit }, { check: integration, tier_cost: 3 }]
+    require_distinct_verifier: { dimension: model_family }
+  - name: high
+    classify: { paths: ["payments/**", "auth/**"], manifest_edit: true, policy_edit: true }
+    require_check: [{ check: format }, { check: typecheck }, { check: unit }, { check: integration }, { check: security-scan }]
+    require_second_opinion: { families_excluded: [producer], rubric: review-v2 }
+    require_human: { role: payments-lead, timeout: 72h, on_timeout: deny }
+lease: { paths: ["**/schema.json", "**/*.lock", "migrations/**"], ttl: 4h, breakable_by: security-owner }
+retry: { max_inconclusive: 2 }
+expiry: { claim_tree_ttl: 30d, evidence_ttl: 90d, advice_lookback: 180d }
+deny: { paths: ["secrets/**"], unless_role: security-owner }

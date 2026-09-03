@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jiv.dev/schemas/policy-node-v0.json",
+  "title": "policy-node-v0",
+  "description": "The ledger node that records a policy-v0 document the gate evaluated under (D-05). subject[0] is the sha256 of the canonical document. supersedes links the prior version.",
+  "type": "object",
+  "required": ["_type", "subject", "predicateType", "predicate"],
+  "properties": {
+    "_type": { "const": "https://in-toto.io/Statement/v1" },
+    "subject": { "$ref": "common-v0.json#/$defs/subject" },
+    "predicateType": { "const": "https://jiv.dev/policy/v0" },
+    "predicate": {
+      "type": "object",
+      "required": ["policy", "created", "prev"],
+      "properties": {
+        "policy": { "$ref": "policy-v0.json" },
+        "supersedes": { "$ref": "common-v0.json#/$defs/nodeId" },
+        "created": { "$ref": "common-v0.json#/$defs/time" },
+        "prev": { "$ref": "common-v0.json#/$defs/prev" }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

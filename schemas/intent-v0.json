@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jiv.dev/schemas/intent-v0.json",
+  "title": "intent-v0",
+  "description": "FR-101, FR-106. An intent: a goal, optional constraints, a footprint of path globs and external-system ids, the principal, and creation time. State changes are event-v0 nodes.",
+  "type": "object",
+  "required": ["_type", "subject", "predicateType", "predicate"],
+  "properties": {
+    "_type": { "const": "https://in-toto.io/Statement/v1" },
+    "subject": { "$ref": "common-v0.json#/$defs/subject" },
+    "predicateType": { "const": "https://jiv.dev/intent/v0" },
+    "predicate": {
+      "type": "object",
+      "required": ["goal", "footprint", "external", "principal", "created", "prev"],
+      "properties": {
+        "goal": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "constraints": { "type": "object" },
+        "footprint": { "type": "array", "minItems": 1, "items": { "$ref": "common-v0.json#/$defs/glob" } },
+        "external": { "type": "array", "items": { "$ref": "common-v0.json#/$defs/externalId" } },
+        "parent": { "$ref": "common-v0.json#/$defs/nodeId" },
+        "principal": { "$ref": "common-v0.json#/$defs/identity" },
+        "created": { "$ref": "common-v0.json#/$defs/time" },
+        "prev": { "$ref": "common-v0.json#/$defs/prev" }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

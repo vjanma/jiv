@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jiv.dev/schemas/event-v0.json",
+  "title": "event-v0",
+  "description": "FR-203, Article XII. Allowlisted action evidence for an attempt, or a state-change event for an intent or lease (D-06). The allowlist is exhaustive: tool identity, timing, action name, exit state, links. Arguments, stdin, stdout, environment and fetched content are never fields here.",
+  "type": "object",
+  "required": ["_type", "subject", "predicateType", "predicate"],
+  "properties": {
+    "_type": { "const": "https://in-toto.io/Statement/v1" },
+    "subject": { "$ref": "common-v0.json#/$defs/subject" },
+    "predicateType": { "const": "https://jiv.dev/event/v0" },
+    "predicate": {
+      "type": "object",
+      "required": ["of", "seq", "at", "tool", "action", "exit", "prev"],
+      "properties": {
+        "of": {
+          "type": "object",
+          "required": ["kind", "id"],
+          "properties": {
+            "kind": { "type": "string", "enum": ["attempt", "intent", "lease"] },
+            "id": { "$ref": "common-v0.json#/$defs/nodeId" }
+          },
+          "additionalProperties": false
+        },
+        "seq": { "type": "integer", "minimum": 0 },
+        "at": { "$ref": "common-v0.json#/$defs/time" },
+        "tool": {
+          "type": "object",
+          "required": ["name"],
+          "properties": {
+            "name": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "version": { "type": "string", "maxLength": 64 }
+          },
+          "additionalProperties": false
+        },
+        "action": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "exit": { "oneOf": [ { "type": "integer" }, { "type": "string", "maxLength": 64 } ] },
+        "links": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "required": ["kind", "digest"],
+            "properties": {
+              "kind": { "type": "string", "enum": ["tree", "blob"] },
+              "digest": { "$ref": "common-v0.json#/$defs/digest" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "prev": { "$ref": "common-v0.json#/$defs/prev" }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

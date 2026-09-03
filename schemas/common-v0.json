@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jiv.dev/schemas/common-v0.json",
+  "title": "jiv common definitions v0",
+  "description": "Shared definitions for every jiv node schema. Digests are {kind, value} pairs (Article VIII). Node ids are sha256 over JCS canonical statement bytes (D-03).",
+  "$defs": {
+    "digestKind": {
+      "type": "string",
+      "enum": ["git-tree-sha1", "git-tree-sha256", "sha256", "blake3"]
+    },
+    "hex": { "type": "string", "pattern": "^[0-9a-f]{40,128}$" },
+    "digest": {
+      "type": "object",
+      "required": ["kind", "value"],
+      "properties": {
+        "kind": { "$ref": "#/$defs/digestKind" },
+        "value": { "$ref": "#/$defs/hex" }
+      },
+      "additionalProperties": false
+    },
+    "digestSet": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "$ref": "#/$defs/digestKind" },
+      "additionalProperties": { "$ref": "#/$defs/hex" }
+    },
+    "nodeId": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+    "prev": { "oneOf": [ { "$ref": "#/$defs/nodeId" }, { "type": "null" } ] },
+    "identity": { "type": "string", "minLength": 3, "maxLength": 256, "pattern": "^[a-z][a-z0-9-]*:[^\\s]+$" },
+    "externalId": { "type": "string", "minLength": 3, "maxLength": 256, "pattern": "^[a-z][a-z0-9-]*:[^\\s]+$" },
+    "time": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?Z$" },
+    "glob": { "type": "string", "minLength": 1, "maxLength": 512 },
+    "subjectEntry": {
+      "type": "object",
+      "required": ["name", "digest"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "digest": { "$ref": "#/$defs/digestSet" }
+      },
+      "additionalProperties": false
+    },
+    "subject": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/subjectEntry" } },
+    "treeRef": {
+      "type": "object",
+      "required": ["tree"],
+      "properties": {
+        "tree": { "$ref": "#/$defs/digest" },
+        "commit": { "$ref": "#/$defs/digest" }
+      },
+      "additionalProperties": false
+    },
+    "modelAsserted": {
+      "type": "object",
+      "required": ["family", "id", "version"],
+      "properties": {
+        "family": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "version": { "type": "string", "minLength": 1, "maxLength": 64 }
+      },
+      "additionalProperties": false
+    },
+    "producer": {
+      "type": "object",
+      "required": ["agent_id", "principal", "delegation", "host"],
+      "properties": {
+        "agent_id": { "$ref": "#/$defs/identity" },
+        "model_asserted": { "$ref": "#/$defs/modelAsserted" },
+        "principal": { "$ref": "#/$defs/identity" },
+        "delegation": { "type": "array", "items": { "type": "string", "maxLength": 512 } },
+        "host": {
+          "type": "object",
+          "required": ["kind", "locator"],
+          "properties": {
+            "kind": { "type": "string", "enum": ["git-worktree", "claude-code", "cursor", "codex-cloud", "jj"] },
+            "locator": { "type": "string", "minLength": 1, "maxLength": 1024 }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "policyRef": {
+      "type": "object",
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-z][a-z0-9-]*$" },
+        "version": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "produced": {
+      "type": "object",
+      "required": ["commit", "ref", "mover"],
+      "properties": {
+        "commit": { "$ref": "#/$defs/digest" },
+        "ref": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "mover": { "$ref": "#/$defs/identity" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

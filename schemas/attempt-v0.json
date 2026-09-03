@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jiv.dev/schemas/attempt-v0.json",
+  "title": "attempt-v0",
+  "description": "FR-201, FR-205, FR-206. An adopted attempt: a pointer to where work lives (host kind and locator), its intent, producer identity, and base tree. Edges: serves (intent), based_on (base), child_of (parent), resumes (claim).",
+  "type": "object",
+  "required": ["_type", "subject", "predicateType", "predicate"],
+  "properties": {
+    "_type": { "const": "https://in-toto.io/Statement/v1" },
+    "subject": { "$ref": "common-v0.json#/$defs/subject" },
+    "predicateType": { "const": "https://jiv.dev/attempt/v0" },
+    "predicate": {
+      "type": "object",
+      "required": ["intent", "producer", "base", "created", "prev"],
+      "properties": {
+        "intent": { "$ref": "common-v0.json#/$defs/nodeId" },
+        "producer": { "$ref": "common-v0.json#/$defs/producer" },
+        "base": { "$ref": "common-v0.json#/$defs/treeRef" },
+        "parent": { "$ref": "common-v0.json#/$defs/nodeId" },
+        "resumes": { "$ref": "common-v0.json#/$defs/nodeId" },
+        "created": { "$ref": "common-v0.json#/$defs/time" },
+        "prev": { "$ref": "common-v0.json#/$defs/prev" }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

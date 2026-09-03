@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jiv.dev/schemas/claim-v0.json",
+  "title": "claim-v0",
+  "description": "FR-301, FR-304..306. The unit of agreement. subject[0] is the candidate tree; the predicate carries intent, base, producer, attempt coverage, per-hunk authorship, rationale references labelled assertion (each tagged with its source, never jiv-composed text, C-4), siblings, supersedes, reverts, reproduction recipe, fulfills flag, creation time and prev. Size bound 64 KB excluding rationale blobs (NFR-06). Fields are closed (G-8).",
+  "type": "object",
+  "required": ["_type", "subject", "predicateType", "predicate"],
+  "properties": {
+    "_type": { "const": "https://in-toto.io/Statement/v1" },
+    "subject": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name", "digest"],
+        "properties": {
+          "name": { "const": "candidate" },
+          "digest": { "$ref": "common-v0.json#/$defs/digestSet" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "predicateType": { "const": "https://jiv.dev/claim/v0" },
+    "predicate": {
+      "type": "object",
+      "required": ["intent", "base", "producer", "attempt", "authorship", "rationale", "siblings", "fulfills", "created", "prev"],
+      "properties": {
+        "intent": {
+          "type": "object",
+          "required": ["id", "goal_digest", "footprint", "external"],
+          "properties": {
+            "id": { "$ref": "common-v0.json#/$defs/nodeId" },
+            "goal_digest": { "$ref": "common-v0.json#/$defs/digest" },
+            "footprint": { "type": "array", "minItems": 1, "items": { "$ref": "common-v0.json#/$defs/glob" } },
+            "external": { "type": "array", "items": { "$ref": "common-v0.json#/$defs/externalId" } }
+          },
+          "additionalProperties": false
+        },
+        "base": { "$ref": "common-v0.json#/$defs/treeRef" },
+        "producer": { "$ref": "common-v0.json#/$defs/producer" },
+        "attempt": {
+          "type": "object",
+          "required": ["id", "coverage"],
+          "properties": {
+            "id": { "$ref": "common-v0.json#/$defs/nodeId" },
+            "coverage": { "type": "string", "enum": ["events", "partial", "tree-only"] },
+            "gaps": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": { "$ref": "common-v0.json#/$defs/time" }
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "authorship": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["path", "hunks"],
+            "properties": {
+              "path": { "type": "string", "minLength": 1, "maxLength": 1024 },
+              "hunks": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["range", "class"],
+                  "properties": {
+                    "range": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "integer", "minimum": 0 } },
+                    "class": { "type": "string", "enum": ["agent", "human", "human-edited", "unknown"] }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "rationale": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["kind", "source", "blob"],
+            "properties": {
+              "kind": { "const": "assertion" },
+              "source": { "type": "string", "enum": ["producer-supplied", "adapter-extracted"] },
+              "blob": { "$ref": "common-v0.json#/$defs/digest" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "siblings": { "type": "array", "items": { "$ref": "common-v0.json#/$defs/nodeId" } },
+        "supersedes": { "$ref": "common-v0.json#/$defs/nodeId" },
+        "reverts": { "$ref": "common-v0.json#/$defs/nodeId" },
+        "reproduce": {
+          "type": "object",
+          "required": ["prompt", "toolchain"],
+          "properties": {
+            "prompt": { "$ref": "common-v0.json#/$defs/digest" },
+            "toolchain": { "$ref": "common-v0.json#/$defs/digest" },
+            "seed": { "type": "string", "maxLength": 128 }
+          },
+          "additionalProperties": false
+        },
+        "fulfills": { "type": "boolean" },
+        "created": { "$ref": "common-v0.json#/$defs/time" },
+        "prev": { "$ref": "common-v0.json#/$defs/prev" }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

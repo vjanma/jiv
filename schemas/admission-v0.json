@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jiv.dev/schemas/admission-v0.json",
+  "title": "admission-v0",
+  "description": "FR-503, FR-506, FR-508. The gate's decision for one claim under one policy version and tier, naming the receipts that satisfied it. mode is forge|local|hosted (D-07). produced is present when a durable-line commit resulted.",
+  "type": "object",
+  "required": ["_type", "subject", "predicateType", "predicate"],
+  "properties": {
+    "_type": { "const": "https://in-toto.io/Statement/v1" },
+    "subject": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name", "digest"],
+        "properties": {
+          "name": { "const": "claim" },
+          "digest": { "$ref": "common-v0.json#/$defs/digestSet" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "predicateType": { "const": "https://jiv.dev/admission/v0" },
+    "predicate": {
+      "type": "object",
+      "required": ["policy", "satisfied_by", "decision", "mode", "created", "prev"],
+      "properties": {
+        "policy": {
+          "type": "object",
+          "required": ["name", "version", "tier"],
+          "properties": {
+            "name": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-z][a-z0-9-]*$" },
+            "version": { "type": "integer", "minimum": 0 },
+            "tier": { "type": "string", "minLength": 1, "maxLength": 64 }
+          },
+          "additionalProperties": false
+        },
+        "satisfied_by": { "type": "array", "items": { "$ref": "common-v0.json#/$defs/nodeId" } },
+        "decision": { "type": "string", "enum": ["admit", "deny", "route"] },
+        "unmet": { "type": "array", "items": { "type": "string", "maxLength": 256 } },
+        "route": {
+          "type": "object",
+          "required": ["role"],
+          "properties": {
+            "role": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "resolved_by": { "$ref": "common-v0.json#/$defs/identity" },
+            "resolved_at": { "$ref": "common-v0.json#/$defs/time" }
+          },
+          "additionalProperties": false
+        },
+        "produced": { "$ref": "common-v0.json#/$defs/produced" },
+        "mode": { "type": "string", "enum": ["forge", "local", "hosted"] },
+        "created": { "$ref": "common-v0.json#/$defs/time" },
+        "prev": { "$ref": "common-v0.json#/$defs/prev" }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,11 @@
+# The built-in default policy applied when no .jiv/policy.yaml exists (FR-501, decided C-2).
+# One standard tier requiring the repository's existing CI check and a distinct-verifier rule on identity.
+name: default
+version: 0
+signed_by: builtin:jiv
+tiers:
+  - name: standard
+    require_check: [{ check: ci, tier_cost: 2 }]
+    require_distinct_verifier: { dimension: identity }
+retry: { max_inconclusive: 2 }
+expiry: { claim_tree_ttl: 30d, evidence_ttl: 90d, advice_lookback: 180d }

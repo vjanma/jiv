@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jiv.dev/schemas/lease-v0.json",
+  "title": "lease-v0",
+  "description": "FR-103, FR-104. One active lease per lease-protected path, held by one intent, with an expiry. Release, expiry and break are event-v0 nodes of kind lease.",
+  "type": "object",
+  "required": ["_type", "subject", "predicateType", "predicate"],
+  "properties": {
+    "_type": { "const": "https://in-toto.io/Statement/v1" },
+    "subject": { "$ref": "common-v0.json#/$defs/subject" },
+    "predicateType": { "const": "https://jiv.dev/lease/v0" },
+    "predicate": {
+      "type": "object",
+      "required": ["path_class", "path", "holder", "granted", "expires", "prev"],
+      "properties": {
+        "path_class": { "$ref": "common-v0.json#/$defs/glob" },
+        "path": { "type": "string", "minLength": 1, "maxLength": 1024 },
+        "holder": { "$ref": "common-v0.json#/$defs/nodeId" },
+        "renews": { "$ref": "common-v0.json#/$defs/nodeId" },
+        "granted": { "$ref": "common-v0.json#/$defs/time" },
+        "expires": { "$ref": "common-v0.json#/$defs/time" },
+        "prev": { "$ref": "common-v0.json#/$defs/prev" }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

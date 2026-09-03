@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jiv.dev/schemas/revocation-v0.json",
+  "title": "revocation-v0",
+  "description": "FR-601..603. Reverses an admission through a revert claim (via) and reports scope honestly: covered, excluded external systems, and whether external effects are unknown.",
+  "type": "object",
+  "required": ["_type", "subject", "predicateType", "predicate"],
+  "properties": {
+    "_type": { "const": "https://in-toto.io/Statement/v1" },
+    "subject": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name", "digest"],
+        "properties": {
+          "name": { "const": "admission" },
+          "digest": { "$ref": "common-v0.json#/$defs/digestSet" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "predicateType": { "const": "https://jiv.dev/revocation/v0" },
+    "predicate": {
+      "type": "object",
+      "required": ["via", "reason", "scope", "created", "prev"],
+      "properties": {
+        "via": { "$ref": "common-v0.json#/$defs/nodeId" },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "scope": {
+          "type": "object",
+          "required": ["covered", "excluded", "unknown_external_effects"],
+          "properties": {
+            "covered": { "type": "array", "items": { "type": "string", "maxLength": 128 } },
+            "excluded": { "type": "array", "items": { "$ref": "common-v0.json#/$defs/externalId" } },
+            "unknown_external_effects": { "type": "boolean" }
+          },
+          "additionalProperties": false
+        },
+        "produced": { "$ref": "common-v0.json#/$defs/produced" },
+        "created": { "$ref": "common-v0.json#/$defs/time" },
+        "prev": { "$ref": "common-v0.json#/$defs/prev" }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

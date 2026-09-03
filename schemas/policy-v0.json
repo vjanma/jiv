@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jiv.dev/schemas/policy-v0.json",
+  "title": "policy-v0",
+  "description": "The policy document at .jiv/policy.yaml (FR-501, FR-502, Article X). Exactly ten rule kinds: classify, require_check, require_distinct_verifier, require_second_opinion, require_human, require_regeneration, lease, retry, expiry, deny. A policy is a list of tiers; the classifier assigns each claim to the first tier whose classify rule matches; no match is the last (highest) tier. Durations are strings of the form <n><s|m|h|d>. See docs/policy-v0.md for semantics.",
+  "type": "object",
+  "required": ["name", "version", "signed_by", "tiers"],
+  "properties": {
+    "name": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-z][a-z0-9-]*$" },
+    "version": { "type": "integer", "minimum": 0 },
+    "signed_by": { "type": "string", "minLength": 3, "maxLength": 256, "pattern": "^[a-z][a-z0-9-]*:[^\\s]+$" },
+    "tiers": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-z][a-z0-9-]*$" },
+          "classify": {
+            "type": "object",
+            "properties": {
+              "paths": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 512 } },
+              "max_lines": { "type": "integer", "minimum": 0 },
+              "manifest_edit": { "type": "boolean" },
+              "policy_edit": { "type": "boolean" }
+            },
+            "additionalProperties": false
+          },
+          "require_check": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["check"],
+              "properties": {
+                "check": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-z][a-z0-9-]*$" },
+                "version_min": { "type": "string", "maxLength": 64 },
+                "tier_cost": { "type": "integer", "minimum": 0, "maximum": 4 }
+              },
+              "additionalProperties": false
+            }
+          },
+          "require_distinct_verifier": {
+            "type": "object",
+            "required": ["dimension"],
+            "properties": {
+              "dimension": { "type": "string", "enum": ["identity", "principal", "model_family"] }
+            },
+            "additionalProperties": false
+          },
+          "require_second_opinion": {
+            "type": "object",
+            "required": ["families_excluded", "rubric"],
+            "properties": {
+              "families_excluded": { "type": "array", "items": { "type": "string", "maxLength": 64 } },
+              "rubric": { "type": "string", "minLength": 1, "maxLength": 64 }
+            },
+            "additionalProperties": false
+          },
+          "require_human": {
+            "type": "object",
+            "required": ["role"],
+            "properties": {
+              "role": { "type": "string", "minLength": 1, "maxLength": 64 },
+              "timeout": { "$ref": "#/$defs/duration" },
+              "on_timeout": { "type": "string", "enum": ["deny"] }
+            },
+            "additionalProperties": false
+          },
+          "require_regeneration": {
+            "type": "object",
+            "required": ["checks"],
+            "properties": {
+              "family_excluded": { "type": "string", "maxLength": 64 },
+              "checks": { "type": "array", "items": { "type": "string", "maxLength": 64 } }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "lease": {
+      "type": "object",
+      "required": ["paths", "ttl"],
+      "properties": {
+        "paths": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 512 } },
+        "ttl": { "$ref": "#/$defs/duration" },
+        "breakable_by": { "type": "string", "maxLength": 64 }
+      },
+      "additionalProperties": false
+    },
+    "retry": {
+      "type": "object",
+      "required": ["max_inconclusive"],
+      "properties": { "max_inconclusive": { "type": "integer", "minimum": 0, "maximum": 10 } },
+      "additionalProperties": false
+    },
+    "expiry": {
+      "type": "object",
+      "properties": {
+        "claim_tree_ttl": { "$ref": "#/$defs/duration" },
+        "evidence_ttl": { "$ref": "#/$defs/duration" },
+        "advice_lookback": { "$ref": "#/$defs/duration" }
+      },
+      "additionalProperties": false
+    },
+    "deny": {
+      "type": "object",
+      "required": ["paths"],
+      "properties": {
+        "paths": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 512 } },
+        "unless_role": { "type": "string", "maxLength": 64 }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "duration": { "type": "string", "pattern": "^[0-9]+[smhd]$" }
+  }
+}
