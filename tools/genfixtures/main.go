@@ -477,7 +477,12 @@ func all() []fixture {
 		r := c.add(receiptStmt(cl, verifierCI, "pass", "2026-12-02T10:15:00Z"), verifierCI)
 		c.add(policyNodeStmt(), secOwner)
 		ad := c.add(admissionStmt(cl, []string{r}, true), principal)
-		revert := claimStmt(i, a, producer(producerA), candTree, baseTree, nil)
+		_ = i
+		_ = a
+		// FR-601: the revert claim attaches to a revocation intent, not the fulfilled original.
+		ri := c.add(intentStmt("revoke: make CSV parser streaming", []string{"src/parser/**"}, ""), principal)
+		ra := c.add(attemptStmt(ri, producer(producerA), candTree), producerA)
+		revert := claimStmt(ri, ra, producer(producerA), candTree, baseTree, nil)
 		revert["predicate"].(M)["reverts"] = cl
 		rv := c.add(revert, producerA)
 		env, _ := c.stamp(revocationStmt(ad, rv), principal)

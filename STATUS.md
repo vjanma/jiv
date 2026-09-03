@@ -12,7 +12,7 @@
 | T-10 | Canonicalization (JCS) and digests; node id | done | 9d3629f |
 | T-11 | SQLite ledger: append, read, chain verification, corruption detection | done | bcc1279 |
 | T-12 | Graph layer: node/edge types, invariants G-1..G-8, indexes | todo | |
-| T-13 | Signing: DSSE, in-toto, local Ed25519 signer; SigstoreSigner stub | todo | |
+| T-13 | Signing: DSSE, in-toto, local Ed25519 signer; SigstoreSigner stub | done | 1a3393c |
 | T-14 | Action registry, eight verbs as typed functions, error shape, budget | todo | |
 | T-15 | Git content store: refs/jiv/claims/<id>, TTL sweeper | todo | |
 | T-20 | Intent registration, registry index, advice, parent intents | todo | |
