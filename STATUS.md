@@ -6,10 +6,10 @@
 |------|-------|--------|--------|
 | T-01 | Freeze schemas (claim, receipt, admission, revocation, intent, event, lease) as JSON Schema | done | 98e01c2 |
 | T-02 | policy-v0 JSON Schema, prose semantics, example policy fixture | done | 98e01c2 |
-| T-03 | Golden fixtures from an independent generator (valid, invalid, tampered, expired, stale, cyclic) | todo | |
-| T-04 | Agent-trace corpus (200 sessions, two hosts) | todo | out of tonight's scope |
-| T-05 | Conformance runner; fails against an empty stub | todo | |
-| T-10 | Canonicalization (JCS) and digests; node id | todo | |
+| T-03 | Golden fixtures from an independent generator (valid, invalid, tampered, expired, stale, cyclic) | done | 18cb488 |
+| T-04 | Agent-trace corpus (200 sessions, two hosts) | blocked | out of scope tonight (needs recorded sessions and consent) |
+| T-05 | Conformance runner; fails against an empty stub | done | 18cb488 |
+| T-10 | Canonicalization (JCS) and digests; node id | done | cc1729c |
 | T-11 | SQLite ledger: append, read, chain verification, corruption detection | todo | |
 | T-12 | Graph layer: node/edge types, invariants G-1..G-8, indexes | todo | |
 | T-13 | Signing: DSSE, in-toto, local Ed25519 signer; SigstoreSigner stub | todo | |
