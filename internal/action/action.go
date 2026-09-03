@@ -178,9 +178,10 @@ func (r *Registry) Invoke(c *Call, name string, input []byte) ([]byte, error) {
 // replace this with a measured figure).
 func EstimateTokens(b []byte) int { return (len(b) + 3) / 4 }
 
-// Truncate shrinks a JSON object to fit budget tokens by trimming its
-// longest arrays and strings, then appends a _steering object naming what
-// was omitted and how to request it (FR-803).
+// Truncate shrinks a JSON object to fit budget tokens (FR-803). It first
+// halves the largest arrays and long strings, then drops whole top-level
+// fields largest first, never the headline fields, and appends a
+// _steering object naming what was omitted and how to request it.
 func Truncate(b []byte, budget int, verb string) []byte {
 	if EstimateTokens(b) <= budget {
 		return b
@@ -190,21 +191,80 @@ func Truncate(b []byte, budget int, verb string) []byte {
 		return b
 	}
 	omitted := map[string]any{}
-	for pass := 0; pass < 64; pass++ {
-		cur, _ := json.Marshal(doc)
-		if EstimateTokens(cur)+40 <= budget {
-			break
+	var dropped []string
+	steering := func() map[string]any {
+		om := map[string]any{}
+		for k, v := range omitted {
+			om[k] = v
 		}
+		switch {
+		case len(dropped) > 3:
+			om["fields"] = fmt.Sprintf("%d fields omitted: %s, …", len(dropped), strings.Join(dropped[:3], ", "))
+		case len(dropped) > 0:
+			om["fields"] = strings.Join(dropped, ", ") + " omitted"
+		}
+		return map[string]any{"omitted": om, "how": fmt.Sprintf("rerun jiv %s with a larger --budget, or request one field at a time", verb)}
+	}
+	fits := func() bool {
+		doc["_steering"] = steering()
+		cur, _ := json.Marshal(doc)
+		delete(doc, "_steering")
+		return EstimateTokens(cur) <= budget
+	}
+	for pass := 0; pass < 64 && !fits(); pass++ {
 		if !shrinkOnce(doc, "", omitted) {
 			break
 		}
 	}
-	doc["_steering"] = map[string]any{
-		"omitted": omitted,
-		"how":     fmt.Sprintf("rerun jiv %s with a larger --budget, or request one field at a time", verb),
+	for pass := 0; pass < 64 && !fits(); pass++ {
+		key, ok := dropLargest(doc, omitted)
+		if !ok {
+			break
+		}
+		if key != "" {
+			dropped = append(dropped, key)
+		}
 	}
+	doc["_steering"] = steering()
 	out, _ := json.Marshal(doc)
 	return out
+}
+
+// headline fields survive truncation so the answer keeps its shape.
+var headline = map[string]bool{"record": true, "decision": true, "text": true, "state": true, "why": true, "target": true,
+	"claim": true, "intent": true, "attempt": true, "admission": true, "audit": true, "policy": true, "code": true, "message": true}
+
+// dropLargest removes the largest non-headline top-level field and returns
+// its name; when only headline objects remain it reduces one to its id and
+// returns "" with ok true; false when nothing is left to drop.
+func dropLargest(doc map[string]any, omitted map[string]any) (string, bool) {
+	bestKey, bestSize := "", 0
+	for k, v := range doc {
+		if k == "_steering" || headline[k] {
+			continue
+		}
+		vb, _ := json.Marshal(v)
+		if len(vb) > bestSize {
+			bestKey, bestSize = k, len(vb)
+		}
+	}
+	if bestKey == "" {
+		// Everything left is headline; shrink headline objects to their id if they are objects.
+		for k, v := range doc {
+			if m, ok := v.(map[string]any); ok && k != "_steering" {
+				id, has := m[k]
+				if !has {
+					id = m["id"]
+				}
+				doc[k] = map[string]any{"omitted": "object truncated", "id": id}
+				omitted[k] = "object reduced to its id"
+				return "", true
+			}
+		}
+		return "", false
+	}
+	delete(doc, bestKey)
+	return bestKey, true
 }
 
 // shrinkOnce halves the largest array or long string in doc; returns false if nothing to shrink.
@@ -226,8 +286,10 @@ func shrinkOnce(doc map[string]any, prefix string, omitted map[string]any) bool 
 				size = len(x)
 			}
 		case map[string]any:
-			vb, _ := json.Marshal(x)
-			size = len(vb)
+			if hasShrinkable(x) {
+				vb, _ := json.Marshal(x)
+				size = len(vb)
+			}
 		}
 		if size > bestSize {
 			bestKey, bestSize = k, size
@@ -254,15 +316,24 @@ func shrinkOnce(doc map[string]any, prefix string, omitted map[string]any) bool 
 	return true
 }
 
-func countTotal(omitted map[string]any, path string, current int) int {
-	// Keep the original total across repeated halvings.
-	if prev, ok := omitted[path].(string); ok {
-		var a, b int
-		if n, _ := fmt.Sscanf(prev, "%d of %d items", &a, &b); n == 2 {
-			return b
+func hasShrinkable(m map[string]any) bool {
+	for _, v := range m {
+		switch x := v.(type) {
+		case []any:
+			if len(x) > 1 {
+				return true
+			}
+		case string:
+			if len(x) > 200 {
+				return true
+			}
+		case map[string]any:
+			if hasShrinkable(x) {
+				return true
+			}
 		}
 	}
-	return current
+	return false
 }
 
 // Annotate adds "<field>_empty_because" beside every empty array named in
@@ -279,4 +350,15 @@ func Annotate(doc map[string]any, reasons map[string]string) map[string]any {
 		}
 	}
 	return doc
+}
+
+func countTotal(omitted map[string]any, path string, current int) int {
+	// Keep the original total across repeated halvings.
+	if prev, ok := omitted[path].(string); ok {
+		var a, b int
+		if n, _ := fmt.Sscanf(prev, "%d of %d items", &a, &b); n == 2 {
+			return b
+		}
+	}
+	return current
 }

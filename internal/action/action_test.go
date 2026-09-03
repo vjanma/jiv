@@ -3,6 +3,7 @@ package action
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -138,4 +139,24 @@ func asErr(err error, target **errs.Error) bool {
 		*target = e
 	}
 	return ok
+}
+
+func TestBudgetDropsNestedObjects(t *testing.T) {
+	doc := map[string]any{"record": "chain", "claim": map[string]any{"claim": "sha256:abc", "state": "admitted"}}
+	for i := 0; i < 12; i++ {
+		doc[fmt.Sprintf("section%d", i)] = map[string]any{"a": strings.Repeat("x", 100), "b": map[string]any{"c": strings.Repeat("y", 100)}}
+	}
+	b, _ := json.Marshal(doc)
+	out := Truncate(b, 150, "why")
+	if EstimateTokens(out) > 150 {
+		t.Fatalf("still %d tokens: %s", EstimateTokens(out), out)
+	}
+	var m map[string]any
+	_ = json.Unmarshal(out, &m)
+	if m["record"] != "chain" || m["claim"] == nil {
+		t.Fatalf("headline fields lost: %s", out)
+	}
+	if len(m["_steering"].(map[string]any)["omitted"].(map[string]any)) == 0 {
+		t.Fatalf("nothing reported omitted: %s", out)
+	}
 }
