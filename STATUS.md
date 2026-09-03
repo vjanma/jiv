@@ -21,7 +21,7 @@
 | T-23 | Claude Code adapter | todo | out of tonight's scope |
 | T-24 | claim: claim-v0 from attempt, authorship, siblings, supersedes, stamp, empty/deny rejection | todo | |
 | T-25 | Single-writer enforcement and child attempts | todo | |
-| T-30 | Policy loader, built-in default@0, classifier | todo | |
+| T-30 | Policy loader, built-in default@0, classifier | done | 2dad17d |
 | T-31 | Verification engine: required checks, memo keys, tier order, retry rule; shell verifier adapter | todo | |
 | T-32 | CI wrapper verifier | todo | out of tonight's scope (shell verifier stands in) |
 | T-33 | Second-opinion verifier | todo | out of tonight's scope |

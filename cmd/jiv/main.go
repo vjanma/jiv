@@ -1,0 +1,427 @@
+// Command jiv is the thin CLI over the action registry (Article VI,
+// FR-801..803). JSON in (flags, --json, or stdin) and JSON out by default;
+// --human renders for people. init is the bootstrap command, not a verb.
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"os"
+	"sort"
+	"strconv"
+	"strings"
+
+	"jiv.dev/jiv/internal/action"
+	"jiv.dev/jiv/internal/errs"
+	"jiv.dev/jiv/internal/repo"
+	"jiv.dev/jiv/internal/verbs"
+)
+
+// verbFlags maps CLI flags to JSON input fields per verb. Positional
+// arguments fill `positional` in order; repeatable fields collect lists.
+type flagSpec struct {
+	field    string
+	kind     string // string | list | bool
+	fromPos  bool   // may be filled positionally
+	listPos  bool   // every remaining positional goes here
+	helpText string
+}
+
+var verbFlags = map[string][]flagSpec{
+	"intend": {
+		{"goal", "string", true, false, "the goal text"},
+		{"footprint", "list", false, false, "path glob (repeatable)"},
+		{"external", "list", false, false, "external system id such as db:orders (repeatable)"},
+		{"parent", "string", false, false, "parent intent id"},
+		{"lease", "list", false, false, "lease-protected path to lease for this intent (repeatable)"},
+		{"renew", "string", false, false, "renew every lease held by this intent id"},
+		{"release", "string", false, false, "release every lease held by this intent id"},
+		{"break", "string", false, false, "break this lease id (needs --reason and the breakable_by role)"},
+		{"reason", "string", false, false, "reason for --break"},
+	},
+	"adopt": {
+		{"host", "string", false, false, "host kind (git-worktree)"},
+		{"locator", "string", true, false, "where the attempt lives (worktree path)"},
+		{"intent", "string", false, false, "intent id"},
+		{"producer", "string", false, false, "producer identity, default agent:<host>/<locator basename>"},
+		{"parent", "string", false, false, "parent attempt id (second producer, FR-206)"},
+		{"from_claim", "string", false, false, "resume a lost claim's tree (T-53, not in this build)"},
+	},
+	"claim": {
+		{"attempt", "string", true, false, "attempt id"},
+		{"rationale", "string", false, false, "producer-supplied rationale text (recorded as an assertion)"},
+		{"rationale_file", "string", false, false, "file holding the rationale"},
+		{"fulfills", "bool", false, false, "this claim fulfills the intent when admitted"},
+		{"stamp", "bool", false, false, "create a commit in the worktree carrying the Jiv-Claim trailer"},
+	},
+	"verify": {
+		{"claims", "list", true, true, "claim ids"},
+		{"checks", "list", false, false, "limit to these check ids (repeatable)"},
+		{"wait", "bool", false, false, "wait for checks to finish (always true for the shell verifier)"},
+		{"timeout", "string", false, false, "per-check timeout such as 10m"},
+	},
+	"compare": {
+		{"claims", "list", true, true, "claim ids"},
+		{"entity", "bool", false, false, "entity-level diff where a language adapter exists"},
+	},
+	"admit": {
+		{"claim", "string", true, false, "claim id"},
+		{"mode", "string", false, false, "local (forge is a later task)"},
+		{"commit", "string", false, false, "stamped commit to admit (default: the attempt worktree's HEAD)"},
+	},
+	"revoke": {
+		{"claim", "string", true, false, "admitted claim id"},
+		{"reason", "string", false, false, "why"},
+	},
+	"why": {
+		{"target", "string", true, false, "path:line, commit, or claim id"},
+	},
+}
+
+func main() {
+	os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
+}
+
+func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+	if len(args) == 0 || args[0] == "help" || args[0] == "--help" || args[0] == "-h" {
+		usage(stdout)
+		return 0
+	}
+	name := args[0]
+	rest := args[1:]
+	human := false
+	budget := 0
+	var jsonIn []byte
+	var filtered []string
+	for i := 0; i < len(rest); i++ {
+		a := rest[i]
+		switch {
+		case a == "--human":
+			human = true
+		case a == "--json" && i+1 < len(rest):
+			jsonIn = []byte(rest[i+1])
+			i++
+		case strings.HasPrefix(a, "--json="):
+			jsonIn = []byte(strings.TrimPrefix(a, "--json="))
+		case a == "--budget" && i+1 < len(rest):
+			n, err := strconv.Atoi(rest[i+1])
+			if err != nil {
+				return fail(stdout, human, errs.New("E_SCHEMA", "--budget takes an integer token count", rest[i+1], "FR-803", "jiv why src/x.py:1 --budget 400"))
+			}
+			budget = n
+			i++
+		case strings.HasPrefix(a, "--budget="):
+			n, err := strconv.Atoi(strings.TrimPrefix(a, "--budget="))
+			if err != nil {
+				return fail(stdout, human, errs.New("E_SCHEMA", "--budget takes an integer token count", a, "FR-803", "jiv why src/x.py:1 --budget 400"))
+			}
+			budget = n
+		default:
+			filtered = append(filtered, a)
+		}
+	}
+	if name == "init" {
+		return runInit(filtered, stdout, human)
+	}
+	if name == "version" {
+		fmt.Fprintln(stdout, `{"jiv":"v0","spec":"draft 0.2","build":"overnight"}`)
+		return 0
+	}
+	if !action.IsVerb(name) {
+		return fail(stdout, human, errs.New("E_UNKNOWN_VERB", "not a jiv verb", name,
+			"jiv has exactly eight verbs: "+strings.Join(action.Names(), ", ")+"; init is the bootstrap command (Article X)", "jiv help"))
+	}
+	input := map[string]any{}
+	if len(jsonIn) == 0 && len(filtered) == 1 && filtered[0] == "-" {
+		b, err := io.ReadAll(stdin)
+		if err != nil {
+			return fail(stdout, human, errs.Internal(err))
+		}
+		jsonIn, filtered = b, nil
+	}
+	if len(jsonIn) > 0 {
+		dec := json.NewDecoder(bytes.NewReader(jsonIn))
+		dec.UseNumber()
+		if err := dec.Decode(&input); err != nil {
+			return fail(stdout, human, errs.New("E_SCHEMA", "--json is not a JSON object", err.Error(), "verbs take one JSON object (FR-801)", `jiv `+name+` --json '{"...": "..."}'`))
+		}
+	}
+	if err := parseFlags(name, filtered, input); err != nil {
+		return fail(stdout, human, err)
+	}
+	r, err := repo.Open(".")
+	if err != nil {
+		return fail(stdout, human, err)
+	}
+	defer r.Close()
+	inBytes, _ := json.Marshal(input)
+	out, err := verbs.Registry().Invoke(&action.Call{Ctx: context.Background(), Budget: budget, Env: &verbs.Env{Repo: r}}, name, inBytes)
+	if err != nil {
+		return fail(stdout, human, err)
+	}
+	emit(stdout, human, out)
+	// Exit codes: 0 admit/ok, 3 deny, 4 route, so scripts and CI can branch.
+	if name == "admit" {
+		var d struct {
+			Decision string `json:"decision"`
+		}
+		_ = json.Unmarshal(out, &d)
+		switch d.Decision {
+		case "deny":
+			return 3
+		case "route":
+			return 4
+		}
+	}
+	return 0
+}
+
+func parseFlags(verb string, args []string, input map[string]any) error {
+	specs := verbFlags[verb]
+	byName := map[string]flagSpec{}
+	for _, s := range specs {
+		byName[s.field] = s
+		byName[strings.ReplaceAll(s.field, "_", "-")] = s
+	}
+	var positional []string
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		if !strings.HasPrefix(a, "--") {
+			positional = append(positional, a)
+			continue
+		}
+		key, val, hasVal := strings.Cut(strings.TrimPrefix(a, "--"), "=")
+		s, ok := byName[key]
+		if !ok {
+			return errs.New("E_SCHEMA", "unknown flag for "+verb, "--"+key,
+				"flags are a closed set per verb (Article VII); run jiv help "+verb, exampleFor(verb))
+		}
+		switch s.kind {
+		case "bool":
+			if hasVal {
+				input[s.field] = val == "true" || val == "1"
+			} else {
+				input[s.field] = true
+			}
+		case "list":
+			if !hasVal {
+				if i+1 >= len(args) {
+					return errs.New("E_SCHEMA", "--"+key+" needs a value", a, "", exampleFor(verb))
+				}
+				val = args[i+1]
+				i++
+			}
+			cur, _ := input[s.field].([]any)
+			input[s.field] = append(cur, val)
+		default:
+			if !hasVal {
+				if i+1 >= len(args) {
+					return errs.New("E_SCHEMA", "--"+key+" needs a value", a, "", exampleFor(verb))
+				}
+				val = args[i+1]
+				i++
+			}
+			input[s.field] = val
+		}
+	}
+	for _, s := range specs {
+		if len(positional) == 0 {
+			break
+		}
+		if s.listPos {
+			cur, _ := input[s.field].([]any)
+			for _, p := range positional {
+				cur = append(cur, p)
+			}
+			input[s.field] = cur
+			positional = nil
+		} else if s.fromPos {
+			if _, set := input[s.field]; !set {
+				input[s.field] = positional[0]
+				positional = positional[1:]
+			}
+		}
+	}
+	if len(positional) > 0 {
+		return errs.New("E_SCHEMA", "unexpected positional argument", positional[0], "see jiv help "+verb, exampleFor(verb))
+	}
+	return nil
+}
+
+func exampleFor(verb string) string {
+	_, ex, _ := verbs.Registry().Describe(verb)
+	return ex
+}
+
+func runInit(args []string, stdout io.Writer, human bool) int {
+	opts := repo.InitOptions{}
+	for i := 0; i < len(args); i++ {
+		switch args[i] {
+		case "--principal":
+			if i+1 < len(args) {
+				opts.Principal = args[i+1]
+				i++
+			}
+		case "--durable-ref":
+			if i+1 < len(args) {
+				opts.DurableRef = args[i+1]
+				i++
+			}
+		case "--sign-policy":
+			opts.SignPolicy = true
+		default:
+			return fail(stdout, human, errs.New("E_SCHEMA", "unknown flag for init", args[i], "init takes --principal, --durable-ref, --sign-policy", "jiv init"))
+		}
+	}
+	r, out, err := repo.Init(".", opts)
+	if err != nil {
+		return fail(stdout, human, err)
+	}
+	defer r.Close()
+	b, _ := json.Marshal(out)
+	emit(stdout, human, b)
+	return 0
+}
+
+func fail(w io.Writer, human bool, err error) int {
+	e := errs.Wrap(err, "E_INTERNAL", "unexpected failure", "")
+	if human {
+		fmt.Fprintf(w, "error %s: %s\n", e.Code, e.Message)
+		if e.WhatFailed != "" {
+			fmt.Fprintf(w, "  what failed: %s\n", e.WhatFailed)
+		}
+		if e.Why != "" {
+			fmt.Fprintf(w, "  why:         %s\n", e.Why)
+		}
+		if e.Example != "" {
+			fmt.Fprintf(w, "  try:         %s\n", e.Example)
+		}
+	} else {
+		fmt.Fprintln(w, string(e.JSON()))
+	}
+	return 1
+}
+
+func emit(w io.Writer, human bool, out []byte) {
+	if !human {
+		var buf bytes.Buffer
+		if json.Indent(&buf, out, "", "  ") == nil {
+			out = buf.Bytes()
+		}
+		fmt.Fprintln(w, string(out))
+		return
+	}
+	var v any
+	if err := json.Unmarshal(out, &v); err != nil {
+		fmt.Fprintln(w, string(out))
+		return
+	}
+	renderHuman(w, v, 0)
+}
+
+// renderHuman prints JSON as an indented key: value listing.
+func renderHuman(w io.Writer, v any, depth int) {
+	pad := strings.Repeat("  ", depth)
+	switch x := v.(type) {
+	case map[string]any:
+		keys := make([]string, 0, len(x))
+		for k := range x {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		// Put the headline fields first.
+		first := []string{"text", "decision", "record", "state", "why"}
+		ordered := []string{}
+		for _, f := range first {
+			if _, ok := x[f]; ok {
+				ordered = append(ordered, f)
+			}
+		}
+		for _, k := range keys {
+			if !contains(ordered, k) {
+				ordered = append(ordered, k)
+			}
+		}
+		for _, k := range ordered {
+			switch val := x[k].(type) {
+			case map[string]any, []any:
+				if isEmpty(val) {
+					fmt.Fprintf(w, "%s%s: (none)\n", pad, k)
+					continue
+				}
+				fmt.Fprintf(w, "%s%s:\n", pad, k)
+				renderHuman(w, val, depth+1)
+			default:
+				fmt.Fprintf(w, "%s%s: %s\n", pad, k, scalar(val))
+			}
+		}
+	case []any:
+		for _, e := range x {
+			switch e.(type) {
+			case map[string]any, []any:
+				fmt.Fprintf(w, "%s-\n", pad)
+				renderHuman(w, e, depth+1)
+			default:
+				fmt.Fprintf(w, "%s- %s\n", pad, scalar(e))
+			}
+		}
+	default:
+		fmt.Fprintf(w, "%s%s\n", pad, scalar(v))
+	}
+}
+
+func isEmpty(v any) bool {
+	switch x := v.(type) {
+	case map[string]any:
+		return len(x) == 0
+	case []any:
+		return len(x) == 0
+	}
+	return false
+}
+
+func scalar(v any) string {
+	switch x := v.(type) {
+	case nil:
+		return "null"
+	case string:
+		return x
+	case float64:
+		if x == float64(int64(x)) {
+			return strconv.FormatInt(int64(x), 10)
+		}
+		return strconv.FormatFloat(x, 'g', -1, 64)
+	default:
+		return fmt.Sprint(x)
+	}
+}
+
+func contains(list []string, s string) bool {
+	for _, e := range list {
+		if e == s {
+			return true
+		}
+	}
+	return false
+}
+
+func usage(w io.Writer) {
+	fmt.Fprintln(w, "jiv: a claim ledger and admission gate for code written by agents (spec v0 draft 0.2)")
+	fmt.Fprintln(w)
+	fmt.Fprintln(w, "  jiv init [--principal id] [--durable-ref ref] [--sign-policy]   bootstrap .jiv/ (creates no ledger nodes)")
+	fmt.Fprintln(w)
+	fmt.Fprintln(w, "Eight verbs. Each takes flags or --json '{...}' (or '-' to read stdin), emits JSON, and accepts --human and --budget <tokens>.")
+	for _, name := range action.Names() {
+		summary, example, _ := verbs.Registry().Describe(name)
+		fmt.Fprintf(w, "\n  jiv %-8s %s\n", name, summary)
+		fmt.Fprintf(w, "           e.g. %s\n", example)
+		for _, s := range verbFlags[name] {
+			fmt.Fprintf(w, "           --%-15s %s\n", strings.ReplaceAll(s.field, "_", "-"), s.helpText)
+		}
+	}
+	fmt.Fprintln(w)
+	fmt.Fprintln(w, "Exit codes: 0 ok or admitted, 1 error (JSON error object on stdout), 3 denied, 4 routed to a person.")
+}

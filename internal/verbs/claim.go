@@ -1,0 +1,339 @@
+package verbs
+
+import (
+	"fmt"
+	"os"
+	"strings"
+
+	"jiv.dev/jiv/internal/action"
+	"jiv.dev/jiv/internal/digest"
+	"jiv.dev/jiv/internal/errs"
+	"jiv.dev/jiv/internal/graph"
+	"jiv.dev/jiv/internal/host"
+	"jiv.dev/jiv/internal/policy"
+)
+
+// ClaimIn is the input of jiv claim (FR-301, FR-303..306, FR-104).
+type ClaimIn struct {
+	Attempt       string `json:"attempt,omitempty"`
+	Rationale     string `json:"rationale,omitempty"`
+	RationaleFile string `json:"rationale_file,omitempty"`
+	Fulfills      bool   `json:"fulfills,omitempty"`
+	Stamp         bool   `json:"stamp,omitempty"`
+}
+
+// ClaimOut is the output of jiv claim.
+type ClaimOut struct {
+	Claim        string         `json:"claim"`
+	Intent       string         `json:"intent"`
+	Attempt      string         `json:"attempt"`
+	Producer     string         `json:"producer"`
+	Base         TreeRefOut     `json:"base"`
+	Candidate    TreeRefOut     `json:"candidate"`
+	ChangedPaths []string       `json:"changed_paths"`
+	Lines        int            `json:"lines_changed"`
+	Coverage     string         `json:"coverage"`
+	Authorship   string         `json:"authorship"`
+	Siblings     []string       `json:"siblings"`
+	SiblingsWhy  string         `json:"siblings_empty_because,omitempty"`
+	Supersedes   string         `json:"supersedes,omitempty"`
+	TreeRef      string         `json:"tree_ref"`
+	Expires      string         `json:"expires"`
+	Rationale    []string       `json:"rationale"`
+	RationaleWhy string         `json:"rationale_empty_because,omitempty"`
+	Stamped      *digest.Digest `json:"commit,omitempty"`
+	Trailer      string         `json:"trailer,omitempty"`
+	State        string         `json:"state"`
+	Fulfills     bool           `json:"fulfills"`
+	Created      string         `json:"created"`
+}
+
+const exClaim = `jiv claim --attempt <attempt-id> --stamp`
+
+var claimVerb = action.Verb[ClaimIn, ClaimOut]{
+	Name:    "claim",
+	Summary: "Turn an adopted attempt's current tree into a signed claim-v0; optionally stamp a commit with the Jiv-Claim trailer.",
+	Example: exClaim,
+	Run:     runClaim,
+}
+
+func runClaim(c *action.Call, in ClaimIn) (ClaimOut, error) {
+	r, ctx, err := env(c)
+	if err != nil {
+		return ClaimOut{}, err
+	}
+	attempt, err := resolveNode(ctx, r, in.Attempt, "attempt")
+	if err != nil {
+		if in.Attempt == "" {
+			return ClaimOut{}, errs.New("E_SCHEMA", "attempt is required", "attempt", "a claim is made from an adopted attempt (FR-301)", exClaim)
+		}
+		return ClaimOut{}, err
+	}
+	if st, _ := r.Graph.AttemptState(ctx, attempt.ID); st == "released" {
+		return ClaimOut{}, errs.New("E_HOST_UNREACHABLE", "attempt was released", attempt.ID, "a released attempt's workspace is gone (state machines)", "jiv adopt again")
+	}
+	ap := attempt.Pred()
+	intentID := str(ap["intent"])
+	intent, err := r.Graph.Get(ctx, intentID)
+	if err != nil {
+		return ClaimOut{}, err
+	}
+	if st, _ := r.Graph.IntentState(ctx, intentID); st != "open" {
+		return ClaimOut{}, errs.New("E_INTENT_CLOSED", "intent is not open", intentID+" is "+st,
+			"a closed or fulfilled intent accepts no new claims (FR-105)", "jiv intend \"<goal>\" --footprint <glob>")
+	}
+	prod, _ := ap["producer"].(map[string]any)
+	hostInfo, _ := prod["host"].(map[string]any)
+	adapter, err := host.Get(str(hostInfo["kind"]))
+	if err != nil {
+		return ClaimOut{}, err
+	}
+	h, err := adapter.Attach(ctx, r.Git, str(hostInfo["locator"]), r.DurableRef())
+	if err != nil {
+		return ClaimOut{}, err
+	}
+	baseMap, _ := ap["base"].(map[string]any)
+	base := digestFrom(baseMap["tree"])
+	candidate, err := adapter.Snapshot(h)
+	if err != nil {
+		return ClaimOut{}, err
+	}
+	if candidate == base {
+		return ClaimOut{}, errs.New("E_EMPTY_CLAIM", "candidate tree equals the attempt's base tree", candidate.String(),
+			"nothing changed in "+str(hostInfo["locator"])+" since adopt (FR-305)", "edit files in the workspace, then jiv claim --attempt "+short(attempt.ID))
+	}
+	pol, err := r.Policy()
+	if err != nil {
+		return ClaimOut{}, err
+	}
+	changed, err := r.Git.ChangedPaths(base, candidate)
+	if err != nil {
+		return ClaimOut{}, err
+	}
+	hunks, err := r.Git.Hunks(base, candidate)
+	if err != nil {
+		return ClaimOut{}, err
+	}
+	lines := 0
+	for _, hk := range hunks {
+		lines += hk.Added + hk.Removed
+	}
+	// Rule 10: denied paths.
+	for _, p := range changed {
+		if pol.Denied(p, roles(r.Principal())) {
+			return ClaimOut{}, errs.New("E_DENY_PATH", "claim touches a path policy denies", p,
+				fmt.Sprintf("policy %s denies %s unless the principal carries role %s (rule 10)", pol.Ref(), strings.Join(pol.Deny.Paths, ", "), orNone(pol.Deny.UnlessRole)),
+				"revert the change to "+p+" in the workspace and claim again")
+		}
+	}
+	// Rule 7: lease-protected paths need a lease held by this intent (FR-104).
+	for _, p := range changed {
+		if _, protected := pol.LeaseProtected(p); !protected {
+			continue
+		}
+		cur, err := r.Graph.ActiveLease(ctx, p)
+		if err != nil {
+			return ClaimOut{}, err
+		}
+		if cur == nil {
+			return ClaimOut{}, errs.New("E_LEASE_HELD", "lease-protected path changed without a lease", p,
+				"policy "+pol.Ref()+" declares this path class lease-protected and this intent holds no lease on it (FR-104)",
+				"jiv intend --renew "+short(intentID)+" after granting: jiv intend ... --lease "+p).
+				With(map[string]any{"holder": nil, "expires": nil, "path": p})
+		}
+		if str(cur.Pred()["holder"]) != intentID {
+			return ClaimOut{}, errs.New("E_LEASE_HELD", "lease-protected path is leased by another intent",
+				fmt.Sprintf("%s held by %s until %s", p, str(cur.Pred()["holder"]), str(cur.Pred()["expires"])),
+				"at most one intent holds a path's lease (FR-103, FR-104)", "wait for expiry or ask a security owner to break it").
+				With(map[string]any{"holder": str(cur.Pred()["holder"]), "expires": str(cur.Pred()["expires"]), "path": p})
+		}
+	}
+	// Authorship classes (FR-304): tree-only coverage marks every hunk unknown.
+	events, _ := adapter.Events(h)
+	coverage := "tree-only"
+	class := "unknown"
+	if len(events) > 0 {
+		coverage = "events"
+		class = "agent"
+	}
+	authorship := authorshipFromHunks(hunks, changed, class)
+	// Rationale (C-4): producer-supplied text as a blob; adapter-extracted when a host supplies it.
+	rationale := []map[string]any{}
+	var rationaleDigests []string
+	text := in.Rationale
+	if in.RationaleFile != "" {
+		b, err := os.ReadFile(in.RationaleFile)
+		if err != nil {
+			return ClaimOut{}, errs.New("E_SCHEMA", "cannot read rationale file", in.RationaleFile, err.Error(), "")
+		}
+		text = string(b)
+	}
+	if strings.TrimSpace(text) != "" {
+		d, err := r.WriteEvidence([]byte(text))
+		if err != nil {
+			return ClaimOut{}, err
+		}
+		rationale = append(rationale, map[string]any{"kind": "assertion", "source": "producer-supplied", "blob": d})
+		rationaleDigests = append(rationaleDigests, d.String())
+	}
+	// Siblings: claims for the same intent from other attempts; supersedes: the latest claim from this attempt.
+	siblings := []string{}
+	supersedes := ""
+	all, err := r.Graph.ClaimsFor(ctx, intentID)
+	if err != nil {
+		return ClaimOut{}, err
+	}
+	for _, cl := range all {
+		cp, _ := cl.Pred()["attempt"].(map[string]any)
+		if str(cp["id"]) == attempt.ID {
+			supersedes = cl.ID // write order, so the last one wins
+			continue
+		}
+		siblings = append(siblings, cl.ID)
+	}
+	ip := intent.Pred()
+	pred := map[string]any{
+		"intent": map[string]any{
+			"id": intentID, "goal_digest": digest.SHA256([]byte(str(ip["goal"]))),
+			"footprint": strs(ip["footprint"]), "external": orEmpty(strs(ip["external"])),
+		},
+		"base":       baseMap,
+		"producer":   prod,
+		"attempt":    map[string]any{"id": attempt.ID, "coverage": coverage},
+		"authorship": authorship,
+		"rationale":  rationale,
+		"siblings":   siblings,
+		"fulfills":   in.Fulfills,
+		"created":    r.NowString(),
+	}
+	if supersedes != "" {
+		pred["supersedes"] = supersedes
+	}
+	signer, err := r.Signer(str(prod["agent_id"]))
+	if err != nil {
+		return ClaimOut{}, err
+	}
+	n, err := r.Graph.Write(ctx, signer, "claim", []map[string]any{graph.SubjectOf("candidate", candidate)}, pred)
+	if err != nil {
+		return ClaimOut{}, err
+	}
+	ref, err := r.Git.WriteClaimRef(n.ID, candidate)
+	if err != nil {
+		return ClaimOut{}, err
+	}
+	expires := rfc3339(r.Now().Add(pol.ClaimTreeTTL()))
+	out := ClaimOut{
+		Claim: n.ID, Intent: intentID, Attempt: attempt.ID, Producer: str(prod["agent_id"]),
+		Base: TreeRefOut{Tree: base}, Candidate: TreeRefOut{Tree: candidate},
+		ChangedPaths: changed, Lines: lines, Coverage: coverage, Authorship: class + " (" + coverage + ")",
+		Siblings: siblings, Supersedes: supersedes, TreeRef: ref, Expires: expires,
+		Rationale: orEmpty(rationaleDigests), State: "recorded", Fulfills: in.Fulfills, Created: n.Created,
+	}
+	if c := digestFrom(baseMap["commit"]); !c.IsZero() {
+		out.Base.Commit = &c
+	}
+	if len(siblings) == 0 {
+		out.SiblingsWhy = "no other attempt has claimed against this intent"
+	}
+	if len(rationaleDigests) == 0 {
+		out.RationaleWhy = "no --rationale given and the git-worktree host supplies no final message (C-4)"
+	}
+	if in.Stamp {
+		msg := fmt.Sprintf("%s\n\nJiv-Claim: %s\n", firstLine(str(ip["goal"])), n.ID)
+		commit, err := h.Worktree().CommitTree(candidate, msg)
+		if err != nil {
+			return ClaimOut{}, err
+		}
+		out.Stamped = &commit
+		out.Candidate.Commit = &commit
+		out.Trailer = "Jiv-Claim: " + n.ID
+	}
+	return out, nil
+}
+
+func authorshipFromHunks(hunks []gitHunk, changed []string, class string) []map[string]any {
+	byPath := map[string][]map[string]any{}
+	order := []string{}
+	for _, hk := range hunks {
+		if hk.Path == "" {
+			continue
+		}
+		if _, ok := byPath[hk.Path]; !ok {
+			order = append(order, hk.Path)
+		}
+		byPath[hk.Path] = append(byPath[hk.Path], map[string]any{"range": []int{hk.Start, maxInt(hk.End, hk.Start)}, "class": class})
+	}
+	for _, p := range changed {
+		if _, ok := byPath[p]; !ok {
+			order = append(order, p)
+			byPath[p] = []map[string]any{}
+		}
+	}
+	out := []map[string]any{}
+	for _, p := range order {
+		out = append(out, map[string]any{"path": p, "hunks": byPath[p]})
+	}
+	return out
+}
+
+func maxInt(a, b int) int {
+	if a > b {
+		return a
+	}
+	return b
+}
+
+func firstLine(s string) string {
+	s = strings.TrimSpace(s)
+	if i := strings.IndexByte(s, '\n'); i >= 0 {
+		s = s[:i]
+	}
+	if len(s) > 72 {
+		s = s[:72]
+	}
+	if s == "" {
+		s = "jiv claim"
+	}
+	return s
+}
+
+func orEmpty(s []string) []string {
+	if s == nil {
+		return []string{}
+	}
+	return s
+}
+
+func digestFrom(v any) digest.Digest {
+	m, _ := v.(map[string]any)
+	return digest.Digest{Kind: str(m["kind"]), Value: str(m["value"])}
+}
+
+// classifyClaim classifies a recorded claim for verify and admit.
+func classifyClaim(r interface {
+	ChangedPaths(a, b digest.Digest) ([]string, error)
+	Hunks(a, b digest.Digest) ([]gitHunk, error)
+}, pol *policy.Policy, cl *graph.Node) (*policy.Tier, []string, int, error) {
+	p := cl.Pred()
+	baseMap, _ := p["base"].(map[string]any)
+	base := digestFrom(baseMap["tree"])
+	cand, err := cl.SubjectDigest()
+	if err != nil {
+		return nil, nil, 0, errs.Internal(err)
+	}
+	var paths []string
+	if auth, ok := p["authorship"].([]any); ok {
+		for _, a := range auth {
+			if m, ok := a.(map[string]any); ok {
+				paths = append(paths, str(m["path"]))
+			}
+		}
+	}
+	lines := 0
+	if hunks, err := r.Hunks(base, cand); err == nil {
+		for _, hk := range hunks {
+			lines += hk.Added + hk.Removed
+		}
+	}
+	return pol.Classify(policy.Change{Paths: paths, Lines: lines}), paths, lines, nil
+}
