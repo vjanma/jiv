@@ -363,6 +363,41 @@ $ # ledger and worktrees left at /tmp/jiv-quickstart
 ```
 <!-- quickstart-output-end -->
 
+## Last verified run
+
+From a fresh `git clone` of commit `bb41a3b` on macOS (arm64, Go 1.27.1, git 2.50.1):
+
+```text
+$ go build -o bin/jiv ./cmd/jiv && go test ./...
+ok  	jiv.dev/jiv/cmd/jiv	1.873s
+ok  	jiv.dev/jiv/conformance	0.286s
+?   	jiv.dev/jiv/fixtures	[no test files]
+ok  	jiv.dev/jiv/internal/action	0.679s
+ok  	jiv.dev/jiv/internal/canon	0.489s
+ok  	jiv.dev/jiv/internal/digest	1.362s
+?   	jiv.dev/jiv/internal/errs	[no test files]
+ok  	jiv.dev/jiv/internal/gitstore	2.681s
+ok  	jiv.dev/jiv/internal/graph	1.020s
+?   	jiv.dev/jiv/internal/host	[no test files]
+ok  	jiv.dev/jiv/internal/ledger	2.460s
+ok  	jiv.dev/jiv/internal/policy	2.219s
+?   	jiv.dev/jiv/internal/repo	[no test files]
+ok  	jiv.dev/jiv/internal/schema	1.790s
+ok  	jiv.dev/jiv/internal/sign	1.586s
+ok  	jiv.dev/jiv/internal/verbs	5.207s
+?   	jiv.dev/jiv/schemas	[no test files]
+?   	jiv.dev/jiv/tools/genfixtures	[no test files]
+```
+
+The quickstart script from the same clone, condensed to its verdict lines (the full transcript is above):
+
+```text
+  "decision": "admit",
+  "text": "admitted under policy default@0 (tier standard, 1 of 1 checks); refs/heads/main fast-forwarded to ca4319ec4391",
+  "record": "chain",
+error E_NOT_IMPLEMENTED: compare is not implemented in this build
+```
+
 ## Layout
 
 | Path | What |

@@ -1,6 +1,12 @@
 # STATUS
 
-(summary written at end of run; see bottom of BUILD_LOG.md for progress)
+**Summary (end of the overnight run, 2026-09-03T10:08Z):**
+
+1. **Works:** the spec's quickstart end to end (`init`, `intend`, `adopt`, `claim --stamp`, `verify`, `admit --mode local`, `why path:line`), the conformance suite (36 of 36 fixtures against the graph layer, 0 of 36 against the stub), `go test ./...` green from a clean clone, README with the real transcript.
+2. **Also works:** advice (overlaps, lost or revoked history, tier, leases), leases granted at intend and enforced at claim with holder and expiry named, child attempts for a second producer, deny paths, memoized receipts with the retry rule and stop-on-permanent-failure, staleness rejection at admit, sibling loss and intent fulfillment, TTL sweep of claim refs, budget truncation with steering, `--human`.
+3. **Does not work or is stubbed:** `compare`, `revoke`, `adopt --from-claim`, forge mode, HTTP API, MCP, Postgres, Claude Code and Codex adapters, Sigstore keyless signing (local-dev Ed25519 keys stand in), evidence encryption and tombstones, second-opinion and regeneration verifiers, per-node authorization and redaction in `why`. Each returns a named error citing its spec task.
+4. **Look at first:** `DECISIONS.md` D-22 (receipt reuse vs G-3) and `BLOCKED.md` (three spec tensions), then `internal/verbs/admit.go` (record-then-fast-forward ordering) and `internal/graph/invariants.go` (every invariant in one place).
+5. **Next tasks in order:** T-50 authorization and redaction, T-51 compare, T-52 revoke, T-32 real CI wrapper, T-35 evidence encryption, then Phase 4.
 
 | Task | Title | Status | Commit |
 |------|-------|--------|--------|
@@ -31,7 +37,7 @@
 | T-41 | Forge status check, GitHub App | todo | out of tonight's scope |
 | T-42 | Generic webhook adapter | todo | out of tonight's scope |
 | T-43 | Admission recording, sibling loss, intent fulfillment | in-progress | 2e1fe09 (local mode: sibling loss and intent fulfillment derived; no forge event) |
-| T-50 | why | in-progress | 2e1fe09 (path:line, commit and claim-id resolution, audit entry; no per-node authorization or redaction yet) |
+| T-50 | why | in-progress | 2e1fe09: path:line, commit and claim-id resolution with audit entry; no per-node authorization or redaction yet |
 | T-51 | compare | done | 2e1fe09 (stub: E_NOT_IMPLEMENTED names T-51) |
 | T-52 | revoke | done | 2e1fe09 (stub: E_NOT_IMPLEMENTED names T-52) |
 | T-53 | adopt --from-claim | blocked | out of scope tonight; adopt --from-claim returns E_NOT_IMPLEMENTED |
