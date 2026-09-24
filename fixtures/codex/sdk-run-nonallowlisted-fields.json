@@ -1,0 +1,121 @@
+{
+  "source": "synthetic-hand-authored",
+  "surface": "sdk",
+  "locator": "codex://sdk/acme/widget-repo/run_8fE1",
+  "provenance": {
+    "authored": "2026-09-24",
+    "note": "Hand-authored variant whose raw event stream carries fields outside the Article XII allowlist (argv, stdout_tail, reasoning), as vendor streams realistically do. The double serves this stream verbatim \u2014 it does not allowlist on the wire; projecting onto the allowlisted Event shape is the adapter's job, and the later enforcement test asserts these fields are absent from the ledger (AC-4). No live OpenAI data.",
+    "expectations": {
+      "coverage": "events",
+      "rationale": "adapter-extracted",
+      "non_allowlisted_fields": [
+        "argv",
+        "stdout_tail",
+        "reasoning"
+      ]
+    }
+  },
+  "metadata": {
+    "id": "run_8fE1",
+    "object": "codex.run",
+    "model": "gpt-5.1-codex",
+    "status": "complete",
+    "workdir": "/workspace/widget-repo",
+    "final_message": "Deploy script now prints the version banner next to the target environment.",
+    "base_tree": "git-tree-sha1:6b0a0ead73552aeff99c94d4fc482cfcf81e4a35",
+    "candidate_tree": "git-tree-sha1:91569183e7e3dba4dc26604e0801c041f2f71a4c"
+  },
+  "events": [
+    {
+      "seq": 1,
+      "at": "2026-09-24T12:04:02Z",
+      "tool": "shell",
+      "tool_version": "codex-shell/1",
+      "action": "exec",
+      "exit": {
+        "code": 0
+      },
+      "argv": [
+        "bash",
+        "-lc",
+        "git status --porcelain"
+      ],
+      "stdout_tail": "",
+      "reasoning": "check the tree is clean before patching"
+    },
+    {
+      "seq": 2,
+      "at": "2026-09-24T12:04:30Z",
+      "tool": "apply_patch",
+      "tool_version": "codex-patch/1",
+      "action": "write",
+      "exit": {
+        "code": 0
+      },
+      "argv": [
+        "apply_patch",
+        "deploy.py"
+      ],
+      "stdout_tail": "patch applied to src/deploy.py",
+      "reasoning": "the banner needs the version constant next to the target",
+      "links": [
+        {
+          "kind": "blob",
+          "digest": {
+            "kind": "sha256",
+            "value": "287ef46a93cdce790f0fa7270e809bc13b93cada9a8dfbd785111d486d49d6ae"
+          }
+        }
+      ]
+    },
+    {
+      "seq": 3,
+      "at": "2026-09-24T12:04:58Z",
+      "tool": "shell",
+      "tool_version": "codex-shell/1",
+      "action": "exec",
+      "exit": {
+        "code": 0
+      },
+      "argv": [
+        "bash",
+        "-lc",
+        "python3 -m pytest src/ -q"
+      ],
+      "stdout_tail": "3 passed in 0.41s",
+      "reasoning": "confirm the banner change did not break the deploy smoke tests"
+    }
+  ],
+  "trees": {
+    "base": {
+      "digest": "git-tree-sha1:6b0a0ead73552aeff99c94d4fc482cfcf81e4a35",
+      "files": [
+        {
+          "path": "README.md",
+          "mode": "100644",
+          "content": "# widget-repo\n\nUtilities for the widget assembly line.\n"
+        },
+        {
+          "path": "src/deploy.py",
+          "mode": "100644",
+          "content": "VERSION = \"2.4.1\"\n\ndef deploy(env):\n    print(f\"deploying to {env}\")\n    return 0\n"
+        }
+      ]
+    },
+    "candidate": {
+      "digest": "git-tree-sha1:91569183e7e3dba4dc26604e0801c041f2f71a4c",
+      "files": [
+        {
+          "path": "README.md",
+          "mode": "100644",
+          "content": "# widget-repo\n\nUtilities for the widget assembly line.\n"
+        },
+        {
+          "path": "src/deploy.py",
+          "mode": "100644",
+          "content": "VERSION = \"2.4.1\"\n\ndef deploy(env):\n    print(f\"deploying {VERSION} to {env}\")\n    return 0\n"
+        }
+      ]
+    }
+  }
+}

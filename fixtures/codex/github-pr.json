@@ -1,0 +1,71 @@
+{
+  "source": "synthetic-hand-authored",
+  "surface": "github",
+  "locator": "codex://github/acme/widget-repo/128",
+  "provenance": {
+    "authored": "2026-09-24",
+    "note": "Hand-authored from the documented GitHub pull-request shape. No live GitHub data. Head and base commit shas are synthetic opaque identifiers; the tree digests under trees are the git-derived projection view the adapter observes through ordinary git. The product path supplies no event stream and no final assistant message (QUESTIONS.md O3).",
+    "expectations": {
+      "coverage": "tree-only",
+      "rationale": "none"
+    }
+  },
+  "metadata": {
+    "number": 128,
+    "repository": "acme/widget-repo",
+    "state": "open",
+    "draft": false,
+    "title": "API: add widget creation route, lint the checks script",
+    "head": {
+      "ref": "codex/128-widget-create-route",
+      "sha": "5e1f4a2c9d0b3a7f8e6c1d2b4a5f6e7c8d9a0b1c"
+    },
+    "base": {
+      "ref": "main",
+      "sha": "0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b"
+    },
+    "merged": false
+  },
+  "trees": {
+    "base": {
+      "digest": "git-tree-sha1:01c96ce666d28ee9d1af1d2555e34bbb0560654a",
+      "files": [
+        {
+          "path": "README.md",
+          "mode": "100644",
+          "content": "# widget-repo\n\nUtilities for the widget assembly line.\n"
+        },
+        {
+          "path": "src/api.py",
+          "mode": "100644",
+          "content": "def route(method, path):\n    if method == \"GET\" and path == \"/widgets\":\n        return widgets_index()\n    raise LookupError(\"no route\")\n"
+        },
+        {
+          "path": ".jiv/checks/ci.sh",
+          "mode": "100755",
+          "content": "#!/bin/sh\nset -e\npython3 -m pytest src/\n"
+        }
+      ]
+    },
+    "candidate": {
+      "digest": "git-tree-sha1:b52ce289bd3a73686830a7a00c35a62b8b26cb12",
+      "files": [
+        {
+          "path": "README.md",
+          "mode": "100644",
+          "content": "# widget-repo\n\nUtilities for the widget assembly line.\n"
+        },
+        {
+          "path": "src/api.py",
+          "mode": "100644",
+          "content": "def route(method, path):\n    if method == \"GET\" and path == \"/widgets\":\n        return widgets_index()\n    if method == \"POST\" and path == \"/widgets\":\n        return widgets_create()\n    raise LookupError(\"no route\")\n"
+        },
+        {
+          "path": ".jiv/checks/ci.sh",
+          "mode": "100755",
+          "content": "#!/bin/sh\nset -e\npython3 -m pytest src/\npython3 -m pyflakes src/\n"
+        }
+      ]
+    }
+  }
+}
