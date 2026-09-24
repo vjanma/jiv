@@ -7,29 +7,38 @@ import "encoding/base64"
 // NFRs, constitution articles, and verb contracts. The mapping lives here —
 // in the generator — because fixtures are generated, never hand-edited.
 var extraReqs = map[string][]string{
-	"chain-broken":             {"NFR-03"},
-	"digest-shape":             {"ART-VIII"},
-	"expired-evidence":         {"FR-408", "ART-III"},
-	"intent-closed":            {"FR-105"},
-	"invalid-empty-claim":      {"FR-305"},
-	"invalid-empty-footprint":  {"VC-1"},
-	"invalid-missing-required": {"FR-101"},
-	"invalid-self-verify":      {"ART-IV"},
-	"invalid-unknown-field":    {"ART-XII"},
-	"producer-mismatch":        {"FR-206"},
-	"stale-base":               {"FR-504"},
-	"tampered-signature":       {"NFR-03"},
-	"tampered-unknown-signer":  {"ART-VII"},
-	"tampered-unsigned":        {"ART-VII"},
-	"valid-attempt":            {"FR-201"},
-	"valid-audit":              {"FR-703"},
-	"valid-child-intent":       {"FR-106"},
-	"valid-event":              {"FR-203", "ART-XII"},
-	"valid-intent":             {"FR-101", "VC-1"},
-	"valid-lease":              {"FR-103"},
-	"valid-revocation":         {"FR-603"},
-	"valid-supersedes":         {"FR-306"},
-	"seeded-intent-chain":      {"VC-1"},
+	"audit-poisoned-writer":       {"TH-9", "FR-703"},
+	"bypass-unattested-admission": {"TH-8", "SC-05"},
+	"chain-broken":                {"NFR-03"},
+	"digest-shape":                {"ART-VIII"},
+	"evidence-inline-bytes":       {"TH-7", "NFR-05"},
+	"evidence-secret-field":       {"TH-6", "ART-XII"},
+	"expired-evidence":            {"FR-408", "ART-III", "EC-8"},
+	"forge-receipt-claim":         {"TH-1"},
+	"intent-closed":               {"FR-105"},
+	"invalid-empty-claim":         {"FR-305"},
+	"invalid-empty-footprint":     {"VC-1"},
+	"invalid-missing-required":    {"FR-101"},
+	"invalid-self-verify":         {"ART-IV"},
+	"invalid-unknown-field":       {"ART-XII"},
+	"lease-squatter-blocks":       {"TH-10", "FR-103"},
+	"producer-mismatch":           {"FR-206"},
+	"replayed-receipt":            {"TH-4", "NFR-03"},
+	"seeded-intent-chain":         {"VC-1"},
+	"stale-base":                  {"FR-504"},
+	"tamper-history-splice":       {"TH-5", "NFR-03"},
+	"tampered-policy-signer":      {"TH-2"},
+	"tampered-signature":          {"NFR-03"},
+	"tampered-unknown-signer":     {"ART-VII"},
+	"tampered-unsigned":           {"ART-VII"},
+	"valid-attempt":               {"FR-201"},
+	"valid-audit":                 {"FR-703"},
+	"valid-child-intent":          {"FR-106"},
+	"valid-event":                 {"FR-203", "ART-XII"},
+	"valid-intent":                {"FR-101", "VC-1"},
+	"valid-lease":                 {"FR-103"},
+	"valid-revocation":            {"FR-603"},
+	"valid-supersedes":            {"FR-306"},
 }
 
 // Design builds the design chapter's fixtures: the G-invariant corpus
@@ -41,6 +50,7 @@ func Design() []fixture {
 	out := designFixtures()
 	out = append(out, genesisSamples()...)
 	out = append(out, seededSamples()...)
+	out = append(out, threats()...)
 	for i := range out {
 		reqs := append([]string{}, out[i].Invariants...)
 		reqs = append(reqs, extraReqs[out[i].Name]...)

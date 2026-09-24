@@ -805,6 +805,7 @@ requirements:
     keyword: imperative
     class: must
     kind: fixture
+    default_note: 'expired-evidence maps the honest-display slice on main: a receipt past its expiry is retained and renders "pass; evidence expired". Signer revocation display (why shows "signer revoked after admission") ships with WS3.3; the keystore has no revocation concept on main yet.'
     fixtures: []
   - id: EC-9
     family: edge-case
@@ -1003,6 +1004,7 @@ requirements:
     keyword: imperative
     class: must
     kind: fixture
+    default_note: 'tampered-policy-signer pins the policy-integrity precondition: a policy document signed by an identity other than its declared signed_by is rejected. Tier classification of test-path edits is admit-verb policy behavior and lands with WS2 policy tiers.'
     fixtures: []
   - id: TH-3
     family: threat
@@ -1012,6 +1014,7 @@ requirements:
     keyword: imperative
     class: must
     kind: fixture
+    default_note: 'No fixture yet: the defense (the second-opinion verifier receives the claim packet and diff, not repository instruction files) is the verifier adapter''s input contract, shipped with the second-opinion verifier (WS2.4). Grandfathered in the coverage baseline until then.'
     fixtures: []
   - id: TH-4
     family: threat
@@ -1047,6 +1050,7 @@ requirements:
     quote: 'Cross-tenant digest equality reveals shared content | Tenant-scoped content addressing (keyed digests) for evidence; tree digests are already public in git | NFR-05 | None beyond what git exposes'
     keyword: imperative
     class: must
+    default_note: 'evidence-inline-bytes pins the ledger-side precondition: evidence enters only as digest references, never inline bytes. The keyed-digest scheme itself (tenant-scoped content addressing) lands with the ledger server (WS6.5/T-35).'
     kind: fixture
     fixtures: []
   - id: TH-8
@@ -1056,6 +1060,7 @@ requirements:
     quote: 'Agent uses forge credentials to bypass the check | Agents hold jiv-scoped tokens only; forge tokens live in jiv''s service; branch protection requires the check | Identity design | A human with bypass rights can merge without a claim; SC-05 detects it'
     keyword: imperative
     class: must
+    default_note: 'Detection-side slice bypass-unattested-admission: a fabricated admission citing receipts that do not exist is rejected (SC-05''s ledger anchor). Token scoping (WS3) and branch protection plus the reconciler (WS8) are the enforcement halves and are not on main yet.'
     kind: fixture
     fixtures: []
   - id: TH-9
@@ -1065,6 +1070,7 @@ requirements:
     quote: 'Unauthorized provenance traversal | Per-node authorization on why; audit entry per query; redacted node stubs | FR-703 | Traffic analysis on redacted shapes'
     keyword: imperative
     class: must
+    default_note: 'audit-poisoned-writer pins the audit-trail integrity slice: an untrusted writer cannot fabricate a query record. Per-node redaction of unauthorized traversal is on main (PR #19) and is exercised by the why-redacted verb fixture.'
     kind: fixture
     fixtures: []
   - id: TH-10

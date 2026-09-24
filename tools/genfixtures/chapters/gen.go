@@ -168,12 +168,17 @@ func (c *chain) stamp(stmt M, signer string) (M, string) {
 	return envelopeOver(canon(stmt), signer), id
 }
 
-func (c *chain) add(stmt M, signer string) string {
+func (c *chain) addEnv(stmt M, signer string) (M, string) {
 	env, id := c.stamp(stmt, signer)
 	c.ledger = append(c.ledger, env)
 	c.stmts[id] = stmt
 	c.signedBy[id] = signer
 	c.head = id
+	return env, id
+}
+
+func (c *chain) add(stmt M, signer string) string {
+	_, id := c.addEnv(stmt, signer)
 	return id
 }
 
