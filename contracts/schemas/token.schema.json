@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jiv.dev/contracts/schemas/token.schema.json",
+  "title": "jiv contract: per-run agent token claim set v0",
+  "description": "Frozen contract for the claim set of a jiv-minted per-run agent token (Draft 0.2: Identity section, C-3; BUILD-PLAN WS3.1). Humans authenticate with OIDC; agents receive workload identities minted per run, carrying exactly principal, agent_id, scope and expiry. Effective permission is the intersection of principal rights, agent ceiling and task scope — never the union. Enforcement split, by design: this schema freezes the syntactic claim set (what every consumer may rely on structurally); the semantic rules live at verification time in the ledger (WS3.2) — the principal's rights are resolved from the principal registry, the agent ceiling from the agent_id registration, and expiry is compared against the verifier's clock. JSON Schema 2020-12 has no clock-comparison keyword and this schema must stay portable to public tooling (SC-04), so an expiry in the past is valid here and rejected by the verifier; the contract test carries that semantic check explicitly. scope is the task scope: a closed list of verb-and-path grants; the verb set is the eight verbs of Article X — init is bootstrap, never a grant. A grant the agent ceiling does not include must be refused by the verifier even though this schema accepts it syntactically.",
+  "x-jiv-owner": "WS3 (identity)",
+  "x-jiv-consumers": ["WS1", "WS2", "WS4", "WS6", "WS8", "WS9", "WS10"],
+  "x-jiv-version": "contracts-v0.0",
+  "x-jiv-changelog": ["contracts-v0.0: frozen from the Draft 0.2 Identity section and C-3; no token code exists at 977b34a — this is the WS3.1 claim set, refinements re-freeze with a version bump"],
+  "type": "object",
+  "required": ["principal", "agent_id", "scope", "expiry"],
+  "properties": {
+    "principal": {
+      "$ref": "#/$defs/identity",
+      "description": "The human principal whose OIDC session minted this token (Identity section; C-3). The verifier resolves this principal's rights and intersects them with everything else."
+    },
+    "agent_id": {
+      "$ref": "#/$defs/identity",
+      "description": "The agent identity this run acts as; its registration carries the agent ceiling — the maximal scope any run of this agent may hold. Never unioned with the principal's rights."
+    },
+    "scope": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/scopeEntry" },
+      "description": "The task scope: what this run may do. Effective permission is principal ∩ agent ceiling ∩ task scope, never the union (Identity section)."
+    },
+    "expiry": {
+      "$ref": "#/$defs/time",
+      "description": "When the token stops being valid, in the ledger's common time form (RFC 3339 UTC). Enforced by the verifier's clock on every write (WS3.2), not by this schema."
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "identity": { "type": "string", "minLength": 3, "maxLength": 256, "pattern": "^[a-z][a-z0-9-]*:[^\\s]+$" },
+    "time": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?Z$" },
+    "scopeEntry": {
+      "type": "object",
+      "required": ["verb", "path"],
+      "properties": {
+        "verb": {
+          "type": "string",
+          "enum": ["intend", "adopt", "claim", "verify", "compare", "admit", "revoke", "why"],
+          "description": "One of the eight verbs (Article X). init is a bootstrap command, not a verb, and can never be granted."
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "A path glob the grant covers, matched with the policy glob rules (internal/policy); \"**\" covers the whole repository tree."
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "examples": [
+    {
+      "principal": "user:vj@example.com",
+      "agent_id": "agent:jiv/run-3f9a",
+      "scope": [
+        { "verb": "adopt", "path": "**" },
+        { "verb": "claim", "path": "src/**" },
+        { "verb": "verify", "path": "src/**" }
+      ],
+      "expiry": "2026-09-24T20:00:00Z"
+    }
+  ]
+}
