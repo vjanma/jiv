@@ -6,7 +6,7 @@
 2. **Also works:** advice (overlaps, lost or revoked history, tier, leases), leases granted at intend and enforced at claim with holder and expiry named, child attempts for a second producer, deny paths, memoized receipts with the retry rule and stop-on-permanent-failure, staleness rejection at admit, sibling loss and intent fulfillment, TTL sweep of claim refs, budget truncation with steering, `--human`.
 3. **Does not work or is stubbed:** `compare`, `revoke`, `adopt --from-claim`, forge mode, HTTP API, MCP, Postgres, Claude Code and Codex adapters, Sigstore keyless signing (local-dev Ed25519 keys stand in), evidence encryption and tombstones, second-opinion and regeneration verifiers, per-node authorization and redaction in `why`. Each returns a named error citing its spec task.
 4. **Look at first:** `DECISIONS.md` D-22 (receipt reuse vs G-3) and `BLOCKED.md` (three spec tensions), then `internal/verbs/admit.go` (record-then-fast-forward ordering) and `internal/graph/invariants.go` (every invariant in one place).
-5. **Next tasks in order:** T-50 authorization and redaction, T-51 compare, T-52 revoke, T-32 real CI wrapper, T-35 evidence encryption, then Phase 4.
+5. **Next tasks in order:** T-50 authorization and redaction, T-51 compare, T-52 revoke, T-35 evidence encryption, then Phase 4.
 
 | Task | Title | Status | Commit |
 |------|-------|--------|--------|

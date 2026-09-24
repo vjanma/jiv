@@ -116,6 +116,17 @@ func runVerify(c *action.Call, in VerifyIn) (VerifyOut, error) {
 	return out, nil
 }
 
+// checkVerifier is one check's verifier adapter: the shell verifier (T-31)
+// or the CI wrapper (T-32). The adapter runs the check and signs the
+// receipt — the core never signs for a verifier (Article IV).
+type checkVerifier interface {
+	ID() string
+	Kind() string
+	Version() (string, digest.Digest)
+	InputName() string
+	Run(ctx context.Context, tree digest.Digest, claimID string) (map[string]any, error)
+}
+
 // verifyClaim is the verification engine (T-31) for one claim.
 func verifyClaim(ctx context.Context, r *repo.Repo, pol *policy.Policy, cl *graph.Node, only []string, timeout time.Duration) (ClaimVerification, error) {
 	tier, _, _, err := classifyClaim(r.Git, pol, cl)
@@ -143,14 +154,17 @@ func verifyClaim(ctx context.Context, r *repo.Repo, pol *policy.Policy, cl *grap
 			cv.Gaps = append(cv.Gaps, GapOut{Check: req.Check, Reason: "not-run: stopped after permanent failure of " + stopped + " (FR-406)"})
 			continue
 		}
-		v := &shellVerifier{repo: r, check: req.Check, timeout: timeout}
+		v, err := verifierForCheck(r, req.Check, timeout)
+		if err != nil {
+			return cv, err
+		}
 		if v.ID() == producerID {
 			return cv, errs.New("E_SELF_VERIFY", "verifier identity equals the producer identity", v.ID(), "Article IV", "")
 		}
 		version, scriptDigest := v.Version()
 		inputs := []map[string]any{
 			{"name": "candidate", "digest": cand},
-			{"name": "check-script", "digest": scriptDigest},
+			{"name": v.InputName(), "digest": scriptDigest},
 		}
 		memo, err := graph.MemoKey(req.Check, version, inputs)
 		if err != nil {
@@ -287,7 +301,7 @@ func priorExecsOf(n *graph.Node) []map[string]any {
 	return out
 }
 
-func writeReceipt(ctx context.Context, r *repo.Repo, pol *policy.Policy, cl *graph.Node, v *shellVerifier, req policy.CheckReq,
+func writeReceipt(ctx context.Context, r *repo.Repo, pol *policy.Policy, cl *graph.Node, v checkVerifier, req policy.CheckReq,
 	version string, inputs []map[string]any, memo string, execs []map[string]any, final, producerFamily string) (*graph.Node, error) {
 	nonce := make([]byte, 16)
 	if _, err := rand.Read(nonce); err != nil {
@@ -295,7 +309,7 @@ func writeReceipt(ctx context.Context, r *repo.Repo, pol *policy.Policy, cl *gra
 	}
 	now := r.Now()
 	pred := map[string]any{
-		"verifier":    map[string]any{"id": v.ID(), "kind": "ci"},
+		"verifier":    map[string]any{"id": v.ID(), "kind": v.Kind()},
 		"check":       map[string]any{"id": req.Check, "version": version, "tier": req.Cost(), "inputs": inputs},
 		"memo_key":    memo,
 		"policy":      map[string]any{"name": pol.Name, "version": pol.Version},
@@ -357,6 +371,12 @@ type shellVerifier struct {
 }
 
 func (v *shellVerifier) ID() string { return "verifier:shell/" + v.check }
+
+// Kind is the receipt's verifier.kind.
+func (v *shellVerifier) Kind() string { return "ci" }
+
+// InputName labels the memo-key input contributed by Version's digest.
+func (v *shellVerifier) InputName() string { return "check-script" }
 
 func (v *shellVerifier) script() string {
 	return filepath.Join(v.repo.JivDir, "checks", v.check+".sh")
