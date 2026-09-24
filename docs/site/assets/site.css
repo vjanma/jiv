@@ -1,0 +1,110 @@
+/* jiv docs site — shared stylesheet. No build step; edit and reload. */
+
+:root {
+  --ink: #1c2430;
+  --muted: #66707c;
+  --line: #d5d8d3;
+  --paper: #fdfdfc;
+  --panel: #f2f4f1;
+  --accent: #2a78d6;
+  --accent-ink: #164a8a;
+  --good: #1a7f37;
+  --warn: #9a6700;
+  --code-bg: #f4f5f3;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+.wrap { max-width: 60rem; margin: 0 auto; padding: 0 1.25rem 4rem; }
+
+/* Top navigation */
+nav.top {
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+nav.top .wrap { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; align-items: baseline; padding-top: 0.7rem; padding-bottom: 0.7rem; }
+nav.top .brand { font-weight: 700; letter-spacing: 0.02em; margin-right: 0.75rem; }
+nav.top a { color: var(--accent-ink); text-decoration: none; }
+nav.top a:hover { text-decoration: underline; }
+
+h1 { font-size: 1.9rem; line-height: 1.2; margin: 2rem 0 0.5rem; }
+h2 { font-size: 1.3rem; margin: 2.2rem 0 0.5rem; }
+h3 { font-size: 1.05rem; margin: 1.6rem 0 0.4rem; }
+p.lede { font-size: 1.08rem; color: var(--ink); }
+.muted { color: var(--muted); }
+
+a { color: var(--accent-ink); }
+
+code, pre {
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.855em;
+}
+code { background: var(--code-bg); padding: 0.1em 0.35em; border-radius: 4px; }
+pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 0.8rem 1rem; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+
+/* The verified quickstart transcript */
+pre.transcript {
+  background: #101820;
+  color: #e8edf2;
+  border: none;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  max-height: 42rem;
+  overflow-y: auto;
+}
+
+/* Maps-to box on concept pages: where this page lives in the spec */
+.maps-to {
+  border-left: 3px solid var(--accent);
+  background: #eaf2fc;
+  border-radius: 0 8px 8px 0;
+  padding: 0.7rem 1rem;
+  margin: 1rem 0 1.5rem;
+}
+.maps-to .label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-ink); display: block; }
+.maps-to code { background: rgba(255, 255, 255, 0.75); }
+
+/* Honesty box: what this build actually does */
+.in-this-build {
+  border-left: 3px solid var(--warn);
+  background: #fdf6e3;
+  border-radius: 0 8px 8px 0;
+  padding: 0.7rem 1rem;
+  margin: 1.5rem 0;
+}
+.in-this-build .label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--warn); display: block; }
+
+/* Concept cards on the landing page */
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; padding: 0; margin: 1rem 0; }
+.cards a {
+  display: block;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0.9rem 1rem;
+  text-decoration: none;
+  color: var(--ink);
+  background: #fff;
+}
+.cards a:hover { border-color: var(--accent); }
+.cards .title { font-weight: 700; color: var(--accent-ink); display: block; }
+.cards .ids { font-size: 0.78rem; color: var(--muted); }
+
+table { border-collapse: collapse; width: 100%; margin: 0.8rem 0; font-size: 0.92rem; }
+th, td { border: 1px solid var(--line); padding: 0.45rem 0.6rem; text-align: left; vertical-align: top; }
+th { background: var(--panel); }
+.table-wrap { overflow-x: auto; }
+
+footer { border-top: 1px solid var(--line); margin-top: 3rem; padding-top: 1rem; color: var(--muted); font-size: 0.85rem; }
+
+.breadcrumb { font-size: 0.85rem; margin-top: 1.2rem; }
+.breadcrumb a { color: var(--muted); }
