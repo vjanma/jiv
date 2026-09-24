@@ -1,0 +1,66 @@
+{
+  "name": "sm-lease-conflict-active",
+  "description": "A second intent's lease on a path with an active lease is rejected: at most one active lease per path (FR-103).",
+  "type": "adversarial",
+  "requirements": [
+    "G-8",
+    "FR-103"
+  ],
+  "invariants": [
+    "G-8"
+  ],
+  "expect": {
+    "error": "E_LEASE_HELD",
+    "ok": false
+  },
+  "keys": {
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "1111111111111111111111111111111111111111"
+  },
+  "ledger": [
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzY2hlbWEuanNvbiJdLCJnb2FsIjoiaG9sZCB0aGUgc2NoZW1hIiwicHJldiI6bnVsbCwicHJpbmNpcGFsIjoidXNlcjpmaXh0dXJlQGppdi5kZXYifSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vaml2LmRldi9pbnRlbnQvdjAiLCJzdWJqZWN0IjpbeyJkaWdlc3QiOnsic2hhMjU2IjoiZWJmMzVhNTZlNjY3MGYyNDU1NDZlYjczMWM1ZGQ3ZGUxN2YyZmQ0YjFlNGQzMjdhNTRiMmNlZjcwZjZkZDI5OSJ9LCJuYW1lIjoiZ29hbCJ9XX0=",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "eLWalmBwNRsgoRDIicaS3Jw8TlZ2d1hM/MRdoYMb5nce3DuUx8IdY8D242/KGFSOtuESO6txNP5FJvbzpmpFDQ=="
+        }
+      ]
+    },
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiZXhwaXJlcyI6IjIwMjYtMDktMDNUMTQ6MDA6MDBaIiwiZ3JhbnRlZCI6IjIwMjYtMDktMDNUMTA6MDU6MDBaIiwiaG9sZGVyIjoic2hhMjU2OmQ1NWE5ZmQyYTliNjMwOTUyM2Q4ODNhMDY2ZjNjOThiZGM4NTQ4ZmYwMzQ3OGRlMGExNWMzMTRkYTllOTUxYWMiLCJwYXRoIjoic2NoZW1hLmpzb24iLCJwYXRoX2NsYXNzIjoiKiovc2NoZW1hLmpzb24iLCJwcmV2Ijoic2hhMjU2OmQ1NWE5ZmQyYTliNjMwOTUyM2Q4ODNhMDY2ZjNjOThiZGM4NTQ4ZmYwMzQ3OGRlMGExNWMzMTRkYTllOTUxYWMifSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vaml2LmRldi9sZWFzZS92MCIsInN1YmplY3QiOlt7ImRpZ2VzdCI6eyJzaGEyNTYiOiI5ZmNkZTMyNmQxMjdmNzQxOTRmNzBlNTYzYmRmMmMxMThjNTFiNzE5YzMwOGYwMTViOGViMDIwNGE5YTU1MmZiIn0sIm5hbWUiOiJwYXRoIn1dfQ==",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "FvqPRNUGwb9L6aS+cKYJxYN4H6qJZFWL0pTKJuA+off63cf1yCMcpX95EC1E/P8XUN7vdzNdmiI7lZ1Idj+QAQ=="
+        }
+      ]
+    },
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzY2hlbWEuanNvbiJdLCJnb2FsIjoiZWRpdCB0aGUgc2NoZW1hIHRvbyIsInByZXYiOiJzaGEyNTY6YmIxZmNhMmE4M2RlNTRmYjMzMzNkM2U0Njg5ZTBhN2YwOTZhNzlmZWRlMDhmZDJlMzRlYzc2MGY5YzM1MmNkMCIsInByaW5jaXBhbCI6InVzZXI6Zml4dHVyZUBqaXYuZGV2In0sInByZWRpY2F0ZVR5cGUiOiJodHRwczovL2ppdi5kZXYvaW50ZW50L3YwIiwic3ViamVjdCI6W3siZGlnZXN0Ijp7InNoYTI1NiI6ImMwNmQ5MWIxZTYwMWRiYzE2ZWZlNWUzZTRiYmJhMTc1ZmJkNmM1MDgxZTRiNTZkYjhjMDI4M2I4NTdlMmI3N2UifSwibmFtZSI6ImdvYWwifV19",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "9Gr2X0k6KZO2gEmumpHsmDKfmQznaCtVoyTcz3FzGFmaoYzBTqE691QtDWD2vUDdBcH4C5vlgFFveJVTWBCMAA=="
+        }
+      ]
+    }
+  ],
+  "input": {
+    "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiZXhwaXJlcyI6IjIwMjYtMDktMDNUMTQ6MDA6MDBaIiwiZ3JhbnRlZCI6IjIwMjYtMDktMDNUMTA6MDU6MDBaIiwiaG9sZGVyIjoic2hhMjU2OjlkYjlmMDEyZGY3MDRiYTc1ZWJkYmQxNDIyOTIyNjcwYjZjMDk1MWNlNDVhOTAzNTRiY2M1ODhiODYzMWExODMiLCJwYXRoIjoic2NoZW1hLmpzb24iLCJwYXRoX2NsYXNzIjoiKiovc2NoZW1hLmpzb24iLCJwcmV2Ijoic2hhMjU2OjlkYjlmMDEyZGY3MDRiYTc1ZWJkYmQxNDIyOTIyNjcwYjZjMDk1MWNlNDVhOTAzNTRiY2M1ODhiODYzMWExODMifSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vaml2LmRldi9sZWFzZS92MCIsInN1YmplY3QiOlt7ImRpZ2VzdCI6eyJzaGEyNTYiOiI5ZmNkZTMyNmQxMjdmNzQxOTRmNzBlNTYzYmRmMmMxMThjNTFiNzE5YzMwOGYwMTViOGViMDIwNGE5YTU1MmZiIn0sIm5hbWUiOiJwYXRoIn1dfQ==",
+    "payloadType": "application/vnd.in-toto+json",
+    "signatures": [
+      {
+        "keyid": "user:fixture@jiv.dev",
+        "sig": "y+arQHV85stD5PGSfsa559CbfBhDV/LaZAY5OEPaxBkFsQt8IYD6/hxiGTol+D7lillZ6iqmFIcKsZVhHJV0BA=="
+      }
+    ]
+  }
+}

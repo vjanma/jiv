@@ -407,9 +407,15 @@ type fixture struct {
 	DurableTree  M        `json:"durable_tree,omitempty"`
 	Ledger       []M      `json:"ledger"`
 	Input        M        `json:"input,omitempty"`
+	// Dir routes the generated file to a subdirectory of the output
+	// (generator-side only, never serialized): nonstatement/ holds
+	// deliberately non-statement payloads the frozen contract tests'
+	// flat corpus walk must not read — they carry no statement to
+	// validate there, and editing contracts/ needs a freeze tag.
+	Dir string `json:"-"`
 	// Invocation is the verb-fixture field (type "verb"): a caller identity
 	// plus a verb input, judged in-process — never a ledger envelope.
-	Invocation M        `json:"invocation,omitempty"`
+	Invocation M `json:"invocation,omitempty"`
 
 	fileSet M
 }

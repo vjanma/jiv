@@ -1,0 +1,46 @@
+{
+  "name": "dm-lease-unknown-field",
+  "description": "A lease carrying a field outside its schema is rejected (G-8, Article XII).",
+  "type": "adversarial",
+  "requirements": [
+    "G-8",
+    "ART-XII"
+  ],
+  "invariants": [
+    "G-8"
+  ],
+  "expect": {
+    "error": "E_SCHEMA",
+    "ok": false
+  },
+  "keys": {
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "1111111111111111111111111111111111111111"
+  },
+  "ledger": [
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzY2hlbWEuanNvbiJdLCJnb2FsIjoiYnVtcCBzY2hlbWEiLCJwcmV2IjpudWxsLCJwcmluY2lwYWwiOiJ1c2VyOmZpeHR1cmVAaml2LmRldiJ9LCJwcmVkaWNhdGVUeXBlIjoiaHR0cHM6Ly9qaXYuZGV2L2ludGVudC92MCIsInN1YmplY3QiOlt7ImRpZ2VzdCI6eyJzaGEyNTYiOiI5MDRiNmVjYjFiMDdjODlhZmY5NWRmMzU5YmM5MGUxOWQ0NDVlOTM4OTJjYjE3ZTE1NTcwNzQ5MzZhY2YwMmYwIn0sIm5hbWUiOiJnb2FsIn1dfQ==",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "+0lA9BYYN+G55vq9SliYaeYlbOrqWAwZcmHnz58bjylru6gs/srIIB7DS+e6Ma7WTFC1GFknVF1ne8hM4beTCA=="
+        }
+      ]
+    }
+  ],
+  "input": {
+    "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiZXhwaXJlcyI6IjIwMjYtMDktMDNUMTQ6MDA6MDBaIiwiZ3JhbnRlZCI6IjIwMjYtMDktMDNUMTA6MDU6MDBaIiwiaG9sZGVyIjoic2hhMjU2OjkwOTRmZWFmMjBlY2E4NmMyZTQ2YmUyMDE4ZDA4N2M0MTVlYzE1NTQyYTRlZjA3MDEwNDBiMTMzMGY4ODBmNTMiLCJwYXRoIjoic2NoZW1hLmpzb24iLCJwYXRoX2NsYXNzIjoiKiovc2NoZW1hLmpzb24iLCJwcmV2Ijoic2hhMjU2OjkwOTRmZWFmMjBlY2E4NmMyZTQ2YmUyMDE4ZDA4N2M0MTVlYzE1NTQyYTRlZjA3MDEwNDBiMTMzMGY4ODBmNTMiLCJwcmlvcml0eSI6M30sInByZWRpY2F0ZVR5cGUiOiJodHRwczovL2ppdi5kZXYvbGVhc2UvdjAiLCJzdWJqZWN0IjpbeyJkaWdlc3QiOnsic2hhMjU2IjoiOWZjZGUzMjZkMTI3Zjc0MTk0ZjcwZTU2M2JkZjJjMTE4YzUxYjcxOWMzMDhmMDE1YjhlYjAyMDRhOWE1NTJmYiJ9LCJuYW1lIjoicGF0aCJ9XX0=",
+    "payloadType": "application/vnd.in-toto+json",
+    "signatures": [
+      {
+        "keyid": "user:fixture@jiv.dev",
+        "sig": "Kic0bcW4jtCcgib9Lh36Yo5S6DCpcowZWLw0R5e3h0qfUaspEgkK3ZVoLrw+0MpWavjbaiPeVZLHRg/b3T3oDg=="
+      }
+    ]
+  }
+}

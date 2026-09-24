@@ -1,0 +1,46 @@
+{
+  "name": "g7-chain-broken-over-seed",
+  "description": "An input whose prev does not name the seeded head is rejected: the chain stays unbroken across the admin-seeded prefix (G-7, NFR-03).",
+  "type": "adversarial",
+  "requirements": [
+    "G-7",
+    "NFR-03"
+  ],
+  "invariants": [
+    "G-7"
+  ],
+  "expect": {
+    "error": "E_CHAIN_BROKEN",
+    "ok": false
+  },
+  "keys": {
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "1111111111111111111111111111111111111111"
+  },
+  "ledger": [
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzcmMvKioiXSwiZ29hbCI6InNlZWQgdGhlIGNvbmZvcm1hbmNlIHByZWZpeCIsInByZXYiOm51bGwsInByaW5jaXBhbCI6InVzZXI6Zml4dHVyZUBqaXYuZGV2In0sInByZWRpY2F0ZVR5cGUiOiJodHRwczovL2ppdi5kZXYvaW50ZW50L3YwIiwic3ViamVjdCI6W3siZGlnZXN0Ijp7InNoYTI1NiI6ImIxNjIyNGMyZmFkNWI3ZmJlMWJlODk5YTA1NjhiMmU3ZGMwNzRjNDI5NDNhM2FjMWRkMjMwZTI3MGY4YzI2N2EifSwibmFtZSI6ImdvYWwifV19",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "aChTiI5A7mayKifBevNtvfFe7tEyAGqX0xA0S6OhlMwUes6kItPUzcIGex1ntctXpFPGH+enp3QQLxd/yJHsBA=="
+        }
+      ]
+    }
+  ],
+  "input": {
+    "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzcmMvKioiXSwiZ29hbCI6ImludGVuZCBvdmVyIGEgc3RhbGUgaGVhZCIsInByZXYiOm51bGwsInByaW5jaXBhbCI6InVzZXI6Zml4dHVyZUBqaXYuZGV2In0sInByZWRpY2F0ZVR5cGUiOiJodHRwczovL2ppdi5kZXYvaW50ZW50L3YwIiwic3ViamVjdCI6W3siZGlnZXN0Ijp7InNoYTI1NiI6IjkzYjI2ODFiOGE1NmM4M2RlOGE2MTA0NzA4NTM2MjM5NWJiZDYxNzdlZDFiZGFiMGRlYmZiZmJmYjgzZmNmNjgifSwibmFtZSI6ImdvYWwifV19",
+    "payloadType": "application/vnd.in-toto+json",
+    "signatures": [
+      {
+        "keyid": "user:fixture@jiv.dev",
+        "sig": "uFevhW9KfKY/YssEJz3wHs7Pd8C5xuNibS9yNZF0kabq5dv9zbzeRGbfYlIpQGh73Yo07jA0H0L16WfSg8/aDQ=="
+      }
+    ]
+  }
+}
