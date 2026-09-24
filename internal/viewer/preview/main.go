@@ -1,0 +1,138 @@
+// Command preview serves the WS7.2 viewer pages against fixture data.
+//
+// This is the dogfooding harness for screenshots and manual review — not the
+// deployment decision (WS7.4 decides between `jiv serve` and a static host).
+// Pages render through the same DecodeWhy and page functions the tests
+// exercise, with the fixture double standing in for the WS6 read API
+// (viewer contract §1).
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"html/template"
+	"log"
+	"net/http"
+	"net/http/httptest"
+
+	"jiv.dev/jiv/internal/viewer"
+)
+
+type route struct {
+	fixture string
+	page    string // packet | verdict | trace | error
+	target  string
+}
+
+var routes = map[string]route{
+	"/packet":       {"why-claim-packet", "packet", "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"},
+	"/verdict":      {"why-claim-packet", "verdict", "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"},
+	"/trace":        {"why-claim-packet", "trace", "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"},
+	"/tree-only":    {"why-tree-only", "trace", "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"},
+	"/no-record":    {"why-no-record", "packet", "9a8b7c6d9a8b7c6d9a8b7c6d9a8b7c6d9a8b7c6d"},
+	"/redacted":     {"why-redacted", "packet", "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"},
+	"/force-pushed": {"why-force-pushed", "verdict", "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"},
+	"/revoked":      {"why-revoked", "packet", "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"},
+	"/steered":      {"why-steered", "packet", "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"},
+	"/not-found":    {"error-e-not-found", "error", "sha256:deaddeaddeaddeaddeaddeaddeaddeaddeaddeaddeaddeaddeaddeaddeaddead"},
+}
+
+// fixtureServer pins one fixture name onto the double so a ReadClient
+// pointed at it always reads that fixture.
+func fixtureServer(name string) *httptest.Server {
+	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		q.Set("fixture", name)
+		r.URL.RawQuery = q.Encode()
+		viewer.DoubleHandler().ServeHTTP(w, r)
+	}))
+}
+
+func render(w http.ResponseWriter, c *viewer.ReadClient, rt route) {
+	var page []byte
+	var err error
+	if rt.page == "error" {
+		_, readErr := c.Why(context.Background(), rt.target)
+		var re *viewer.ReadError
+		if !errors.As(readErr, &re) {
+			http.Error(w, fmt.Sprintf("expected a typed read error, got %v", readErr), http.StatusInternalServerError)
+			return
+		}
+		page, err = viewer.ErrorPage(&re.Err)
+	} else {
+		var ans viewer.WhyAnswer
+		ans, err = c.Why(context.Background(), rt.target)
+		if err == nil {
+			switch rt.page {
+			case "packet":
+				page, err = viewer.ClaimPacket(ans)
+			case "verdict":
+				page, err = viewer.Verdict(ans)
+			case "trace":
+				page, err = viewer.Trace(ans)
+			}
+		}
+	}
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	_, _ = w.Write(page)
+}
+
+const indexSrc = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>jiv viewer preview</title>
+<link rel="stylesheet" href="/static/viewer.css"></head>
+<body class="jiv-viewer"><div class="jiv-wrap">
+<h1>jiv viewer · fixture preview</h1>
+<p class="jiv-meta">WS7.2 pages against hand-authored fixtures; the WS6 read API replaces the double when it lands.</p>
+<ul class="jiv-index">
+<li><a href="/packet">Claim packet — full chain, receipts with FR-408 overlay, siblings</a></li>
+<li><a href="/verdict">Verdict — admitted under policy default@0</a></li>
+<li><a href="/trace">Trace — events coverage, C-4 rationale, receipt events</a></li>
+<li><a href="/tree-only">Trace — tree-only coverage, honest gap (§9.2)</a></li>
+<li><a href="/no-record">No record — FR-702 honest absence</a></li>
+<li><a href="/redacted">Redacted — locked chain node (FR-703)</a></li>
+<li><a href="/force-pushed">Force-push — admission commit unreachable (§7.2)</a></li>
+<li><a href="/revoked">Revocation — scope report</a></li>
+<li><a href="/steered">Budget steering — verbatim how-message</a></li>
+<li><a href="/not-found">Error — E_NOT_FOUND teaching fields</a></li>
+</ul>
+</div></body></html>`
+
+func main() {
+	addr := flag.String("addr", "127.0.0.1:8090", "listen address")
+	flag.Parse()
+
+	clients := map[string]*viewer.ReadClient{}
+	for path, rt := range routes {
+		srv := fixtureServer(rt.fixture)
+		defer srv.Close()
+		clients[path] = &viewer.ReadClient{BaseURL: srv.URL, Token: "preview-local-only", Budget: 100000, HTTP: srv.Client()}
+	}
+
+	mux := http.NewServeMux()
+	mux.Handle("/static/", viewer.Static())
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/" {
+			rt, ok := routes[r.URL.Path]
+			if !ok {
+				http.NotFound(w, r)
+				return
+			}
+			render(w, clients[r.URL.Path], rt)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		t := template.Must(template.New("index").Parse(indexSrc))
+		if err := t.Execute(w, nil); err != nil {
+			log.Print(err)
+		}
+	})
+
+	log.Printf("viewer preview listening on %s", *addr)
+	log.Fatal(http.ListenAndServe(*addr, mux))
+}

@@ -1,0 +1,36 @@
+{
+  "record": "chain",
+  "target": "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1",
+  "resolved": {
+    "claim": "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"
+  },
+  "claim": {
+    "claim": "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1",
+    "state": "open",
+    "producer": "agent:claude-code",
+    "principal": "human:vj",
+    "host": "git-worktree:/srv/checkout",
+    "base": { "tree": { "kind": "git-tree-sha1", "value": "0ba5ed1e0ba5ed1e0ba5ed1e0ba5ed1e0ba5ed1e" } },
+    "candidate": { "tree": { "kind": "git-tree-sha1", "value": "cafe1234cafe1234cafe1234cafe1234cafe1234" } },
+    "changed_paths": ["src/parser/reader.py"],
+    "coverage": "events",
+    "rationale": [],
+    "fulfills": false,
+    "created": "2026-09-24T09:12:00Z"
+  },
+  "intent": {
+    "intent": "sha256:1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e",
+    "goal": "Stream-parse large CSV inputs without loading the whole file",
+    "footprint": ["src/parser/**"],
+    "external": [],
+    "principal": "human:vj",
+    "state": "open",
+    "created": "2026-09-24T09:00:00Z"
+  },
+  "audit": "sha256:4ad14ad14ad14ad14ad14ad14ad14ad14ad14ad14ad14ad14ad14ad14ad14ad1",
+  "chain": [
+    "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1",
+    { "id": "sha256:9e9d9e9d9e9d9e9d9e9d9e9d9e9d9e9d9e9d9e9d9e9d9e9d9e9d9e9d9e9d9e9d", "redacted": true },
+    "sha256:1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e"
+  ]
+}

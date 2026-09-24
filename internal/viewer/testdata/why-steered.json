@@ -1,0 +1,34 @@
+{
+  "record": "chain",
+  "target": "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1",
+  "resolved": {
+    "claim": "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"
+  },
+  "admission": {
+    "admission": "sha256:ad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1a",
+    "decision": "admit",
+    "policy": { "name": "default", "version": 0, "tier": "gates" },
+    "text": "admitted under policy default@0 (tier gates)",
+    "mode": "local",
+    "created": "2026-09-24T09:41:00Z"
+  },
+  "claim": {
+    "claim": "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1",
+    "state": "admitted",
+    "producer": "agent:claude-code",
+    "principal": "human:vj",
+    "host": "git-worktree:/srv/checkout",
+    "base": { "tree": { "kind": "git-tree-sha1", "value": "0ba5ed1e0ba5ed1e0ba5ed1e0ba5ed1e0ba5ed1e" } },
+    "candidate": { "tree": { "kind": "git-tree-sha1", "value": "cafe1234cafe1234cafe1234cafe1234cafe1234" } },
+    "changed_paths": ["src/parser/reader.py"],
+    "coverage": "events",
+    "rationale": [],
+    "fulfills": true,
+    "created": "2026-09-24T09:12:00Z"
+  },
+  "_steering": {
+    "omitted": ["receipts", "siblings", "chain"],
+    "how": "rerun jiv why with a larger --budget, or request one field at a time"
+  },
+  "audit": "sha256:4ad14ad14ad14ad14ad14ad14ad14ad14ad14ad14ad14ad14ad14ad14ad14ad1"
+}
