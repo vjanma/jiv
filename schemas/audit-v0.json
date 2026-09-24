@@ -18,7 +18,20 @@
         "nodes": { "type": "array", "items": { "$ref": "common-v0.json#/$defs/nodeId" } },
         "at": { "$ref": "common-v0.json#/$defs/time" },
         "result": { "$ref": "common-v0.json#/$defs/digest" },
-        "prev": { "$ref": "common-v0.json#/$defs/prev" }
+        "prev": { "$ref": "common-v0.json#/$defs/prev" },
+        "action": { "type": "string", "enum": ["why", "token-mint"] },
+        "identity": {
+          "type": "object",
+          "properties": {
+            "principal": { "$ref": "common-v0.json#/$defs/identity" },
+            "principalSource": { "type": "string", "enum": ["email", "sub"] },
+            "agent": { "type": "string", "minLength": 1, "maxLength": 256 },
+            "boundedBy": { "type": "string", "enum": ["session", "max-lifetime"] }
+          },
+          "required": ["principal", "agent"],
+          "additionalProperties": false
+        },
+        "detail": { "type": "string", "maxLength": 512 }
       },
       "additionalProperties": false
     }
