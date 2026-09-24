@@ -1,0 +1,784 @@
+openapi: 3.1.0
+info:
+  title: jiv ledger API
+  version: 0.0.0-contracts-v0.0
+  x-jiv-owner: WS6 (ledger server)
+  x-jiv-consumers: [WS7, WS8, WS9, WS10]
+  x-jiv-changelog:
+    - contracts-v0.0: frozen from the action registry (internal/action, internal/verbs) at 977b34a, spec Draft 0.2
+  description: |
+    The ledger server contract (Draft 0.2: Article VI, Article X, FR-801..803; BUILD-PLAN WS6.1).
+    Every verb of the action registry and the bootstrap `init` command is a POST endpoint whose
+    request and response bodies are exactly the registry's JSON shapes — the HTTP surface adds no
+    capability the CLI lacks and misses none (Article VI parity; a violation is a logged defect).
+    Authentication is a jiv per-run agent token as a bearer credential; its claim set is frozen in
+    contracts/schemas/token.schema.json (principal, agent_id, scope, expiry), and effective
+    permission is the intersection of principal rights, agent ceiling and task scope, never the
+    union (Identity section, C-3).
+
+    Errors are the registry's named teaching errors (FR-802): `{code, message, what_failed?, why?,
+    example?, details?}` with codes matching `E_[A-Z0-9_]+`. compare and revoke are registered
+    verbs whose implementation is a stub in this build: every call fails with `E_NOT_IMPLEMENTED`
+    naming the spec task (T-51, T-52); their response schemas are the declared output shapes they
+    will produce.
+
+    The `budget` query parameter bounds the response by token count with steering (FR-803), like
+    the CLI's `--budget`. The `page`/`per_page` parameters apply to the list-shaped endpoints
+    (`verify`, `compare`, whose responses carry a `per_claim` array): they page that array
+    server-side; a page beyond the end yields an empty array, and the local CLI ignores them.
+    Admit exit codes map to decisions, not HTTP statuses: the CLI exits 0 on admit, 3 on deny,
+    4 on route (FR-801); over HTTP every decision is a 200 carrying the `decision` field.
+servers:
+  - url: https://ledger.local/v0
+    description: Placeholder base; the customer-hosted ledger container (T-40, C-6) publishes the real origin.
+security:
+  - bearerAuth: []
+tags:
+  - name: verbs
+    description: The eight verbs of the action registry (Article X).
+  - name: bootstrap
+    description: init is a bootstrap command, not a verb (Article X).
+paths:
+  /v0/init:
+    post:
+      tags: [bootstrap]
+      operationId: init
+      summary: Bootstrap .jiv/ in a repository; init is not one of the eight verbs (Article X).
+      description: >-
+        Creates the ledger, keys and check runner configuration (FR-100). Flags mirror the CLI's
+        `jiv init --principal --durable-ref --sign-policy` (D-25 signs the repository policy).
+        Idempotent: re-running reports what already exists.
+      security: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InitIn' }
+      responses:
+        '200':
+          description: 'The bootstrap result: created files, ledger path, acting principal, effective policy.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InitOut' }
+        default:
+          $ref: '#/components/responses/Error'
+  /v0/intend:
+    post:
+      tags: [verbs]
+      operationId: intend
+      summary: 'Register a goal and footprint; receive advice on overlaps, history, tier and leases. Also renews, releases or breaks leases.'
+      description: >-
+        FR-101..105. The goal plus footprint creates an intent; advice reports overlapping intents,
+        claim history, the policy tier a change in the footprint will land in, and leases. With
+        renew/release/break (D-26) no new intent is created — leases have no verb of their own.
+      parameters:
+        - { $ref: '#/components/parameters/Budget' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/IntendIn' }
+      responses:
+        '200':
+          description: The recorded intent with advice.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IntendOut' }
+        default:
+          $ref: '#/components/responses/Error'
+  /v0/adopt:
+    post:
+      tags: [verbs]
+      operationId: adopt
+      summary: 'Attach an attempt that lives in a host (git worktree) to an intent; records base tree and producer.'
+      description: >-
+        FR-201, FR-205, FR-206. Creates an attempt node for a host workspace. `from_claim`
+        materializes an unexpired claim's candidate tree (T-53; E_TREE_EXPIRED when the ref is
+        gone). A second producer on one attempt creates a child attempt with an immutable base
+        (FR-206).
+      parameters:
+        - { $ref: '#/components/parameters/Budget' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdoptIn' }
+      responses:
+        '200':
+          description: The recorded attempt with its base tree and coverage.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdoptOut' }
+        default:
+          $ref: '#/components/responses/Error'
+  /v0/claim:
+    post:
+      tags: [verbs]
+      operationId: claim
+      summary: 'Turn an adopted attempt''s current tree into a signed claim-v0; optionally stamp a commit with the Jiv-Claim trailer.'
+      description: >-
+        FR-301, FR-303..306, FR-104. `rationale`/`rationale_file` are producer-supplied rationale,
+        recorded as C-4 assertion tags with a provenance source, never jiv-composed. `stamp`
+        creates a commit carrying the Jiv-Claim trailer — the only git-history write jiv makes
+        (Article I). Sweeps expired claim tree refs first and reports them (D-28).
+      parameters:
+        - { $ref: '#/components/parameters/Budget' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ClaimIn' }
+      responses:
+        '200':
+          description: The recorded claim with base, candidate, authorship and expiry.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClaimOut' }
+        default:
+          $ref: '#/components/responses/Error'
+  /v0/verify:
+    post:
+      tags: [verbs]
+      operationId: verify
+      summary: 'Run or reuse the policy''s required checks for one or more claims and record signed receipts.'
+      description: >-
+        FR-401..406. Runs the tier's required checks; receipts are signed by the verifier, never
+        the core. Memoized executions are reused by memo key (FR-402 as decided D-22 — the verifier
+        still signs a fresh receipt; `memo_hits` counts reuse). Inconclusive checks retry up to
+        retry.max_inconclusive (FR-405). `checks` limits to a subset of check ids.
+      parameters:
+        - { $ref: '#/components/parameters/Budget' }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PerPage' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VerifyIn' }
+      responses:
+        '200':
+          description: Verification results per claim, with receipts and gaps; `per_claim` is paged.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VerifyOut' }
+        default:
+          $ref: '#/components/responses/Error'
+  /v0/compare:
+    post:
+      tags: [verbs]
+      operationId: compare
+      summary: 'Compare sibling claims by changed paths, receipt states, cost and rationale (assertion).'
+      description: >-
+        FR-704 (task T-51). Stub in this build: every call fails with E_NOT_IMPLEMENTED naming
+        T-51; the response schema below is the declared shape it will produce. `entity` requests
+        entity-level diffs where a language adapter exists.
+      x-jiv-stub: T-51
+      parameters:
+        - { $ref: '#/components/parameters/Budget' }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PerPage' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CompareIn' }
+      responses:
+        '200':
+          description: 'The sibling comparison; never produced in this build (E_NOT_IMPLEMENTED, T-51).'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompareOut' }
+        default:
+          $ref: '#/components/responses/Error'
+  /v0/admit:
+    post:
+      tags: [verbs]
+      operationId: admit
+      summary: 'Evaluate the policy tier over a claim''s receipts and, in local mode, fast-forward the durable line to the stamped commit.'
+      description: >-
+        FR-503, FR-504, FR-506..508. The decision core is evaluate(): decision, unmet, satisfied_by,
+        route. policy is always adjacent to the verdict (Article III) and `text` carries the FR-508
+        wording (`admitted under policy <name>@<version> ...`); an expired-evidence receipt reads
+        `pass; evidence expired` and does not satisfy (D-23). mode is the D-07 enum forge|local|hosted;
+        only local is produced in this build (forge is T-41/T-43). Staleness is E_STALE when the
+        claim's base is not the durable line's tree (FR-504, C-5); siblings of an admitted claim are
+        lost (FR-507, D-24). CLI exit codes: 0 admit, 3 deny, 4 route.
+      parameters:
+        - { $ref: '#/components/parameters/Budget' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdmitIn' }
+      responses:
+        '200':
+          description: 'The verdict (contracts/schemas/verdict.schema.json): the decision plus the recorded admission''s context.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdmitOut' }
+        default:
+          $ref: '#/components/responses/Error'
+  /v0/revoke:
+    post:
+      tags: [verbs]
+      operationId: revoke
+      summary: 'Reverse an admitted claim through a revert claim under the same policy tier, with an honest scope report.'
+      description: >-
+        FR-601..603 (task T-52). Stub in this build: every call fails with E_NOT_IMPLEMENTED naming
+        T-52; the response schema below is the declared shape it will produce. The scope report
+        separates covered paths, excluded paths and unknown_external_effects.
+      x-jiv-stub: T-52
+      parameters:
+        - { $ref: '#/components/parameters/Budget' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RevokeIn' }
+      responses:
+        '200':
+          description: 'The revocation result; never produced in this build (E_NOT_IMPLEMENTED, T-52).'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RevokeOut' }
+        default:
+          $ref: '#/components/responses/Error'
+  /v0/why:
+    post:
+      tags: [verbs]
+      operationId: why
+      summary: 'Trace a path:line, commit or claim to its admission, claim, intent, receipts, siblings and any revocation.'
+      description: >-
+        FR-701..703. `record: "none"` for a target with no record; `{"record": "none", why: ...}`.
+        Every node visited is checked against the caller; unauthorized nodes render as redacted
+        stubs with the chain shape preserved (FR-703; redaction is T-50 remainder). Every query
+        appends an AuditEntry node, reported in `audit`.
+      parameters:
+        - { $ref: '#/components/parameters/Budget' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WhyIn' }
+      responses:
+        '200':
+          description: 'The provenance chain, or `{record: "none"}` with the reason.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WhyOut' }
+        default:
+          $ref: '#/components/responses/Error'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        A jiv-minted per-run agent token (Identity section, C-3). Its claim set is frozen in
+        contracts/schemas/token.schema.json: principal, agent_id, scope (verb + path glob grants
+        over the eight verbs of Article X) and expiry. Effective permission is the intersection of
+        principal rights, agent ceiling and task scope — never the union. Revoked tokens are
+        rejected with a named error; a signature made before revocation stays valid and `why`
+        displays `signer revoked after admission` (spec edge case).
+  parameters:
+    Budget:
+      name: budget
+      in: query
+      required: false
+      description: 'Token budget for the response, with steering when truncated (FR-803); the HTTP form of the CLI''s --budget.'
+      schema: { type: integer, minimum: 0 }
+    Page:
+      name: page
+      in: query
+      required: false
+      description: Page of the response's list field, 0-based.
+      schema: { type: integer, minimum: 0, default: 0 }
+    PerPage:
+      name: per_page
+      in: query
+      required: false
+      description: Items per page of the response's list field.
+      schema: { type: integer, minimum: 1, maximum: 1000, default: 100 }
+  responses:
+    Error:
+      description: A named, teaching error (FR-802); the only error shape on this API.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    # ---- shared value types ----
+    Digest:
+      type: object
+      description: 'A {kind, value} digest pair (Article VIII); kinds are closed (D-20 adds the git-commit kinds).'
+      required: [kind, value]
+      properties:
+        kind:
+          type: string
+          enum: [git-tree-sha1, git-tree-sha256, git-commit-sha1, git-commit-sha256, sha256, blake3]
+        value: { type: string, pattern: '^[0-9a-f]{40,128}$' }
+      additionalProperties: false
+    PolicyRef:
+      type: object
+      description: 'How outputs name a policy (Article III: always adjacent to any verdict). internal/verbs/common.go PolicyRef; tier is absent from schemas/common-v0.json''s policyRef def — a documented divergence, see contracts/README.md.'
+      required: [name, version]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 64, pattern: '^[a-z][a-z0-9-]*$' }
+        version: { type: integer, minimum: 0 }
+        tier: { type: string, minLength: 1, maxLength: 64 }
+      additionalProperties: false
+    TreeRefOut:
+      type: object
+      description: 'A {tree, commit?} pair in outputs (internal/verbs/adopt.go TreeRefOut).'
+      required: [tree]
+      properties:
+        tree: { $ref: '#/components/schemas/Digest' }
+        commit: { $ref: '#/components/schemas/Digest' }
+      additionalProperties: false
+    ModelAsserted:
+      type: object
+      description: The producer's asserted model family, id and version (assertion, not attestation).
+      required: [family, id, version]
+      properties:
+        family: { type: string, minLength: 1, maxLength: 64 }
+        id: { type: string, minLength: 1, maxLength: 128 }
+        version: { type: string, minLength: 1, maxLength: 64 }
+      additionalProperties: false
+    RouteOut:
+      type: object
+      required: [role]
+      properties:
+        role: { type: string, minLength: 1, maxLength: 64 }
+      additionalProperties: false
+    ProducedOut:
+      type: object
+      description: The durable-line commit an admission produced.
+      required: [commit, ref, mover]
+      properties:
+        commit: { $ref: '#/components/schemas/Digest' }
+        ref: { type: string, minLength: 1, maxLength: 512 }
+        mover: { type: string, minLength: 3, maxLength: 256, pattern: '^[a-z][a-z0-9-]*:[^\s]+$' }
+      additionalProperties: false
+    IntentState:
+      type: object
+      required: [intent, state]
+      properties:
+        intent: { type: string, pattern: '^sha256:[0-9a-f]{64}$' }
+        state: { type: string, minLength: 1, maxLength: 32 }
+      additionalProperties: false
+    SiblingOut:
+      type: object
+      required: [claim, state]
+      properties:
+        claim: { type: string, pattern: '^sha256:[0-9a-f]{64}$' }
+        state: { type: string, minLength: 1, maxLength: 32 }
+      additionalProperties: false
+    GapOut:
+      type: object
+      description: A required check with no usable receipt, and why.
+      required: [check, reason]
+      properties:
+        check: { type: string, minLength: 1 }
+        reason: { type: string, minLength: 1 }
+      additionalProperties: false
+    ReceiptOut:
+      type: object
+      description: 'A receipt summary; status carries the FR-408 expiry overlay (`pass; evidence expired`, D-23).'
+      required: [receipt, check, check_version, verifier, final_state, status, policy, memo_key, executions, reused, evidence, issued, expires]
+      properties:
+        receipt: { type: string, pattern: '^sha256:[0-9a-f]{64}$' }
+        check: { type: string, minLength: 1 }
+        check_version: { type: string, minLength: 1 }
+        verifier: { type: string, minLength: 3, maxLength: 256, pattern: '^[a-z][a-z0-9-]*:[^\s]+$' }
+        final_state: { type: string, minLength: 1, maxLength: 32 }
+        status: { type: string, minLength: 1, maxLength: 64 }
+        policy: { $ref: '#/components/schemas/PolicyRef' }
+        memo_key: { type: string, minLength: 1 }
+        executions: { type: integer, minimum: 0 }
+        reused: { type: boolean }
+        evidence: { type: array, items: { type: string } }
+        issued: { type: string, minLength: 1 }
+        expires: { type: string, minLength: 1 }
+      additionalProperties: false
+    # ---- intend ----
+    IntendIn:
+      type: object
+      description: Flags of `jiv intend` (cmd/jiv/main.go verbFlags); every field is optional — lease actions (D-26) act on an existing intent.
+      properties:
+        goal: { type: string }
+        footprint: { type: array, items: { type: string } }
+        external: { type: array, items: { type: string } }
+        parent: { type: string }
+        constraints: { type: object }
+        lease: { type: array, items: { type: string } }
+        renew: { type: string }
+        release: { type: string }
+        'break': { type: string }
+        reason: { type: string }
+      additionalProperties: false
+    Advice:
+      type: object
+      description: Advice returned by intend (internal/verbs/intend.go Advice).
+      required: [overlapping, history, tier, policy, leases]
+      properties:
+        overlapping: { type: array, items: { $ref: '#/components/schemas/OverlapOut' } }
+        overlapping_empty_because: { type: string }
+        history: { type: array, items: { $ref: '#/components/schemas/HistoryOut' } }
+        history_empty_because: { type: string }
+        tier: { type: string, minLength: 1 }
+        policy: { $ref: '#/components/schemas/PolicyRef' }
+        leases: { type: array, items: { $ref: '#/components/schemas/LeaseNeed' } }
+        leases_empty_because: { type: string }
+        parent_advice_included: { type: boolean }
+      additionalProperties: false
+    OverlapOut:
+      type: object
+      required: [intent, goal, footprint, principal, producers, hosts, age]
+      properties:
+        intent: { type: string, pattern: '^sha256:[0-9a-f]{64}$' }
+        goal: { type: string }
+        footprint: { type: array, items: { type: string } }
+        principal: { type: string }
+        producers: { type: array, items: { type: string } }
+        hosts: { type: array, items: { type: string } }
+        age: { type: string }
+        via: { type: string }
+      additionalProperties: false
+    HistoryOut:
+      type: object
+      required: [claim, state, reason, paths, age]
+      properties:
+        claim: { type: string, pattern: '^sha256:[0-9a-f]{64}$' }
+        state: { type: string, minLength: 1, maxLength: 32 }
+        reason: { type: string }
+        paths: { type: array, items: { type: string } }
+        age: { type: string }
+      additionalProperties: false
+    LeaseNeed:
+      type: object
+      description: A lease-protected path class the intent will need.
+      required: [path_class, ttl]
+      properties:
+        path_class: { type: string, minLength: 1 }
+        path: { type: string }
+        holder: { type: string }
+        expires: { type: string }
+        ttl: { type: string }
+      additionalProperties: false
+    LeaseOut:
+      type: object
+      required: [lease, path, path_class, expires, state]
+      properties:
+        lease: { type: string, pattern: '^sha256:[0-9a-f]{64}$' }
+        path: { type: string }
+        path_class: { type: string }
+        expires: { type: string }
+        state: { type: string }
+      additionalProperties: false
+    IntendOut:
+      type: object
+      required: [intent, goal, footprint, external, principal, state, created, advice, leases]
+      properties:
+        intent: { type: string, pattern: '^sha256:[0-9a-f]{64}$' }
+        goal: { type: string }
+        footprint: { type: array, items: { type: string } }
+        external: { type: array, items: { type: string } }
+        parent: { type: string, pattern: '^sha256:[0-9a-f]{64}$' }
+        principal: { type: string }
+        state: { type: string, minLength: 1, maxLength: 32 }
+        created: { type: string }
+        advice: { $ref: '#/components/schemas/Advice' }
+        leases: { type: array, items: { $ref: '#/components/schemas/LeaseOut' } }
+        lease_action: { type: object, description: Result of a renew/release/break lease action (D-26), when one was performed. }
+      additionalProperties: false
+    # ---- adopt ----
+    AdoptIn:
+      type: object
+      description: Flags of `jiv adopt` (cmd/jiv/main.go verbFlags).
+      properties:
+        host: { type: string }
+        locator: { type: string }
+        intent: { type: string }
+        producer: { type: string }
+        model: { $ref: '#/components/schemas/ModelAsserted' }
+        parent: { type: string }
+        from_claim: { type: string }
+      additionalProperties: false
+    AdoptOut:
+      type: object
+      required: [attempt, intent, producer, host, base, coverage, state, created]
+      properties:
+        attempt: { type: string, pattern: '^sha256:[0-9a-f]{64}$' }
+        intent: { type: string, pattern: '^sha256:[0-9a-f]{64}$' }
+        producer: { type: string }
+        host: { type: object, additionalProperties: { type: string } }
+        base: { $ref: '#/components/schemas/TreeRefOut' }
+        coverage: { type: string, enum: [events, partial, tree-only] }
+        state: { type: string, minLength: 1, maxLength: 32 }
+        created: { type: string }
+        parent: { type: string, pattern: '^sha256:[0-9a-f]{64}$', description: 'Parent attempt id: a second producer writes a child attempt with an immutable base (FR-206).' }
+      additionalProperties: false
+    # ---- claim ----
+    ClaimIn:
+      type: object
+      description: Flags of `jiv claim` (cmd/jiv/main.go verbFlags).
+      properties:
+        attempt: { type: string }
+        rationale: { type: string, description: Producer-supplied rationale text; recorded as a C-4 assertion tagged producer-supplied. }
+        rationale_file: { type: string }
+        fulfills: { type: boolean }
+        stamp: { type: boolean }
+      additionalProperties: false
+    ClaimOut:
+      type: object
+      required: [claim, intent, attempt, producer, base, candidate, changed_paths, lines_changed, coverage, authorship, siblings, tree_ref, expires, rationale, state, fulfills, created, swept_expired_refs]
+      properties:
+        claim: { type: string, pattern: '^sha256:[0-9a-f]{64}$' }
+        intent: { type: string, pattern: '^sha256:[0-9a-f]{64}$' }
+        attempt: { type: string, pattern: '^sha256:[0-9a-f]{64}$' }
+        producer: { type: string }
+        base: { $ref: '#/components/schemas/TreeRefOut' }
+        candidate: { $ref: '#/components/schemas/TreeRefOut' }
+        changed_paths: { type: array, items: { type: string } }
+        lines_changed: { type: integer, minimum: 0 }
+        coverage: { type: string, enum: [events, partial, tree-only] }
+        authorship: { type: string, description: Per-hunk authorship summary; unknown covers coverage gaps. }
+        siblings: { type: array, items: { type: string, pattern: '^sha256:[0-9a-f]{64}$' } }
+        siblings_empty_because: { type: string }
+        supersedes: { type: string, pattern: '^sha256:[0-9a-f]{64}$' }
+        tree_ref: { type: string, description: The refs/jiv/claims/<id> ref holding the candidate tree until its TTL. }
+        expires: { type: string }
+        rationale: { type: array, items: { type: string } }
+        rationale_empty_because: { type: string }
+        commit: { $ref: '#/components/schemas/Digest', description: The stamped commit, when --stamp was given. }
+        trailer: { type: string, description: 'The Jiv-Claim trailer text (Article I: the only git-history write).' }
+        state: { type: string, minLength: 1, maxLength: 32 }
+        fulfills: { type: boolean }
+        created: { type: string }
+        swept_expired_refs: { type: array, items: { type: string }, description: Claim tree refs the sweeper removed before this claim (D-28). }
+      additionalProperties: false
+    # ---- verify ----
+    VerifyIn:
+      type: object
+      description: Flags of `jiv verify` (cmd/jiv/main.go verbFlags).
+      properties:
+        claims: { type: array, items: { type: string } }
+        checks: { type: array, items: { type: string } }
+        wait: { type: boolean }
+        timeout: { type: string }
+      additionalProperties: false
+    ClaimVerification:
+      type: object
+      required: [claim, tier, required, receipts, memo_hits, gaps, state]
+      properties:
+        claim: { type: string, pattern: '^sha256:[0-9a-f]{64}$' }
+        tier: { type: string, minLength: 1 }
+        required: { type: array, items: { type: string } }
+        receipts: { type: array, items: { $ref: '#/components/schemas/ReceiptOut' } }
+        memo_hits: { type: integer, minimum: 0, description: Receipts freshly signed over memoized executions (D-22). }
+        gaps: { type: array, items: { $ref: '#/components/schemas/GapOut' } }
+        gaps_empty_because: { type: string }
+        state: { type: string, minLength: 1, maxLength: 32 }
+      additionalProperties: false
+    VerifyOut:
+      type: object
+      required: [policy, per_claim]
+      properties:
+        policy: { $ref: '#/components/schemas/PolicyRef' }
+        per_claim: { type: array, items: { $ref: '#/components/schemas/ClaimVerification' } }
+      additionalProperties: false
+    # ---- compare ----
+    CompareIn:
+      type: object
+      description: Flags of `jiv compare` (cmd/jiv/main.go verbFlags).
+      properties:
+        claims: { type: array, items: { type: string } }
+        entity: { type: boolean }
+      additionalProperties: false
+    CompareOut:
+      type: object
+      description: 'Declared output shape of compare (FR-704, T-51); per_claim entries are compared claim summaries. Not produced in this build.'
+      required: [per_claim]
+      properties:
+        per_claim: { type: array, items: { type: object } }
+      additionalProperties: false
+    # ---- admit ----
+    AdmitIn:
+      type: object
+      description: Flags of `jiv admit` (cmd/jiv/main.go verbFlags).
+      properties:
+        claim: { type: string }
+        mode: { type: string, enum: [forge, local, hosted], description: 'D-07 enum; only local is accepted in this build.' }
+        commit: { type: string, description: The stamped commit to admit; defaults to the attempt worktree's HEAD. }
+      additionalProperties: false
+    AdmitOut:
+      type: object
+      description: 'The verdict (contracts/schemas/verdict.schema.json): evaluate()''s decision core plus the recorded admission''s context.'
+      required: [claim, decision, policy, unmet, satisfied_by, text, state, intent, siblings, mode]
+      properties:
+        claim: { type: string, pattern: '^sha256:[0-9a-f]{64}$' }
+        decision: { type: string, enum: [admit, deny, route] }
+        policy: { $ref: '#/components/schemas/PolicyRef' }
+        unmet: { type: array, items: { type: string } }
+        unmet_empty_because: { type: string }
+        route: { $ref: '#/components/schemas/RouteOut' }
+        text: { type: string, minLength: 1, description: FR-508 wording; the policy name and version are always adjacent (Article III). }
+        admission: { type: string, pattern: '^sha256:[0-9a-f]{64}$' }
+        produced: { $ref: '#/components/schemas/ProducedOut' }
+        state: { type: string, enum: [admitted, denied, routed] }
+        intent: { $ref: '#/components/schemas/IntentState' }
+        siblings: { type: array, items: { $ref: '#/components/schemas/SiblingOut' } }
+        satisfied_by: { type: array, items: { type: string, pattern: '^sha256:[0-9a-f]{64}$' } }
+        mode: { type: string, enum: [forge, local, hosted] }
+      additionalProperties: false
+    # ---- revoke ----
+    RevokeIn:
+      type: object
+      description: Flags of `jiv revoke` (cmd/jiv/main.go verbFlags).
+      properties:
+        claim: { type: string }
+        reason: { type: string }
+      additionalProperties: false
+    RevokeOut:
+      type: object
+      description: 'Declared output shape of revoke (FR-601..603, T-52). Not produced in this build.'
+      required: [revert_claim, decision, scope]
+      properties:
+        revert_claim: { type: string, pattern: '^sha256:[0-9a-f]{64}$' }
+        decision: { type: string, enum: [admit, deny, route] }
+        scope: { type: object, description: 'Honest scope report: covered, excluded, unknown_external_effects.' }
+      additionalProperties: false
+    # ---- why ----
+    WhyIn:
+      type: object
+      description: Flags of `jiv why` (cmd/jiv/main.go verbFlags).
+      properties:
+        target: { type: string }
+      additionalProperties: false
+    ResolvedOut:
+      type: object
+      description: How the target was resolved (internal/verbs/why.go ResolvedOut).
+      properties:
+        commit: { type: string }
+        trailer: { type: string }
+        claim: { type: string, pattern: '^sha256:[0-9a-f]{64}$' }
+      additionalProperties: false
+    AdmissionOut:
+      type: object
+      description: Admission summary in a why answer (internal/verbs/why.go AdmissionOut).
+      required: [admission, decision, policy, text, mode, created]
+      properties:
+        admission: { type: string, pattern: '^sha256:[0-9a-f]{64}$' }
+        decision: { type: string, enum: [admit, deny, route] }
+        policy: { $ref: '#/components/schemas/PolicyRef' }
+        text: { type: string }
+        produced: { $ref: '#/components/schemas/ProducedOut' }
+        mode: { type: string, enum: [forge, local, hosted] }
+        created: { type: string }
+        commit_reachable_from_durable_line: { type: boolean, description: 'Absent when reachable; false after a force-push (spec edge case).' }
+      additionalProperties: false
+    ClaimSummary:
+      type: object
+      description: Claim summary in a why answer (internal/verbs/why.go ClaimSummary).
+      required: [claim, state, producer, principal, host, base, candidate, changed_paths, coverage, rationale, fulfills, created]
+      properties:
+        claim: { type: string, pattern: '^sha256:[0-9a-f]{64}$' }
+        state: { type: string, minLength: 1, maxLength: 32 }
+        producer: { type: string }
+        principal: { type: string }
+        host: { type: string }
+        base: { $ref: '#/components/schemas/TreeRefOut' }
+        candidate: { $ref: '#/components/schemas/TreeRefOut' }
+        changed_paths: { type: array, items: { type: string } }
+        coverage: { type: string, enum: [events, partial, tree-only] }
+        rationale: { type: array, items: { type: string } }
+        fulfills: { type: boolean }
+        supersedes: { type: string, pattern: '^sha256:[0-9a-f]{64}$' }
+        created: { type: string }
+      additionalProperties: false
+    IntentSummary:
+      type: object
+      description: Intent summary in a why answer (internal/verbs/why.go IntentSummary).
+      required: [intent, goal, footprint, external, principal, state, created]
+      properties:
+        intent: { type: string, pattern: '^sha256:[0-9a-f]{64}$' }
+        goal: { type: string }
+        footprint: { type: array, items: { type: string } }
+        external: { type: array, items: { type: string } }
+        principal: { type: string }
+        state: { type: string, minLength: 1, maxLength: 32 }
+        parent: { type: string, pattern: '^sha256:[0-9a-f]{64}$' }
+        created: { type: string }
+      additionalProperties: false
+    RevocationOut:
+      type: object
+      description: Revocation summary in a why answer (internal/verbs/why.go RevocationOut).
+      required: [revocation, reason, via, scope, created]
+      properties:
+        revocation: { type: string, pattern: '^sha256:[0-9a-f]{64}$' }
+        reason: { type: string }
+        via: { type: string }
+        scope: { type: object }
+        created: { type: string }
+      additionalProperties: false
+    WhyOut:
+      type: object
+      description: 'The provenance chain, or {record: "none"} with the reason (FR-701..703).'
+      required: [record, target, audit]
+      properties:
+        record: { type: string, description: '"none" when nothing is recorded for the target; otherwise the record kind.' }
+        target: { type: string }
+        why: { type: string, description: Why no record exists; required when record is "none" (FR-702). }
+        resolved: { $ref: '#/components/schemas/ResolvedOut' }
+        admission: { $ref: '#/components/schemas/AdmissionOut' }
+        claim: { $ref: '#/components/schemas/ClaimSummary' }
+        intent: { $ref: '#/components/schemas/IntentSummary' }
+        receipts: { type: array, items: { $ref: '#/components/schemas/ReceiptOut' } }
+        receipts_empty_because: { type: string }
+        siblings: { type: array, items: { $ref: '#/components/schemas/SiblingOut' } }
+        siblings_empty_because: { type: string }
+        revocation: { $ref: '#/components/schemas/RevocationOut' }
+        warnings: { type: array, items: { type: string } }
+        audit: { type: string, description: The AuditEntry node appended by this query. }
+        chain: { type: array, items: { type: string, pattern: '^sha256:[0-9a-f]{64}$' } }
+      additionalProperties: false
+    # ---- init ----
+    InitIn:
+      type: object
+      description: 'Flags of `jiv init` (cmd/jiv/main.go runInit): principal, durable-ref, sign-policy.'
+      properties:
+        principal: { type: string }
+        durable_ref: { type: string }
+        sign_policy: { type: boolean }
+      additionalProperties: false
+    InitOut:
+      type: object
+      description: Bootstrap result (internal/repo.Init's output map).
+      required: [root, ledger, principal, durable_ref, created, policy]
+      properties:
+        root: { type: string }
+        ledger: { type: string }
+        principal: { type: string }
+        durable_ref: { type: string }
+        created: { type: array, items: { type: string } }
+        policy_signed: { type: string, description: Path of the signed policy signature file, when sign_policy was given (D-25). }
+        policy:
+          type: object
+          description: The effective policy; {ref, source} or {error} when loading failed.
+          properties:
+            ref: { type: string, description: 'name@version (Article III).' }
+            source: { type: string, description: '"builtin" or the file path.' }
+            error: { type: string }
+          additionalProperties: false
+    Error:
+      type: object
+      description: 'A named, teaching error (FR-802): every field is user-visible. internal/errs.Error.'
+      required: [code, message]
+      properties:
+        code: { type: string, pattern: '^E_[A-Z0-9_]+$', description: 'A stable named error, e.g. E_STALE, E_SELF_VERIFY, E_NOT_IMPLEMENTED.' }
+        message: { type: string }
+        what_failed: { type: string }
+        why: { type: string }
+        example: { type: string }
+        details: true
+      additionalProperties: false

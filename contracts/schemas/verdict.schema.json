@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jiv.dev/contracts/schemas/verdict.schema.json",
+  "title": "jiv contract: verdict v0",
+  "description": "Frozen contract for an admission verdict (Draft 0.2: FR-503, FR-504, FR-506..508, Article III, VII; D-07, D-22, D-23). Sourced from internal/verbs/admit.go: the shape is the admit verb's output struct AdmitOut, whose decision core is the result of evaluate() — decision (admit|deny|route), unmet (the unmet rule names), satisfied_by (the receipt node ids that satisfied require_check entries, memoized receipts included per D-22), and route (the human role, present only when decision is route). policy is always adjacent to the verdict (Article III) and text must name it: wording follows FR-508 ('admitted under policy <name>@<version> ...'); a receipt whose evidence expired displays as 'pass; evidence expired' and does not satisfy (D-23). mode uses the D-07 enum forge|local|hosted (only local is produced by this build). A parity test in contracts/ validates a live-marshalled AdmitOut against this schema, so any structural drift in internal/verbs/admit.go turns the test red until the contract is re-frozen.",
+  "x-jiv-owner": "WS2 (admission gate)",
+  "x-jiv-consumers": ["WS4", "WS7", "WS8", "WS9", "WS10"],
+  "x-jiv-version": "contracts-v0.0",
+  "x-jiv-changelog": ["contracts-v0.0: frozen from internal/verbs/admit.go AdmitOut + evaluate() at 977b34a (Draft 0.2)"],
+  "type": "object",
+  "required": ["claim", "decision", "policy", "unmet", "satisfied_by", "text", "state", "intent", "siblings", "mode"],
+  "properties": {
+    "claim": { "$ref": "#/$defs/nodeId", "description": "The decided claim node id." },
+    "decision": {
+      "type": "string",
+      "enum": ["admit", "deny", "route"],
+      "description": "evaluate()'s decision: admit when every required check of the assigned tier is satisfied; route when the tier requires a human (route.role names it, CLI exit code 4); deny otherwise (CLI exit code 3)."
+    },
+    "policy": { "$ref": "#/$defs/verdictPolicy" },
+    "unmet": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Names of the tier's require_check rules that no usable receipt satisfied. Empty exactly when decision is admit or route."
+    },
+    "unmet_empty_because": {
+      "type": "string",
+      "description": "Required when unmet is empty; the teaching form every jiv list field uses."
+    },
+    "satisfied_by": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+      "description": "Receipt node ids satisfying the tier, including fresh receipts signed on memo hits (D-22: reuse is of computation, never of the receipt node)."
+    },
+    "route": {
+      "type": "object",
+      "required": ["role"],
+      "properties": {
+        "role": { "type": "string", "minLength": 1, "maxLength": 64 }
+      },
+      "additionalProperties": false,
+      "description": "Present only when decision is route (FR-503): the role whose approval the pending admission waits on."
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Human-readable FR-508 wording: 'admitted under policy <name>@<version> ...', 'routed under policy ...', or 'denied under policy ...: unmet ...'. The policy name and version are always adjacent (Article III); FR-508 lint applies."
+    },
+    "admission": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "description": "The admission node id recording this verdict; present once the decision is recorded in the ledger."
+    },
+    "produced": {
+      "$ref": "#/$defs/produced",
+      "description": "The durable-line commit the admission produced (fast-forward of the stamped commit); absent for claims without --stamp."
+    },
+    "state": {
+      "type": "string",
+      "enum": ["admitted", "denied", "routed"],
+      "description": "The claim's state machine state after the verdict."
+    },
+    "intent": {
+      "type": "object",
+      "required": ["intent", "state"],
+      "properties": {
+        "intent": { "$ref": "#/$defs/nodeId" },
+        "state": { "type": "string", "minLength": 1, "maxLength": 32 }
+      },
+      "additionalProperties": false,
+      "description": "The parent intent and its state after admission (fulfilled when the claim carries fulfills: true)."
+    },
+    "siblings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["claim", "state"],
+        "properties": {
+          "claim": { "$ref": "#/$defs/nodeId" },
+          "state": { "type": "string", "minLength": 1, "maxLength": 32 }
+        },
+        "additionalProperties": false
+      },
+      "description": "Sibling claims and their outcome after this admission (FR-507: siblings of an admitted claim are marked lost; their tree refs keep their own TTL per D-24)."
+    },
+    "mode": {
+      "type": "string",
+      "enum": ["forge", "local", "hosted"],
+      "description": "The admission mode (D-07). This build produces only local."
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "nodeId": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+    "produced": {
+      "type": "object",
+      "required": ["commit", "ref", "mover"],
+      "properties": {
+        "commit": { "$ref": "#/$defs/digest" },
+        "ref": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "mover": { "$ref": "#/$defs/identity" }
+      },
+      "additionalProperties": false
+    },
+    "identity": { "type": "string", "minLength": 3, "maxLength": 256, "pattern": "^[a-z][a-z0-9-]*:[^\\s]+$" },
+    "digestKind": { "type": "string", "enum": ["git-tree-sha1", "git-tree-sha256", "git-commit-sha1", "git-commit-sha256", "sha256", "blake3"] },
+    "hex": { "type": "string", "pattern": "^[0-9a-f]{40,128}$" },
+    "digest": {
+      "type": "object",
+      "required": ["kind", "value"],
+      "properties": {
+        "kind": { "$ref": "#/$defs/digestKind" },
+        "value": { "$ref": "#/$defs/hex" }
+      },
+      "additionalProperties": false
+    },
+    "verdictPolicy": {
+      "type": "object",
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-z][a-z0-9-]*$" },
+        "version": { "type": "integer", "minimum": 0 },
+        "tier": { "type": "string", "minLength": 1, "maxLength": 64 }
+      },
+      "additionalProperties": false,
+      "description": "Divergence note: internal/verbs/common.go PolicyRef carries tier, but schemas/common-v0.json's policyRef def does not. The contract keeps tier (the verdict must name the tier whose rules were applied, FR-503); schemas/common-v0.json should gain it at the next spec draft."
+    }
+  }
+}
