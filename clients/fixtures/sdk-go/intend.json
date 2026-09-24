@@ -1,0 +1,26 @@
+{
+  "advice": {
+    "history": [],
+    "history_empty_because": "no lost or revoked claim touched these paths in the last 180d",
+    "leases": [],
+    "leases_empty_because": "policy default@0 declares no lease-protected path class overlapping this footprint",
+    "overlapping": [],
+    "overlapping_empty_because": "no other open intent has a footprint overlapping src/parser/**",
+    "policy": {
+      "name": "default",
+      "tier": "standard",
+      "version": 0
+    },
+    "tier": "standard"
+  },
+  "created": "2026-09-24T12:00:00Z",
+  "external": [],
+  "footprint": [
+    "src/parser/**"
+  ],
+  "goal": "make CSV parser streaming",
+  "intent": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  "leases": [],
+  "principal": "user:vj@example.com",
+  "state": "open"
+}

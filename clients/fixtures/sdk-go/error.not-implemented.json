@@ -1,0 +1,7 @@
+{
+  "code": "E_NOT_IMPLEMENTED",
+  "example": "git revert the admitted commit by hand for now, and note that jiv why will report the admission as still standing until T-52 lands",
+  "message": "revoke is not implemented in this build",
+  "what_failed": "revoke",
+  "why": "FR-601..603 (task T-52, Phase 5) generate a revert claim, gate it under the original tier, and record a revocation with covered, excluded and unknown_external_effects; this build stops after Phase 3"
+}

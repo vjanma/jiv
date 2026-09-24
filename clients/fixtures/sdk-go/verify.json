@@ -1,0 +1,41 @@
+{
+  "per_claim": [
+    {
+      "claim": "sha256:0000000000000000000000000000000000000000000000000000000000000006",
+      "gaps": [],
+      "gaps_empty_because": "every required check has a usable receipt",
+      "memo_hits": 0,
+      "receipts": [
+        {
+          "check": "ci",
+          "check_version": "0000000000000000000000000000000000000000000000000000000000000009",
+          "evidence": [
+            "sha256:000000000000000000000000000000000000000000000000000000000000000a"
+          ],
+          "executions": 1,
+          "expires": "2026-12-23T12:00:00Z",
+          "final_state": "pass",
+          "issued": "2026-09-24T12:00:00Z",
+          "memo_key": "000000000000000000000000000000000000000000000000000000000000000b",
+          "policy": {
+            "name": "default",
+            "version": 0
+          },
+          "receipt": "sha256:000000000000000000000000000000000000000000000000000000000000000c",
+          "reused": false,
+          "status": "pass",
+          "verifier": "verifier:shell/ci"
+        }
+      ],
+      "required": [
+        "ci"
+      ],
+      "state": "verified under policy default@0",
+      "tier": "standard"
+    }
+  ],
+  "policy": {
+    "name": "default",
+    "version": 0
+  }
+}

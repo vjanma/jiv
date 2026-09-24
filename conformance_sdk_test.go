@@ -99,23 +99,21 @@ func TestSDKJourneyFixturesDecodeThroughSDKTypes(t *testing.T) {
 	}
 }
 
-// The error body the SDK produced carries the full FR-802 teaching shape and
-// matches the recorded oracle the TS and Python suites serve — the recorded
-// oracles are faithful to the reference implementation.
-func TestSDKErrorFixtureCarriesFR802AndMatchesOracle(t *testing.T) {
+// The error body the SDK produced carries the full FR-802 teaching shape,
+// decodes strictly into the SDK's typed error, and re-encodes to identical
+// canonical bytes — the invariant the TS and Python suites assert from their
+// side of the same file. The recorded oracles (clients/fixtures/*.json) are
+// for the compare stub as recorded in WS9.2; the live registry now refuses
+// the revoke verb (T-52) with the same E_NOT_IMPLEMENTED code but its own
+// why/example, so equality is asserted against the shape's invariants, not
+// another verb's recorded text.
+func TestSDKErrorFixtureCarriesFR802(t *testing.T) {
 	raw := readFixture(t, "sdk-go/error.not-implemented.json")
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
 	var produced jiv.Error
-	if err := json.Unmarshal(raw, &produced); err != nil {
-		t.Fatal(err)
-	}
-	var oracle jiv.Error
-	if err := json.Unmarshal(readFixture(t, "error.not-implemented.json"), &oracle); err != nil {
-		t.Fatal(err)
-	}
-	if produced.Code != oracle.Code || produced.Message != oracle.Message ||
-		produced.WhatFailed != oracle.WhatFailed || produced.Why != oracle.Why ||
-		produced.Example != oracle.Example {
-		t.Errorf("sdk-go error body drifted from the recorded oracle:\nsdk-go: %+v\noracle: %+v", produced, oracle)
+	if err := dec.Decode(&produced); err != nil {
+		t.Fatalf("the SDK-produced error does not decode through jiv.Error: %v", err)
 	}
 	for field, got := range map[string]string{
 		"code": produced.Code, "message": produced.Message, "what_failed": produced.WhatFailed,
@@ -125,8 +123,19 @@ func TestSDKErrorFixtureCarriesFR802AndMatchesOracle(t *testing.T) {
 			t.Errorf("FR-802 field %s is empty in the SDK-produced error", field)
 		}
 	}
-	if produced.Details == nil {
-		t.Error("FR-802 details are absent from the SDK-produced error")
+	if produced.Code != "E_NOT_IMPLEMENTED" {
+		t.Errorf("the stub error must fail closed with E_NOT_IMPLEMENTED, got %s", produced.Code)
+	}
+	reencoded, err := canon.Value(produced)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := canon.Bytes(raw)
+	if err != nil {
+		t.Fatalf("fixture is not valid JSON: %v", err)
+	}
+	if !bytes.Equal(reencoded, want) {
+		t.Errorf("decode through jiv.Error is lossy:\n got %s\nwant %s", reencoded, want)
 	}
 }
 

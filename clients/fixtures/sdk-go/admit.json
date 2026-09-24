@@ -1,0 +1,31 @@
+{
+  "admission": "sha256:000000000000000000000000000000000000000000000000000000000000000d",
+  "claim": "sha256:0000000000000000000000000000000000000000000000000000000000000006",
+  "decision": "admit",
+  "intent": {
+    "intent": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "state": "fulfilled"
+  },
+  "mode": "local",
+  "policy": {
+    "name": "default",
+    "tier": "standard",
+    "version": 0
+  },
+  "produced": {
+    "commit": {
+      "kind": "git-commit-sha1",
+      "value": "0000000000000000000000000000000000000000000000000000000000000004"
+    },
+    "mover": "user:vj@example.com",
+    "ref": "refs/heads/main"
+  },
+  "satisfied_by": [
+    "sha256:000000000000000000000000000000000000000000000000000000000000000c"
+  ],
+  "siblings": [],
+  "state": "admitted",
+  "text": "admitted under policy default@0 (tier standard, 1 of 1 checks); refs/heads/main fast-forwarded to 000000000000000000000000000000000000000000000000000000000000000e",
+  "unmet": [],
+  "unmet_empty_because": "every rule of tier standard is satisfied"
+}
