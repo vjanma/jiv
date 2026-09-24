@@ -22,6 +22,12 @@ type pgChecker struct {
 	n int
 }
 
+// Handles: ledger-envelope fixtures only, mirroring graph.FixtureChecker.
+// Verb-class fixtures carry a verb invocation, not a ledger envelope, and
+// are judged in-process through the action registry's own checker — running
+// them against a ledger backend would judge nothing (WS10.3).
+func (pgChecker) Handles(f *conformance.Fixture) bool { return f.Type != conformance.TypeVerb }
+
 // Run implements conformance.Checker, mirroring graph.FixtureChecker with
 // a Postgres ledger instead of an in-memory SQLite one.
 func (c *pgChecker) Run(f *conformance.Fixture) conformance.Result {

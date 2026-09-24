@@ -536,6 +536,10 @@ func TestRenderHumanListsInvariants(t *testing.T) {
 	rep := &Report{
 		Binary: "jiv-fake",
 		Summary: Summary{Pass: 3, Fail: 1},
+		Invariants: []InvariantRow{
+			{ID: "G-3", Pass: 1, Fail: 1},
+			{ID: "G-7", Pass: 2},
+		},
 		Requirements: []RequirementRow{
 			{ID: "FR-101", Class: "must", Kind: "fixture", Fixtures: []FixtureRow{
 				{Name: "a", Invariants: []string{"G-7"}, Verdict: VerdictPass},
