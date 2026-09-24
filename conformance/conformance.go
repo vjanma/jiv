@@ -35,7 +35,7 @@ type Fixture struct {
 	Input       json.RawMessage   `json:"input,omitempty"`
 	// Invocation is the verb-fixture field (TypeVerb): caller identity plus
 	// verb input, judged in-process — never a ledger envelope.
-	Invocation json.RawMessage   `json:"invocation,omitempty"`
+	Invocation json.RawMessage `json:"invocation,omitempty"`
 }
 
 // Digest is a {kind, value} pair (Article VIII).
@@ -77,26 +77,30 @@ type Checker interface {
 	Run(f *Fixture) Result
 }
 
-// Load reads every embedded fixture, sorted by name.
+// Load reads every embedded fixture from the corpus and its nonstatement/
+// subdirectory (deliberately non-statement payloads), sorted by name.
 func Load() ([]*Fixture, error) {
-	entries, err := fs.ReadDir(fixtures.FS, "conformance")
-	if err != nil {
-		return nil, err
-	}
+	dirs := []string{"conformance", "conformance/nonstatement"}
 	var out []*Fixture
-	for _, e := range entries {
-		if !strings.HasSuffix(e.Name(), ".json") {
-			continue
-		}
-		b, err := fs.ReadFile(fixtures.FS, "conformance/"+e.Name())
+	for _, dir := range dirs {
+		entries, err := fs.ReadDir(fixtures.FS, dir)
 		if err != nil {
 			return nil, err
 		}
-		var f Fixture
-		if err := json.Unmarshal(b, &f); err != nil {
-			return nil, fmt.Errorf("%s: %w", e.Name(), err)
+		for _, e := range entries {
+			if !strings.HasSuffix(e.Name(), ".json") {
+				continue
+			}
+			b, err := fs.ReadFile(fixtures.FS, dir+"/"+e.Name())
+			if err != nil {
+				return nil, err
+			}
+			var f Fixture
+			if err := json.Unmarshal(b, &f); err != nil {
+				return nil, fmt.Errorf("%s: %w", e.Name(), err)
+			}
+			out = append(out, &f)
 		}
-		out = append(out, &f)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out, nil

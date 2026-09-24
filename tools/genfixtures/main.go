@@ -33,6 +33,7 @@ func main() {
 	names := map[string]bool{}
 	corpus := append(chapters.Design(), chapters.Compare()...)
 	corpus = append(corpus, chapters.Why()...)
+	corpus = append(corpus, chapters.Graph()...)
 	for _, f := range corpus {
 		if names[f.Name] {
 			panic("duplicate fixture name " + f.Name)
@@ -42,7 +43,14 @@ func main() {
 		if err != nil {
 			panic(err)
 		}
-		if err := os.WriteFile(filepath.Join(*out, f.Name+".json"), append(b, '\n'), 0o644); err != nil {
+		rel := f.Name + ".json"
+		if f.Dir != "" {
+			rel = f.Dir + "/" + f.Name + ".json"
+			if err := os.MkdirAll(filepath.Join(*out, f.Dir), 0o755); err != nil {
+				panic(err)
+			}
+		}
+		if err := os.WriteFile(filepath.Join(*out, rel), append(b, '\n'), 0o644); err != nil {
 			panic(err)
 		}
 	}

@@ -18,6 +18,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -75,9 +76,20 @@ type Fixture struct {
 	Input        json.RawMessage   `json:"input"`
 }
 
-// LoadFixtures reads every *.json fixture under dir, sorted by name.
+// LoadFixtures reads every *.json fixture under dir, recursively (the
+// nonstatement/ subdirectory holds the deliberately non-statement payloads
+// the frozen contract tests' flat walk skips), sorted by path.
 func LoadFixtures(dir string) ([]*Fixture, error) {
-	paths, err := filepath.Glob(filepath.Join(dir, "*.json"))
+	var paths []string
+	err := filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if !d.IsDir() && strings.HasSuffix(p, ".json") {
+			paths = append(paths, p)
+		}
+		return nil
+	})
 	if err != nil {
 		return nil, err
 	}

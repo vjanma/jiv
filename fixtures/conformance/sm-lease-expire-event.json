@@ -1,0 +1,55 @@
+{
+  "name": "sm-lease-expire-event",
+  "description": "A lease.expire state-change event is accepted: expiry is a recorded transition, not only a clock comparison (D-14).",
+  "type": "happy",
+  "requirements": [
+    "G-8",
+    "FR-103"
+  ],
+  "invariants": [
+    "G-8"
+  ],
+  "expect": {
+    "ok": true
+  },
+  "keys": {
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "1111111111111111111111111111111111111111"
+  },
+  "ledger": [
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzY2hlbWEuanNvbiJdLCJnb2FsIjoiaG9sZCB0aGUgc2NoZW1hIiwicHJldiI6bnVsbCwicHJpbmNpcGFsIjoidXNlcjpmaXh0dXJlQGppdi5kZXYifSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vaml2LmRldi9pbnRlbnQvdjAiLCJzdWJqZWN0IjpbeyJkaWdlc3QiOnsic2hhMjU2IjoiZWJmMzVhNTZlNjY3MGYyNDU1NDZlYjczMWM1ZGQ3ZGUxN2YyZmQ0YjFlNGQzMjdhNTRiMmNlZjcwZjZkZDI5OSJ9LCJuYW1lIjoiZ29hbCJ9XX0=",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "eLWalmBwNRsgoRDIicaS3Jw8TlZ2d1hM/MRdoYMb5nce3DuUx8IdY8D242/KGFSOtuESO6txNP5FJvbzpmpFDQ=="
+        }
+      ]
+    },
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiZXhwaXJlcyI6IjIwMjYtMDktMDNUMTQ6MDA6MDBaIiwiZ3JhbnRlZCI6IjIwMjYtMDktMDNUMTA6MDU6MDBaIiwiaG9sZGVyIjoic2hhMjU2OmQ1NWE5ZmQyYTliNjMwOTUyM2Q4ODNhMDY2ZjNjOThiZGM4NTQ4ZmYwMzQ3OGRlMGExNWMzMTRkYTllOTUxYWMiLCJwYXRoIjoic2NoZW1hLmpzb24iLCJwYXRoX2NsYXNzIjoiKiovc2NoZW1hLmpzb24iLCJwcmV2Ijoic2hhMjU2OmQ1NWE5ZmQyYTliNjMwOTUyM2Q4ODNhMDY2ZjNjOThiZGM4NTQ4ZmYwMzQ3OGRlMGExNWMzMTRkYTllOTUxYWMifSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vaml2LmRldi9sZWFzZS92MCIsInN1YmplY3QiOlt7ImRpZ2VzdCI6eyJzaGEyNTYiOiI5ZmNkZTMyNmQxMjdmNzQxOTRmNzBlNTYzYmRmMmMxMThjNTFiNzE5YzMwOGYwMTViOGViMDIwNGE5YTU1MmZiIn0sIm5hbWUiOiJwYXRoIn1dfQ==",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "FvqPRNUGwb9L6aS+cKYJxYN4H6qJZFWL0pTKJuA+off63cf1yCMcpX95EC1E/P8XUN7vdzNdmiI7lZ1Idj+QAQ=="
+        }
+      ]
+    }
+  ],
+  "input": {
+    "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiYWN0aW9uIjoibGVhc2UuZXhwaXJlIiwiYXQiOiIyMDI2LTA5LTAzVDEwOjA1OjAwWiIsImV4aXQiOjAsIm9mIjp7ImlkIjoic2hhMjU2OmJiMWZjYTJhODNkZTU0ZmIzMzMzZDNlNDY4OWUwYTdmMDk2YTc5ZmVkZTA4ZmQyZTM0ZWM3NjBmOWMzNTJjZDAiLCJraW5kIjoibGVhc2UifSwicHJldiI6InNoYTI1NjpiYjFmY2EyYTgzZGU1NGZiMzMzM2QzZTQ2ODllMGE3ZjA5NmE3OWZlZGUwOGZkMmUzNGVjNzYwZjljMzUyY2QwIiwic2VxIjowLCJ0b29sIjp7Im5hbWUiOiJqaXYifX0sInByZWRpY2F0ZVR5cGUiOiJodHRwczovL2ppdi5kZXYvZXZlbnQvdjAiLCJzdWJqZWN0IjpbeyJkaWdlc3QiOnsic2hhMjU2IjoiYmIxZmNhMmE4M2RlNTRmYjMzMzNkM2U0Njg5ZTBhN2YwOTZhNzlmZWRlMDhmZDJlMzRlYzc2MGY5YzM1MmNkMCJ9LCJuYW1lIjoibGVhc2UifV19",
+    "payloadType": "application/vnd.in-toto+json",
+    "signatures": [
+      {
+        "keyid": "user:fixture@jiv.dev",
+        "sig": "UEaRUcXaZA3ANxuLTFoRSVwIsuGPLMODZHgtk2gymbazGitYvsbcYN8bMZi0lFiu4qSENAXNwJCbXIN5rNTQAQ=="
+      }
+    ]
+  }
+}

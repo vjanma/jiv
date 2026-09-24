@@ -1,0 +1,65 @@
+{
+  "name": "sm-lease-expired-regrant",
+  "description": "After a lease's expiry instant passes, another intent's lease on the same path is accepted: expiry frees a path without a state event (FR-103).",
+  "type": "boundary",
+  "requirements": [
+    "G-8",
+    "FR-103"
+  ],
+  "invariants": [
+    "G-8"
+  ],
+  "expect": {
+    "ok": true
+  },
+  "keys": {
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "1111111111111111111111111111111111111111"
+  },
+  "ledger": [
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzY2hlbWEuanNvbiJdLCJnb2FsIjoiaG9sZCB0aGUgc2NoZW1hIiwicHJldiI6bnVsbCwicHJpbmNpcGFsIjoidXNlcjpmaXh0dXJlQGppdi5kZXYifSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vaml2LmRldi9pbnRlbnQvdjAiLCJzdWJqZWN0IjpbeyJkaWdlc3QiOnsic2hhMjU2IjoiZWJmMzVhNTZlNjY3MGYyNDU1NDZlYjczMWM1ZGQ3ZGUxN2YyZmQ0YjFlNGQzMjdhNTRiMmNlZjcwZjZkZDI5OSJ9LCJuYW1lIjoiZ29hbCJ9XX0=",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "eLWalmBwNRsgoRDIicaS3Jw8TlZ2d1hM/MRdoYMb5nce3DuUx8IdY8D242/KGFSOtuESO6txNP5FJvbzpmpFDQ=="
+        }
+      ]
+    },
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiZXhwaXJlcyI6IjIwMjYtMDktMDNUMTA6MzA6MDBaIiwiZ3JhbnRlZCI6IjIwMjYtMDktMDNUMTA6MDU6MDBaIiwiaG9sZGVyIjoic2hhMjU2OmQ1NWE5ZmQyYTliNjMwOTUyM2Q4ODNhMDY2ZjNjOThiZGM4NTQ4ZmYwMzQ3OGRlMGExNWMzMTRkYTllOTUxYWMiLCJwYXRoIjoic2NoZW1hLmpzb24iLCJwYXRoX2NsYXNzIjoiKiovc2NoZW1hLmpzb24iLCJwcmV2Ijoic2hhMjU2OmQ1NWE5ZmQyYTliNjMwOTUyM2Q4ODNhMDY2ZjNjOThiZGM4NTQ4ZmYwMzQ3OGRlMGExNWMzMTRkYTllOTUxYWMifSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vaml2LmRldi9sZWFzZS92MCIsInN1YmplY3QiOlt7ImRpZ2VzdCI6eyJzaGEyNTYiOiI5ZmNkZTMyNmQxMjdmNzQxOTRmNzBlNTYzYmRmMmMxMThjNTFiNzE5YzMwOGYwMTViOGViMDIwNGE5YTU1MmZiIn0sIm5hbWUiOiJwYXRoIn1dfQ==",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "wHzveffMo+24wM4N9ka2XEKn5mPXauJic6SEYkOXEbiypcR0XBxh1OGcEyUZodylPK4Kc8ikSFfuirGr1WyqAQ=="
+        }
+      ]
+    },
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzY2hlbWEuanNvbiJdLCJnb2FsIjoiZWRpdCB0aGUgc2NoZW1hIHRvbyIsInByZXYiOiJzaGEyNTY6Mjk0OGYzOTczNjQ2MDVjNzE2YTNkNzg4NTVhNzA1ZjU3MjM5OTgxZTJmYjliMzE2MTA2NmMyMTY1NDg0YjA2MiIsInByaW5jaXBhbCI6InVzZXI6Zml4dHVyZUBqaXYuZGV2In0sInByZWRpY2F0ZVR5cGUiOiJodHRwczovL2ppdi5kZXYvaW50ZW50L3YwIiwic3ViamVjdCI6W3siZGlnZXN0Ijp7InNoYTI1NiI6ImMwNmQ5MWIxZTYwMWRiYzE2ZWZlNWUzZTRiYmJhMTc1ZmJkNmM1MDgxZTRiNTZkYjhjMDI4M2I4NTdlMmI3N2UifSwibmFtZSI6ImdvYWwifV19",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "D9M0HPSXXIfvK+IfibXaXp6G9WevRS0MHJelJPH7jcxQfhLZsEmtEO3RkK54KxsmQx1dRZ7LtG9F86PxonZNAQ=="
+        }
+      ]
+    }
+  ],
+  "input": {
+    "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiZXhwaXJlcyI6IjIwMjYtMDktMDNUMTQ6MDA6MDBaIiwiZ3JhbnRlZCI6IjIwMjYtMDktMDNUMTA6MDU6MDBaIiwiaG9sZGVyIjoic2hhMjU2OjJiOTQxNzRiMDg2ZDJkOWRmODYzMWNmNzgzM2UxNWJlMzk2ZWJmNzJiMTVmODI1OGQ5NDkwOWQ3Njg5ZmRjYTUiLCJwYXRoIjoic2NoZW1hLmpzb24iLCJwYXRoX2NsYXNzIjoiKiovc2NoZW1hLmpzb24iLCJwcmV2Ijoic2hhMjU2OjJiOTQxNzRiMDg2ZDJkOWRmODYzMWNmNzgzM2UxNWJlMzk2ZWJmNzJiMTVmODI1OGQ5NDkwOWQ3Njg5ZmRjYTUifSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vaml2LmRldi9sZWFzZS92MCIsInN1YmplY3QiOlt7ImRpZ2VzdCI6eyJzaGEyNTYiOiI5ZmNkZTMyNmQxMjdmNzQxOTRmNzBlNTYzYmRmMmMxMThjNTFiNzE5YzMwOGYwMTViOGViMDIwNGE5YTU1MmZiIn0sIm5hbWUiOiJwYXRoIn1dfQ==",
+    "payloadType": "application/vnd.in-toto+json",
+    "signatures": [
+      {
+        "keyid": "user:fixture@jiv.dev",
+        "sig": "MsN23U1wYgB9pXTkJDOqM5hnFeBvlbVx3UCX6lGB5wLcLiMMG1imMX6URhx/xOJfsN07TWyYPAyQDt52qTkjAw=="
+      }
+    ]
+  }
+}
