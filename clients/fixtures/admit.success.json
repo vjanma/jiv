@@ -1,0 +1,12 @@
+{
+  "claim": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+  "decision": "admit",
+  "policy": { "name": "default", "version": 0, "tier": "standard" },
+  "unmet": [],
+  "satisfied_by": ["sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"],
+  "text": "admitted under policy default@0; required checks satisfied: unit-tests (receipt sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee)",
+  "state": "admitted",
+  "intent": { "intent": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "state": "active" },
+  "siblings": [],
+  "mode": "local"
+}

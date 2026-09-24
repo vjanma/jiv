@@ -72,3 +72,55 @@ jobs:
             echo "::error::conformance/COVERAGE.md is stale — regenerate with: go run ./cmd/jivconf --bin <jiv> -matrix conformance/COVERAGE.md (never hand-edit the matrix)."
             exit 1
           fi
+
+  # WS9.2: the generated TS/Python clients are never hand-edited. CI
+  # regenerates both from the frozen contract and fails on drift, then runs
+  # each client's test suite against the shared contract fixtures.
+  clients-typescript:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: clients/typescript/package-lock.json
+      - name: Install (pinned via package-lock.json)
+        working-directory: clients/typescript
+        run: npm ci
+      - name: Regeneration drift check (generated code is never hand-edited)
+        working-directory: clients/typescript
+        run: |
+          ./regen.sh
+          if [ -n "$(git status --porcelain -- src/generated)" ]; then
+            echo "::error::clients/typescript/src/generated is stale or hand-edited — run clients/typescript/regen.sh (never hand-edit generated files)."
+            git --no-pager diff -- src/generated
+            exit 1
+          fi
+      - name: Test (typecheck + suite over contract fixtures)
+        working-directory: clients/typescript
+        run: npm test
+
+  clients-python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install pinned toolchain
+        run: pip install -r clients/python/requirements-dev.txt
+      - name: Regeneration drift check (generated code is never hand-edited)
+        working-directory: clients/python
+        run: |
+          ./regen.sh
+          if [ -n "$(git status --porcelain -- jiv_client)" ]; then
+            echo "::error::clients/python/jiv_client is stale or hand-edited — run clients/python/regen.sh (never hand-edit generated files)."
+            git --no-pager diff -- clients/python/jiv_client
+            exit 1
+          fi
+      - name: Install package
+        run: pip install -e clients/python
+      - name: Test (suite over contract fixtures)
+        working-directory: clients/python
+        run: python -m pytest tests/
