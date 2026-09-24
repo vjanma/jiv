@@ -46,3 +46,4 @@
 | T-62 | Regeneration verifier | todo | out of tonight's scope |
 | T-63 | Adversarial fixtures, benchmarks | todo | out of tonight's scope |
 | T-64 | Design-partner deployment | todo | out of tonight's scope |
+| WS1.2 | Offline verification tooling (jiv verify-chain, public key bundle export, independent python verifier) | done | internal/verifychain + internal/sign ExportPublic + cmd/jiv tooling commands; tools/verifychain/verifychain.py (RFC 8032 self-tested) verifies implementation-produced ledgers independently (NFR-03, SC-04); valid-chain-signatures fixture; quickstart epilogue |

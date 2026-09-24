@@ -72,7 +72,7 @@ $ jiv init
 
 $ jiv intend &quot;make CSV parser streaming&quot; --footprint &quot;src/parser/**&quot;
 {
-  &quot;intent&quot;: &quot;sha256:d8f8e18b64ea9c7e7c6c2cd90fbebb6d0966d4d95e2548ec31d0b79d8193014e&quot;,
+  &quot;intent&quot;: &quot;sha256:18d0f40e303c706c379e004d241626fa68fe2e978241cbbb23026b96c4ca8d05&quot;,
   &quot;goal&quot;: &quot;make CSV parser streaming&quot;,
   &quot;footprint&quot;: [
     &quot;src/parser/**&quot;
@@ -80,7 +80,7 @@ $ jiv intend &quot;make CSV parser streaming&quot; --footprint &quot;src/parser/
   &quot;external&quot;: [],
   &quot;principal&quot;: &quot;user:vj@example.com&quot;,
   &quot;state&quot;: &quot;open&quot;,
-  &quot;created&quot;: &quot;2026-09-24T22:45:47Z&quot;,
+  &quot;created&quot;: &quot;2026-09-24T23:45:20Z&quot;,
   &quot;advice&quot;: {
     &quot;overlapping&quot;: [],
     &quot;overlapping_empty_because&quot;: &quot;no other open intent has a footprint overlapping src/parser/**&quot;,
@@ -100,8 +100,8 @@ $ jiv intend &quot;make CSV parser streaming&quot; --footprint &quot;src/parser/
 
 $ jiv adopt --host git-worktree --locator ../wt-a --intent $I
 {
-  &quot;attempt&quot;: &quot;sha256:2901cde4da02dd8e61012e53a510c169ac49462fe4c87bcf1df3002a8a560f2e&quot;,
-  &quot;intent&quot;: &quot;sha256:d8f8e18b64ea9c7e7c6c2cd90fbebb6d0966d4d95e2548ec31d0b79d8193014e&quot;,
+  &quot;attempt&quot;: &quot;sha256:07abc2edefee18cd2a8cc58ec40c55c777848ed44f2b62858d83476f7b51745f&quot;,
+  &quot;intent&quot;: &quot;sha256:18d0f40e303c706c379e004d241626fa68fe2e978241cbbb23026b96c4ca8d05&quot;,
   &quot;producer&quot;: &quot;agent:git-worktree/wt-a&quot;,
   &quot;host&quot;: {
     &quot;kind&quot;: &quot;git-worktree&quot;,
@@ -114,21 +114,21 @@ $ jiv adopt --host git-worktree --locator ../wt-a --intent $I
     },
     &quot;commit&quot;: {
       &quot;kind&quot;: &quot;git-commit-sha1&quot;,
-      &quot;value&quot;: &quot;9301f41fe1798e56d978170b10f6f5f8230916de&quot;
+      &quot;value&quot;: &quot;16f9075ba8d3da49973f04c54bfe9a0fab16d4f6&quot;
     }
   },
   &quot;coverage&quot;: &quot;tree-only&quot;,
   &quot;state&quot;: &quot;adopted&quot;,
-  &quot;created&quot;: &quot;2026-09-24T22:45:47Z&quot;
+  &quot;created&quot;: &quot;2026-09-24T23:45:20Z&quot;
 }
 
 $ # ... agent edits in ../wt-a ...
 
 $ jiv claim --attempt $A --stamp --fulfills --rationale &quot;stream lines instead of reading the whole file&quot;
 {
-  &quot;claim&quot;: &quot;sha256:927ae5a30076c107aa1fd49945aebce903e92856f27a51bba3032379fe2631cd&quot;,
-  &quot;intent&quot;: &quot;sha256:d8f8e18b64ea9c7e7c6c2cd90fbebb6d0966d4d95e2548ec31d0b79d8193014e&quot;,
-  &quot;attempt&quot;: &quot;sha256:2901cde4da02dd8e61012e53a510c169ac49462fe4c87bcf1df3002a8a560f2e&quot;,
+  &quot;claim&quot;: &quot;sha256:4ae66baaae4879c9040d5277fad0eeb4b79ad37dc7989b68a4d1064ce872b235&quot;,
+  &quot;intent&quot;: &quot;sha256:18d0f40e303c706c379e004d241626fa68fe2e978241cbbb23026b96c4ca8d05&quot;,
+  &quot;attempt&quot;: &quot;sha256:07abc2edefee18cd2a8cc58ec40c55c777848ed44f2b62858d83476f7b51745f&quot;,
   &quot;producer&quot;: &quot;agent:git-worktree/wt-a&quot;,
   &quot;base&quot;: {
     &quot;tree&quot;: {
@@ -137,7 +137,7 @@ $ jiv claim --attempt $A --stamp --fulfills --rationale &quot;stream lines inste
     },
     &quot;commit&quot;: {
       &quot;kind&quot;: &quot;git-commit-sha1&quot;,
-      &quot;value&quot;: &quot;9301f41fe1798e56d978170b10f6f5f8230916de&quot;
+      &quot;value&quot;: &quot;16f9075ba8d3da49973f04c54bfe9a0fab16d4f6&quot;
     }
   },
   &quot;candidate&quot;: {
@@ -147,7 +147,7 @@ $ jiv claim --attempt $A --stamp --fulfills --rationale &quot;stream lines inste
     },
     &quot;commit&quot;: {
       &quot;kind&quot;: &quot;git-commit-sha1&quot;,
-      &quot;value&quot;: &quot;d76302b2ab7c356496137cf9b08e2630633c2042&quot;
+      &quot;value&quot;: &quot;f368f9a119bd5bc92eabe15ff25a20c75e3b260f&quot;
     }
   },
   &quot;changed_paths&quot;: [
@@ -158,26 +158,26 @@ $ jiv claim --attempt $A --stamp --fulfills --rationale &quot;stream lines inste
   &quot;authorship&quot;: &quot;unknown (tree-only)&quot;,
   &quot;siblings&quot;: [],
   &quot;siblings_empty_because&quot;: &quot;no other attempt has claimed against this intent&quot;,
-  &quot;tree_ref&quot;: &quot;refs/jiv/claims/927ae5a30076c107aa1fd49945aebce903e92856f27a51bba3032379fe2631cd&quot;,
-  &quot;expires&quot;: &quot;2026-10-24T22:45:47Z&quot;,
+  &quot;tree_ref&quot;: &quot;refs/jiv/claims/4ae66baaae4879c9040d5277fad0eeb4b79ad37dc7989b68a4d1064ce872b235&quot;,
+  &quot;expires&quot;: &quot;2026-10-24T23:45:20Z&quot;,
   &quot;rationale&quot;: [
     &quot;sha256:bb4291996363b4dd25fd6ed2a175014c2a8c1ccbac6d45cd03130ac842c55d7f&quot;
   ],
   &quot;commit&quot;: {
     &quot;kind&quot;: &quot;git-commit-sha1&quot;,
-    &quot;value&quot;: &quot;d76302b2ab7c356496137cf9b08e2630633c2042&quot;
+    &quot;value&quot;: &quot;f368f9a119bd5bc92eabe15ff25a20c75e3b260f&quot;
   },
-  &quot;trailer&quot;: &quot;Jiv-Claim: sha256:927ae5a30076c107aa1fd49945aebce903e92856f27a51bba3032379fe2631cd&quot;,
+  &quot;trailer&quot;: &quot;Jiv-Claim: sha256:4ae66baaae4879c9040d5277fad0eeb4b79ad37dc7989b68a4d1064ce872b235&quot;,
   &quot;state&quot;: &quot;recorded&quot;,
   &quot;fulfills&quot;: true,
-  &quot;created&quot;: &quot;2026-09-24T22:45:47Z&quot;,
+  &quot;created&quot;: &quot;2026-09-24T23:45:20Z&quot;,
   &quot;swept_expired_refs&quot;: []
 }
 
 $ git -C ../wt-a log -1 --format=%B
 make CSV parser streaming
 
-Jiv-Claim: sha256:927ae5a30076c107aa1fd49945aebce903e92856f27a51bba3032379fe2631cd
+Jiv-Claim: sha256:4ae66baaae4879c9040d5277fad0eeb4b79ad37dc7989b68a4d1064ce872b235
 
 
 $ jiv verify $C --wait
@@ -188,14 +188,14 @@ $ jiv verify $C --wait
   },
   &quot;per_claim&quot;: [
     {
-      &quot;claim&quot;: &quot;sha256:927ae5a30076c107aa1fd49945aebce903e92856f27a51bba3032379fe2631cd&quot;,
+      &quot;claim&quot;: &quot;sha256:4ae66baaae4879c9040d5277fad0eeb4b79ad37dc7989b68a4d1064ce872b235&quot;,
       &quot;tier&quot;: &quot;standard&quot;,
       &quot;required&quot;: [
         &quot;ci&quot;
       ],
       &quot;receipts&quot;: [
         {
-          &quot;receipt&quot;: &quot;sha256:e2b82b5dc8cb06bccac79d095a74fb9037652d5858c5fafa3c693312d85b1ed5&quot;,
+          &quot;receipt&quot;: &quot;sha256:d9ec15b94f650561e9b95dbb80f46ed4d323eb797614a69a222cb9f5b36bdb17&quot;,
           &quot;check&quot;: &quot;ci&quot;,
           &quot;check_version&quot;: &quot;1c63f1b6afd7&quot;,
           &quot;verifier&quot;: &quot;verifier:shell/ci&quot;,
@@ -209,10 +209,10 @@ $ jiv verify $C --wait
           &quot;executions&quot;: 1,
           &quot;reused&quot;: false,
           &quot;evidence&quot;: [
-            &quot;sha256:cae0724b5fb34c0c5bb91bcc51255f624d0e92ef72db1c4dc77f109fccf39264&quot;
+            &quot;sha256:cf369dfaa0b3e33e23156dd203d7c540f7fee87b4fedec65540d8623faa96016&quot;
           ],
-          &quot;issued&quot;: &quot;2026-09-24T22:45:47Z&quot;,
-          &quot;expires&quot;: &quot;2026-12-23T22:45:47Z&quot;
+          &quot;issued&quot;: &quot;2026-09-24T23:45:20Z&quot;,
+          &quot;expires&quot;: &quot;2026-12-23T23:45:20Z&quot;
         }
       ],
       &quot;memo_hits&quot;: 0,
@@ -225,7 +225,7 @@ $ jiv verify $C --wait
 
 $ jiv admit $C --mode local
 {
-  &quot;claim&quot;: &quot;sha256:927ae5a30076c107aa1fd49945aebce903e92856f27a51bba3032379fe2631cd&quot;,
+  &quot;claim&quot;: &quot;sha256:4ae66baaae4879c9040d5277fad0eeb4b79ad37dc7989b68a4d1064ce872b235&quot;,
   &quot;decision&quot;: &quot;admit&quot;,
   &quot;policy&quot;: {
     &quot;name&quot;: &quot;default&quot;,
@@ -234,40 +234,40 @@ $ jiv admit $C --mode local
   },
   &quot;unmet&quot;: [],
   &quot;unmet_empty_because&quot;: &quot;every rule of tier standard is satisfied&quot;,
-  &quot;text&quot;: &quot;admitted under policy default@0 (tier standard, 1 of 1 checks); refs/heads/main fast-forwarded to d76302b2ab7c&quot;,
-  &quot;admission&quot;: &quot;sha256:ca735369db48fbc5f916166b96885a703069bac525073a5f490c6911439c4a4c&quot;,
+  &quot;text&quot;: &quot;admitted under policy default@0 (tier standard, 1 of 1 checks); refs/heads/main fast-forwarded to f368f9a119bd&quot;,
+  &quot;admission&quot;: &quot;sha256:5f279d73a0d6a7f7861cdb4c0c8b60cf59500e6013e4595eac2ad746e6387cca&quot;,
   &quot;produced&quot;: {
     &quot;commit&quot;: {
       &quot;kind&quot;: &quot;git-commit-sha1&quot;,
-      &quot;value&quot;: &quot;d76302b2ab7c356496137cf9b08e2630633c2042&quot;
+      &quot;value&quot;: &quot;f368f9a119bd5bc92eabe15ff25a20c75e3b260f&quot;
     },
     &quot;ref&quot;: &quot;refs/heads/main&quot;,
     &quot;mover&quot;: &quot;user:vj@example.com&quot;
   },
   &quot;state&quot;: &quot;admitted&quot;,
   &quot;intent&quot;: {
-    &quot;intent&quot;: &quot;sha256:d8f8e18b64ea9c7e7c6c2cd90fbebb6d0966d4d95e2548ec31d0b79d8193014e&quot;,
+    &quot;intent&quot;: &quot;sha256:18d0f40e303c706c379e004d241626fa68fe2e978241cbbb23026b96c4ca8d05&quot;,
     &quot;state&quot;: &quot;fulfilled&quot;
   },
   &quot;siblings&quot;: [],
   &quot;satisfied_by&quot;: [
-    &quot;sha256:e2b82b5dc8cb06bccac79d095a74fb9037652d5858c5fafa3c693312d85b1ed5&quot;
+    &quot;sha256:d9ec15b94f650561e9b95dbb80f46ed4d323eb797614a69a222cb9f5b36bdb17&quot;
   ],
   &quot;mode&quot;: &quot;local&quot;
 }
 
 $ git log --oneline main
-d76302b make CSV parser streaming
-9301f41 initial parser
+f368f9a make CSV parser streaming
+16f9075 initial parser
 
 $ jiv why src/parser/reader.py:1 --human
 record: chain
 admission:
   text: admitted under policy default@0 (tier standard)
   decision: admit
-  admission: sha256:ca735369db48fbc5f916166b96885a703069bac525073a5f490c6911439c4a4c
+  admission: sha256:5f279d73a0d6a7f7861cdb4c0c8b60cf59500e6013e4595eac2ad746e6387cca
   commit_reachable_from_durable_line: true
-  created: 2026-09-24T22:45:47Z
+  created: 2026-09-24T23:45:20Z
   mode: local
   policy:
     name: default
@@ -276,21 +276,21 @@ admission:
   produced:
     commit:
       kind: git-commit-sha1
-      value: d76302b2ab7c356496137cf9b08e2630633c2042
+      value: f368f9a119bd5bc92eabe15ff25a20c75e3b260f
     mover: user:vj@example.com
     ref: refs/heads/main
-audit: sha256:7e2354134ca0d9a838c392be97edeaaad49c1b7cb6ba742bce83d713faac734a
+audit: sha256:0b6ab042d154b3e800f80e427c218936b74b7a0c89c90240be841489eaa50001
 chain:
-  - sha256:927ae5a30076c107aa1fd49945aebce903e92856f27a51bba3032379fe2631cd
-  - sha256:ca735369db48fbc5f916166b96885a703069bac525073a5f490c6911439c4a4c
-  - sha256:d8f8e18b64ea9c7e7c6c2cd90fbebb6d0966d4d95e2548ec31d0b79d8193014e
-  - sha256:e2b82b5dc8cb06bccac79d095a74fb9037652d5858c5fafa3c693312d85b1ed5
+  - sha256:4ae66baaae4879c9040d5277fad0eeb4b79ad37dc7989b68a4d1064ce872b235
+  - sha256:5f279d73a0d6a7f7861cdb4c0c8b60cf59500e6013e4595eac2ad746e6387cca
+  - sha256:18d0f40e303c706c379e004d241626fa68fe2e978241cbbb23026b96c4ca8d05
+  - sha256:d9ec15b94f650561e9b95dbb80f46ed4d323eb797614a69a222cb9f5b36bdb17
 claim:
   state: admitted
   base:
     commit:
       kind: git-commit-sha1
-      value: 9301f41fe1798e56d978170b10f6f5f8230916de
+      value: 16f9075ba8d3da49973f04c54bfe9a0fab16d4f6
     tree:
       kind: git-tree-sha1
       value: 852333f2211eaf8b7632fb111da6c4d26e8c1d00
@@ -300,9 +300,9 @@ claim:
       value: c56a4c9e53170b7d954fd3a38264da0badf703f6
   changed_paths:
     - src/parser/reader.py
-  claim: sha256:927ae5a30076c107aa1fd49945aebce903e92856f27a51bba3032379fe2631cd
+  claim: sha256:4ae66baaae4879c9040d5277fad0eeb4b79ad37dc7989b68a4d1064ce872b235
   coverage: tree-only
-  created: 2026-09-24T22:45:47Z
+  created: 2026-09-24T23:45:20Z
   fulfills: true
   host: git-worktree:../wt-a
   principal: user:vj@example.com
@@ -311,35 +311,35 @@ claim:
     - producer-supplied sha256:bb4291996363b4dd25fd6ed2a175014c2a8c1ccbac6d45cd03130ac842c55d7f
 intent:
   state: fulfilled
-  created: 2026-09-24T22:45:47Z
+  created: 2026-09-24T23:45:20Z
   external: (none)
   footprint:
     - src/parser/**
   goal: make CSV parser streaming
-  intent: sha256:d8f8e18b64ea9c7e7c6c2cd90fbebb6d0966d4d95e2548ec31d0b79d8193014e
+  intent: sha256:18d0f40e303c706c379e004d241626fa68fe2e978241cbbb23026b96c4ca8d05
   principal: user:vj@example.com
 receipts:
   -
     check: ci
     check_version: 1c63f1b6afd7
     evidence:
-      - sha256:cae0724b5fb34c0c5bb91bcc51255f624d0e92ef72db1c4dc77f109fccf39264
+      - sha256:cf369dfaa0b3e33e23156dd203d7c540f7fee87b4fedec65540d8623faa96016
     executions: 1
-    expires: 2026-12-23T22:45:47Z
+    expires: 2026-12-23T23:45:20Z
     final_state: pass
-    issued: 2026-09-24T22:45:47Z
+    issued: 2026-09-24T23:45:20Z
     memo_key: 9dcde5944e7c3759c20e0f0f4ef6fdb8b9136264c1618b9af7315bbe847a3acc
     policy:
       name: default
       version: 0
-    receipt: sha256:e2b82b5dc8cb06bccac79d095a74fb9037652d5858c5fafa3c693312d85b1ed5
+    receipt: sha256:d9ec15b94f650561e9b95dbb80f46ed4d323eb797614a69a222cb9f5b36bdb17
     reused: false
     status: pass
     verifier: verifier:shell/ci
 resolved:
-  claim: sha256:927ae5a30076c107aa1fd49945aebce903e92856f27a51bba3032379fe2631cd
-  commit: d76302b2ab7c356496137cf9b08e2630633c2042
-  trailer: sha256:927ae5a30076c107aa1fd49945aebce903e92856f27a51bba3032379fe2631cd
+  claim: sha256:4ae66baaae4879c9040d5277fad0eeb4b79ad37dc7989b68a4d1064ce872b235
+  commit: f368f9a119bd5bc92eabe15ff25a20c75e3b260f
+  trailer: sha256:4ae66baaae4879c9040d5277fad0eeb4b79ad37dc7989b68a4d1064ce872b235
 siblings_empty_because: no other claim serves this intent
 target: src/parser/reader.py:1
 
@@ -356,16 +356,16 @@ $ jiv why src/parser/reader.py:1 --budget 120
     }
   },
   &quot;admission&quot;: {
-    &quot;id&quot;: &quot;sha256:ca735369db48fbc5f916166b96885a703069bac525073a5f490c6911439c4a4c&quot;,
+    &quot;id&quot;: &quot;sha256:5f279d73a0d6a7f7861cdb4c0c8b60cf59500e6013e4595eac2ad746e6387cca&quot;,
     &quot;omitted&quot;: &quot;object truncated&quot;
   },
-  &quot;audit&quot;: &quot;sha256:13b6e31f25c7979a7c8eca5d405704b6b2d76b024b2de4d4e2a4af938c65490b&quot;,
+  &quot;audit&quot;: &quot;sha256:4305e46a4b88bc7283c0c13d972edb56dc116c70865110b4e59cd250c9bdee06&quot;,
   &quot;claim&quot;: {
-    &quot;id&quot;: &quot;sha256:927ae5a30076c107aa1fd49945aebce903e92856f27a51bba3032379fe2631cd&quot;,
+    &quot;id&quot;: &quot;sha256:4ae66baaae4879c9040d5277fad0eeb4b79ad37dc7989b68a4d1064ce872b235&quot;,
     &quot;omitted&quot;: &quot;object truncated&quot;
   },
   &quot;intent&quot;: {
-    &quot;id&quot;: &quot;sha256:d8f8e18b64ea9c7e7c6c2cd90fbebb6d0966d4d95e2548ec31d0b79d8193014e&quot;,
+    &quot;id&quot;: &quot;sha256:18d0f40e303c706c379e004d241626fa68fe2e978241cbbb23026b96c4ca8d05&quot;,
     &quot;omitted&quot;: &quot;object truncated&quot;
   },
   &quot;record&quot;: &quot;chain&quot;,
@@ -377,6 +377,23 @@ error E_SCHEMA: two or more claims are required, got 1
   what failed: compare aligns sibling claims side by side (FR-704); a single claim has nothing to be compared against
   why:         name at least two sibling claim ids
   try:         jiv compare &lt;claim-a&gt; &lt;claim-b&gt;
+
+$ jiv key-export --out keys.public.json
+{
+  &quot;identities&quot;: 4,
+  &quot;wrote&quot;: &quot;keys.public.json&quot;
+}
+
+$ jiv verify-chain --keys keys.public.json --human
+chain ok: 8 nodes, 8 signatures ok against the key bundle (offline)
+  seq 1   intent    chain ok sig ok (user:vj@example.com)
+  seq 2   attempt   chain ok sig ok (agent:git-worktree/wt-a)
+  seq 3   claim     chain ok sig ok (agent:git-worktree/wt-a)
+  seq 4   policy-node chain ok sig ok (builtin:jiv)
+  seq 5   receipt   chain ok sig ok (verifier:shell/ci)
+  seq 6   admission chain ok sig ok (user:vj@example.com)
+  seq 7   audit     chain ok sig ok (user:vj@example.com)
+  seq 8   audit     chain ok sig ok (user:vj@example.com)
 
 $ # ledger and worktrees left at /tmp/jiv-quickstart
 </code></pre>
@@ -397,6 +414,8 @@ $ # ledger and worktrees left at /tmp/jiv-quickstart
     <tr><td><code>jiv why src/parser/reader.py:1 --human</code></td><td>Provenance for a line: the admission that introduced it, its claim, intent, receipts with policy versions, and an audit entry recording this query.</td><td>FR-701, FR-703</td></tr>
     <tr><td><code>jiv why &hellip; --budget 120</code></td><td>The same answer truncated to a token budget, with a steering message naming exactly what was omitted and how to request it.</td><td>FR-803</td></tr>
     <tr><td><code>jiv compare $C</code></td><td>A teaching error: named code, what failed, why, and what to do instead. Nothing is recorded. <code>compare</code> is real since T-51 — the single-claim error is the verb's own input rule; <code>revoke</code> remains an honest stub (T-52).</td><td>FR-802 (T-51, T-52)</td></tr>
+    <tr><td><code>jiv key-export --out keys.public.json</code></td><td>The public half of the keystore: identity, issuer, algorithm, public key — never private bytes. This bundle is everything a third party (or another machine) needs to verify signatures offline.</td><td>NFR-03, SC-04</td></tr>
+    <tr><td><code>jiv verify-chain --keys &hellip; --human</code></td><td>Offline verification: sequence continuity, prev links, statement digests, chain hashes, the derived head, and every DSSE Ed25519 signature — checked from the ledger file and the public bundle alone, with public tooling only. <code>tools/verifychain/verifychain.py</code> (pure python3 stdlib, RFC 8032 self-tested) is the same check written independently — no jiv code, no private state.</td><td>NFR-03, G-7, SC-04</td></tr>
   </tbody>
 </table>
 </div>
