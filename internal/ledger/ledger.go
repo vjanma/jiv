@@ -85,6 +85,19 @@ type Store interface {
 	// Verify walks the whole chain and refuses the first bad sequence
 	// with E_CORRUPT (NFR-02).
 	Verify(ctx context.Context) error
+	// SchemaVersion returns the ledger's applied schema version (WS6.3):
+	// the highest recorded migration version, 0 for a ledger created
+	// before migrations existed. The version lives in the ledger's own
+	// bookkeeping table — the main database for SQLite, the tenant schema
+	// for Postgres.
+	SchemaVersion(ctx context.Context) (int64, error)
+	// CheckSchemaVersion refuses with E_SCHEMA_MISMATCH when the ledger's
+	// applied schema version is not want. This is the version-mismatch
+	// refusal primitive WS6.6's local→shared push compares with: the
+	// pusher checks the receiver's version against its own before
+	// appending anything, and neither side touches a ledger laid out
+	// differently than the binary expects.
+	CheckSchemaVersion(ctx context.Context, want int64) error
 	// GuardAppendOnly installs the backend's Article V guard on the named
 	// index tables owned by other packages. The ledger's own tables are
 	// guarded when the schema is applied.
@@ -112,6 +125,30 @@ func CheckDigest(e Entry) error {
 		return ErrDigestMismatch(e.ID, e.Statement)
 	}
 	return nil
+}
+
+// RequireSchemaVersion is the shared refusal behind Store.CheckSchemaVersion:
+// a ledger whose applied schema version differs from want is refused with
+// E_SCHEMA_MISMATCH (WS6.3). A ledger newer than the binary must not be
+// touched — its layout is unknown here; an older one must be migrated
+// first (locally by opening it with jiv; on a shared ledger by running
+// the container's provisioning step).
+func RequireSchemaVersion(have, want int64) error {
+	if have == want {
+		return nil
+	}
+	return ErrSchemaVersionMismatch(have, want)
+}
+
+// ErrSchemaVersionMismatch refuses to read or write a ledger whose
+// recorded schema version does not match this binary's.
+func ErrSchemaVersionMismatch(have, want int64) error {
+	return errs.New("E_SCHEMA_MISMATCH",
+		"ledger schema version does not match this binary",
+		fmt.Sprintf("ledger schema v%d, this binary knows v%d", have, want),
+		"the ledger records its own schema version (WS6.3); reading or writing across schema versions would misinterpret rows",
+		"open the local ledger once with jiv to migrate it, or run the shared ledger's provisioning step (pg.Provision)").
+		With(map[string]any{"have": have, "want": want})
 }
 
 // ErrDigestMismatch rejects a node whose id does not equal the digest of
