@@ -1,0 +1,75 @@
+{
+  "name": "sm-lease-release-then-regrant",
+  "description": "After the holder releases the lease, another intent's lease on the same path is accepted: release is the legal transition that frees a path (FR-103).",
+  "type": "happy",
+  "requirements": [
+    "G-8",
+    "FR-103"
+  ],
+  "invariants": [
+    "G-8"
+  ],
+  "expect": {
+    "ok": true
+  },
+  "keys": {
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "1111111111111111111111111111111111111111"
+  },
+  "ledger": [
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzY2hlbWEuanNvbiJdLCJnb2FsIjoiaG9sZCB0aGUgc2NoZW1hIiwicHJldiI6bnVsbCwicHJpbmNpcGFsIjoidXNlcjpmaXh0dXJlQGppdi5kZXYifSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vaml2LmRldi9pbnRlbnQvdjAiLCJzdWJqZWN0IjpbeyJkaWdlc3QiOnsic2hhMjU2IjoiZWJmMzVhNTZlNjY3MGYyNDU1NDZlYjczMWM1ZGQ3ZGUxN2YyZmQ0YjFlNGQzMjdhNTRiMmNlZjcwZjZkZDI5OSJ9LCJuYW1lIjoiZ29hbCJ9XX0=",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "eLWalmBwNRsgoRDIicaS3Jw8TlZ2d1hM/MRdoYMb5nce3DuUx8IdY8D242/KGFSOtuESO6txNP5FJvbzpmpFDQ=="
+        }
+      ]
+    },
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiZXhwaXJlcyI6IjIwMjYtMDktMDNUMTQ6MDA6MDBaIiwiZ3JhbnRlZCI6IjIwMjYtMDktMDNUMTA6MDU6MDBaIiwiaG9sZGVyIjoic2hhMjU2OmQ1NWE5ZmQyYTliNjMwOTUyM2Q4ODNhMDY2ZjNjOThiZGM4NTQ4ZmYwMzQ3OGRlMGExNWMzMTRkYTllOTUxYWMiLCJwYXRoIjoic2NoZW1hLmpzb24iLCJwYXRoX2NsYXNzIjoiKiovc2NoZW1hLmpzb24iLCJwcmV2Ijoic2hhMjU2OmQ1NWE5ZmQyYTliNjMwOTUyM2Q4ODNhMDY2ZjNjOThiZGM4NTQ4ZmYwMzQ3OGRlMGExNWMzMTRkYTllOTUxYWMifSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vaml2LmRldi9sZWFzZS92MCIsInN1YmplY3QiOlt7ImRpZ2VzdCI6eyJzaGEyNTYiOiI5ZmNkZTMyNmQxMjdmNzQxOTRmNzBlNTYzYmRmMmMxMThjNTFiNzE5YzMwOGYwMTViOGViMDIwNGE5YTU1MmZiIn0sIm5hbWUiOiJwYXRoIn1dfQ==",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "FvqPRNUGwb9L6aS+cKYJxYN4H6qJZFWL0pTKJuA+off63cf1yCMcpX95EC1E/P8XUN7vdzNdmiI7lZ1Idj+QAQ=="
+        }
+      ]
+    },
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiYWN0aW9uIjoibGVhc2UucmVsZWFzZSIsImF0IjoiMjAyNi0wOS0wM1QxMDowNTowMFoiLCJleGl0IjowLCJvZiI6eyJpZCI6InNoYTI1NjpiYjFmY2EyYTgzZGU1NGZiMzMzM2QzZTQ2ODllMGE3ZjA5NmE3OWZlZGUwOGZkMmUzNGVjNzYwZjljMzUyY2QwIiwia2luZCI6ImxlYXNlIn0sInByZXYiOiJzaGEyNTY6YmIxZmNhMmE4M2RlNTRmYjMzMzNkM2U0Njg5ZTBhN2YwOTZhNzlmZWRlMDhmZDJlMzRlYzc2MGY5YzM1MmNkMCIsInNlcSI6MCwidG9vbCI6eyJuYW1lIjoiaml2In19LCJwcmVkaWNhdGVUeXBlIjoiaHR0cHM6Ly9qaXYuZGV2L2V2ZW50L3YwIiwic3ViamVjdCI6W3siZGlnZXN0Ijp7InNoYTI1NiI6ImJiMWZjYTJhODNkZTU0ZmIzMzMzZDNlNDY4OWUwYTdmMDk2YTc5ZmVkZTA4ZmQyZTM0ZWM3NjBmOWMzNTJjZDAifSwibmFtZSI6ImxlYXNlIn1dfQ==",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "IaMdYMgZqNOfllvNQEPGTiqyEDntrxTmvnhORWxYZ6oi2wuRo5lCuvD2hGWdYTXv6TytNatDn4BoksnuFfhwBQ=="
+        }
+      ]
+    },
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzY2hlbWEuanNvbiJdLCJnb2FsIjoiZWRpdCB0aGUgc2NoZW1hIHRvbyIsInByZXYiOiJzaGEyNTY6ZTdlYjY4NzVmN2VkMmZiNzUyNWJhNTFiMDQ5NTJjODUyMjkyZWNkYWM2MTE2MWNkM2M4ODBhMDY4YWJjYTQ0OCIsInByaW5jaXBhbCI6InVzZXI6Zml4dHVyZUBqaXYuZGV2In0sInByZWRpY2F0ZVR5cGUiOiJodHRwczovL2ppdi5kZXYvaW50ZW50L3YwIiwic3ViamVjdCI6W3siZGlnZXN0Ijp7InNoYTI1NiI6ImMwNmQ5MWIxZTYwMWRiYzE2ZWZlNWUzZTRiYmJhMTc1ZmJkNmM1MDgxZTRiNTZkYjhjMDI4M2I4NTdlMmI3N2UifSwibmFtZSI6ImdvYWwifV19",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "fc91Xb5ooD9MG97EFjvI5yNgvsVWMLsXO0QQmNFSeuClByBJjGxGCazpGVtDlJnEyx1otNy65zjWIWMTbSvXCw=="
+        }
+      ]
+    }
+  ],
+  "input": {
+    "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiZXhwaXJlcyI6IjIwMjYtMDktMDNUMTQ6MDA6MDBaIiwiZ3JhbnRlZCI6IjIwMjYtMDktMDNUMTA6MDU6MDBaIiwiaG9sZGVyIjoic2hhMjU2OjYzNGY1NGYxNjQ1MWIzYzM2M2JhMGQ0NTM0NWYxZTA0YTA5ZTNjYzA2OWIyYTAxOGQ1YWQzYTJlZTQ4ZTBiOWIiLCJwYXRoIjoic2NoZW1hLmpzb24iLCJwYXRoX2NsYXNzIjoiKiovc2NoZW1hLmpzb24iLCJwcmV2Ijoic2hhMjU2OjYzNGY1NGYxNjQ1MWIzYzM2M2JhMGQ0NTM0NWYxZTA0YTA5ZTNjYzA2OWIyYTAxOGQ1YWQzYTJlZTQ4ZTBiOWIifSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vaml2LmRldi9sZWFzZS92MCIsInN1YmplY3QiOlt7ImRpZ2VzdCI6eyJzaGEyNTYiOiI5ZmNkZTMyNmQxMjdmNzQxOTRmNzBlNTYzYmRmMmMxMThjNTFiNzE5YzMwOGYwMTViOGViMDIwNGE5YTU1MmZiIn0sIm5hbWUiOiJwYXRoIn1dfQ==",
+    "payloadType": "application/vnd.in-toto+json",
+    "signatures": [
+      {
+        "keyid": "user:fixture@jiv.dev",
+        "sig": "Gi0cPRJkoZoZQB5+X2gQEyyGsPM0P31adVV9R03iKRbIJSF6H+8wvKLFCzw94yXhvIY3jnPeCRoL9M9c/v8nAA=="
+      }
+    ]
+  }
+}

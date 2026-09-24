@@ -1,0 +1,36 @@
+{
+  "name": "dm-non-json-payload",
+  "description": "An envelope whose payload does not parse as JSON is rejected even under a valid signature (G-7, G-8).",
+  "type": "adversarial",
+  "requirements": [
+    "G-7",
+    "G-8"
+  ],
+  "invariants": [
+    "G-7",
+    "G-8"
+  ],
+  "expect": {
+    "error": "E_SCHEMA",
+    "ok": false
+  },
+  "keys": {
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "1111111111111111111111111111111111111111"
+  },
+  "ledger": null,
+  "input": {
+    "payload": "aml2IGNvbmZvcm1hbmNlOiB0aGlzIHBheWxvYWQgaXMgbm90IEpTT04u",
+    "payloadType": "application/vnd.in-toto+json",
+    "signatures": [
+      {
+        "keyid": "user:fixture@jiv.dev",
+        "sig": "NY+5ldi0R4KFVprEao6f1NOpQ/5u0TF3tP5x2jObZJwf8oxpUoz2hr/ODEuabawsg6bnz6iomvTvic4pRcMVDQ=="
+      }
+    ]
+  }
+}

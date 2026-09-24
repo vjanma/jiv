@@ -1,0 +1,55 @@
+{
+  "name": "g7-seeded-prefix-extended",
+  "description": "An intent chaining onto a two-envelope seeded prefix and naming the seeded genesis as its parent is accepted: chain continuity and edge resolution both cross the seeded boundary (G-7).",
+  "type": "boundary",
+  "requirements": [
+    "G-7",
+    "FR-106"
+  ],
+  "invariants": [
+    "G-7"
+  ],
+  "expect": {
+    "ok": true
+  },
+  "keys": {
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "1111111111111111111111111111111111111111"
+  },
+  "ledger": [
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzcmMvKioiXSwiZ29hbCI6InNlZWQgdGhlIGNvbmZvcm1hbmNlIHByZWZpeCIsInByZXYiOm51bGwsInByaW5jaXBhbCI6InVzZXI6Zml4dHVyZUBqaXYuZGV2In0sInByZWRpY2F0ZVR5cGUiOiJodHRwczovL2ppdi5kZXYvaW50ZW50L3YwIiwic3ViamVjdCI6W3siZGlnZXN0Ijp7InNoYTI1NiI6ImIxNjIyNGMyZmFkNWI3ZmJlMWJlODk5YTA1NjhiMmU3ZGMwNzRjNDI5NDNhM2FjMWRkMjMwZTI3MGY4YzI2N2EifSwibmFtZSI6ImdvYWwifV19",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "aChTiI5A7mayKifBevNtvfFe7tEyAGqX0xA0S6OhlMwUes6kItPUzcIGex1ntctXpFPGH+enp3QQLxd/yJHsBA=="
+        }
+      ]
+    },
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzcmMvKioiXSwiZ29hbCI6ImV4dGVuZCB0aGUgc2VlZGVkIGNoYWluIiwicHJldiI6InNoYTI1NjoxM2ZjNjg0Yjg5YmZmNjM4ODk4NGU5MzU1NTM3ZDhiZGFhOThkYWY4MzUzY2RjNWVmNDYyZjJiYTc4Y2RhMGU2IiwicHJpbmNpcGFsIjoidXNlcjpmaXh0dXJlQGppdi5kZXYifSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vaml2LmRldi9pbnRlbnQvdjAiLCJzdWJqZWN0IjpbeyJkaWdlc3QiOnsic2hhMjU2IjoiYzc1ZGU4NDFjODg3MTc0YmFhZDEyNjA3N2ExNmU4M2IyMjAwZTdkODNhNTY1M2UxY2EyMjQ5NTZhOGUzYWZlZCJ9LCJuYW1lIjoiZ29hbCJ9XX0=",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "1coa2a4vEqZ8r26coKiqgXYT1Y06uMCY99OTqseAOuEn5nA/4QyLUN9FLfpoJWAyYBQusvnPhLb58WRZOAYsBw=="
+        }
+      ]
+    }
+  ],
+  "input": {
+    "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzcmMvKioiXSwiZ29hbCI6Im9wZW4gYSBjaGlsZCBpbnRlbnQiLCJwYXJlbnQiOiJzaGEyNTY6MTNmYzY4NGI4OWJmZjYzODg5ODRlOTM1NTUzN2Q4YmRhYTk4ZGFmODM1M2NkYzVlZjQ2MmYyYmE3OGNkYTBlNiIsInByZXYiOiJzaGEyNTY6NjJiMmU1NDhlYjY1NmY0MzkwNjFkNzA1NmM2MWQzNDFiNjFkMWVlNTUzNTc0NWZkYjI2NzdiNGVjOTk2NGNiMCIsInByaW5jaXBhbCI6InVzZXI6Zml4dHVyZUBqaXYuZGV2In0sInByZWRpY2F0ZVR5cGUiOiJodHRwczovL2ppdi5kZXYvaW50ZW50L3YwIiwic3ViamVjdCI6W3siZGlnZXN0Ijp7InNoYTI1NiI6IjhhZjdjYjc0MGNmMmEzMmFmNTE3N2U3MDMyNmFkOTJhYmMwMTIwNjk1MmY5MzI3MmE4MzlhNmMwMDk5NTQzY2QifSwibmFtZSI6ImdvYWwifV19",
+    "payloadType": "application/vnd.in-toto+json",
+    "signatures": [
+      {
+        "keyid": "user:fixture@jiv.dev",
+        "sig": "Rb/IQT4JyyduMujpibGgtbO58nbxrjYAq+vhlt8vxhD/95DsBeoCKo8erPIbh1SyDDE/KUsE746h1fiie5FsBQ=="
+      }
+    ]
+  }
+}

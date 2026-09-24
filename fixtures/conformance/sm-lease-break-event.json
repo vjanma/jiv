@@ -1,0 +1,75 @@
+{
+  "name": "sm-lease-break-event",
+  "description": "After a lease.break event, another intent's lease on the same path is accepted: a security owner's break is the legal transition that frees a held path (FR-103, D-14).",
+  "type": "boundary",
+  "requirements": [
+    "G-8",
+    "FR-103"
+  ],
+  "invariants": [
+    "G-8"
+  ],
+  "expect": {
+    "ok": true
+  },
+  "keys": {
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "1111111111111111111111111111111111111111"
+  },
+  "ledger": [
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzY2hlbWEuanNvbiJdLCJnb2FsIjoiaG9sZCB0aGUgc2NoZW1hIiwicHJldiI6bnVsbCwicHJpbmNpcGFsIjoidXNlcjpmaXh0dXJlQGppdi5kZXYifSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vaml2LmRldi9pbnRlbnQvdjAiLCJzdWJqZWN0IjpbeyJkaWdlc3QiOnsic2hhMjU2IjoiZWJmMzVhNTZlNjY3MGYyNDU1NDZlYjczMWM1ZGQ3ZGUxN2YyZmQ0YjFlNGQzMjdhNTRiMmNlZjcwZjZkZDI5OSJ9LCJuYW1lIjoiZ29hbCJ9XX0=",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "eLWalmBwNRsgoRDIicaS3Jw8TlZ2d1hM/MRdoYMb5nce3DuUx8IdY8D242/KGFSOtuESO6txNP5FJvbzpmpFDQ=="
+        }
+      ]
+    },
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiZXhwaXJlcyI6IjIwMjYtMDktMDNUMTQ6MDA6MDBaIiwiZ3JhbnRlZCI6IjIwMjYtMDktMDNUMTA6MDU6MDBaIiwiaG9sZGVyIjoic2hhMjU2OmQ1NWE5ZmQyYTliNjMwOTUyM2Q4ODNhMDY2ZjNjOThiZGM4NTQ4ZmYwMzQ3OGRlMGExNWMzMTRkYTllOTUxYWMiLCJwYXRoIjoic2NoZW1hLmpzb24iLCJwYXRoX2NsYXNzIjoiKiovc2NoZW1hLmpzb24iLCJwcmV2Ijoic2hhMjU2OmQ1NWE5ZmQyYTliNjMwOTUyM2Q4ODNhMDY2ZjNjOThiZGM4NTQ4ZmYwMzQ3OGRlMGExNWMzMTRkYTllOTUxYWMifSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vaml2LmRldi9sZWFzZS92MCIsInN1YmplY3QiOlt7ImRpZ2VzdCI6eyJzaGEyNTYiOiI5ZmNkZTMyNmQxMjdmNzQxOTRmNzBlNTYzYmRmMmMxMThjNTFiNzE5YzMwOGYwMTViOGViMDIwNGE5YTU1MmZiIn0sIm5hbWUiOiJwYXRoIn1dfQ==",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "FvqPRNUGwb9L6aS+cKYJxYN4H6qJZFWL0pTKJuA+off63cf1yCMcpX95EC1E/P8XUN7vdzNdmiI7lZ1Idj+QAQ=="
+        }
+      ]
+    },
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiYWN0aW9uIjoibGVhc2UuYnJlYWsiLCJhdCI6IjIwMjYtMDktMDNUMTA6MDU6MDBaIiwiZXhpdCI6MCwib2YiOnsiaWQiOiJzaGEyNTY6YmIxZmNhMmE4M2RlNTRmYjMzMzNkM2U0Njg5ZTBhN2YwOTZhNzlmZWRlMDhmZDJlMzRlYzc2MGY5YzM1MmNkMCIsImtpbmQiOiJsZWFzZSJ9LCJwcmV2Ijoic2hhMjU2OmJiMWZjYTJhODNkZTU0ZmIzMzMzZDNlNDY4OWUwYTdmMDk2YTc5ZmVkZTA4ZmQyZTM0ZWM3NjBmOWMzNTJjZDAiLCJzZXEiOjAsInRvb2wiOnsibmFtZSI6ImppdiJ9fSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vaml2LmRldi9ldmVudC92MCIsInN1YmplY3QiOlt7ImRpZ2VzdCI6eyJzaGEyNTYiOiJiYjFmY2EyYTgzZGU1NGZiMzMzM2QzZTQ2ODllMGE3ZjA5NmE3OWZlZGUwOGZkMmUzNGVjNzYwZjljMzUyY2QwIn0sIm5hbWUiOiJsZWFzZSJ9XX0=",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "nrJwXYqiQBntSXOD261S3MOhC2M8o/iGpXPztpZ7q33ttZV/0JzhkmltuqvT4gjxh6kj2zBwu27ULQcpoocxAg=="
+        }
+      ]
+    },
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzY2hlbWEuanNvbiJdLCJnb2FsIjoiZWRpdCB0aGUgc2NoZW1hIHRvbyIsInByZXYiOiJzaGEyNTY6N2VlNTlmM2M3Y2JiNjU5NmFjZDAzY2JjMzdhMTZhMWRmNjI4YjNjNGU4MGY5NWJlY2I3NTJkYTYxNzgxMjgyZCIsInByaW5jaXBhbCI6InVzZXI6Zml4dHVyZUBqaXYuZGV2In0sInByZWRpY2F0ZVR5cGUiOiJodHRwczovL2ppdi5kZXYvaW50ZW50L3YwIiwic3ViamVjdCI6W3siZGlnZXN0Ijp7InNoYTI1NiI6ImMwNmQ5MWIxZTYwMWRiYzE2ZWZlNWUzZTRiYmJhMTc1ZmJkNmM1MDgxZTRiNTZkYjhjMDI4M2I4NTdlMmI3N2UifSwibmFtZSI6ImdvYWwifV19",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "FP9EhstdDr/wicNE69s9Q8mi5oCAjBP5/0T+3sgAT+CjRFu+GclC4XOdWoG33NfyrFspcVO7iVW3zyn8Xsy6Cw=="
+        }
+      ]
+    }
+  ],
+  "input": {
+    "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiZXhwaXJlcyI6IjIwMjYtMDktMDNUMTQ6MDA6MDBaIiwiZ3JhbnRlZCI6IjIwMjYtMDktMDNUMTA6MDU6MDBaIiwiaG9sZGVyIjoic2hhMjU2OjI0NWQzOTdkZjBiMWQ5M2I5MGE2YWRkMTM4OWMzZTBmYjBjM2E3NGEyODQ0MzljMTg1Y2E5ODY3NWRiNjgxOGYiLCJwYXRoIjoic2NoZW1hLmpzb24iLCJwYXRoX2NsYXNzIjoiKiovc2NoZW1hLmpzb24iLCJwcmV2Ijoic2hhMjU2OjI0NWQzOTdkZjBiMWQ5M2I5MGE2YWRkMTM4OWMzZTBmYjBjM2E3NGEyODQ0MzljMTg1Y2E5ODY3NWRiNjgxOGYifSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vaml2LmRldi9sZWFzZS92MCIsInN1YmplY3QiOlt7ImRpZ2VzdCI6eyJzaGEyNTYiOiI5ZmNkZTMyNmQxMjdmNzQxOTRmNzBlNTYzYmRmMmMxMThjNTFiNzE5YzMwOGYwMTViOGViMDIwNGE5YTU1MmZiIn0sIm5hbWUiOiJwYXRoIn1dfQ==",
+    "payloadType": "application/vnd.in-toto+json",
+    "signatures": [
+      {
+        "keyid": "user:fixture@jiv.dev",
+        "sig": "Nc4vWpW/ekTrra2syrpvMSctVRcBpfVihgeeH3NlwnsXZd9nQTgT3+f20TDW9IwvNRqv9T4e5DecKyCE6WM7BA=="
+      }
+    ]
+  }
+}

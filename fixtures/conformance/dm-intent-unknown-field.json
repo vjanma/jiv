@@ -1,0 +1,35 @@
+{
+  "name": "dm-intent-unknown-field",
+  "description": "An intent carrying a field outside its schema is rejected, not preserved: closed fields hold per node kind (G-8, Article XII).",
+  "type": "adversarial",
+  "requirements": [
+    "G-8",
+    "ART-XII"
+  ],
+  "invariants": [
+    "G-8"
+  ],
+  "expect": {
+    "error": "E_SCHEMA",
+    "ok": false
+  },
+  "keys": {
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "1111111111111111111111111111111111111111"
+  },
+  "ledger": null,
+  "input": {
+    "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzcmMvKioiXSwiZ29hbCI6Im1ha2UgQ1NWIHBhcnNlciBzdHJlYW1pbmciLCJwcmV2IjpudWxsLCJwcmluY2lwYWwiOiJ1c2VyOmZpeHR1cmVAaml2LmRldiIsInByaW9yaXR5IjoiaGlnaCJ9LCJwcmVkaWNhdGVUeXBlIjoiaHR0cHM6Ly9qaXYuZGV2L2ludGVudC92MCIsInN1YmplY3QiOlt7ImRpZ2VzdCI6eyJzaGEyNTYiOiIzZTM5YzJiMTMzNTYwMDk4YTNlZDIzYzRkNTVjMzhkMDE4NGJhMzMyYWEwZmYxOWVkM2RlMjJkODFjODYwZTVmIn0sIm5hbWUiOiJnb2FsIn1dfQ==",
+    "payloadType": "application/vnd.in-toto+json",
+    "signatures": [
+      {
+        "keyid": "user:fixture@jiv.dev",
+        "sig": "zUJW/y2W0U+762DinYHXmCwFOF7TgOMbMnioveXW5l+0nrExCxkKNBnzgxiKhIqX05TBdyy/dKLpRrKICXGABA=="
+      }
+    ]
+  }
+}
