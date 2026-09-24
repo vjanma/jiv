@@ -292,6 +292,10 @@ retry: { max_inconclusive: 2 }
 	if _, _, err := repo.Init(h.dir, repo.InitOptions{SignPolicy: true}); err != nil {
 		t.Fatal(err)
 	}
+	// The durable line carries the custom policy; the attempt's base is
+	// this commit, so the landing commit cannot collide with it.
+	git(t, h.dir, "add", "-A")
+	git(t, h.dir, "commit", "-q", "-m", "policy v1")
 	lintCounter := filepath.Join(t.TempDir(), "count")
 	lint := "#!/bin/sh\necho x >> " + lintCounter + "\necho lint ok\n"
 	if err := os.WriteFile(filepath.Join(h.dir, ".jiv/checks/lint.sh"), []byte(lint), 0o755); err != nil {
@@ -314,10 +318,18 @@ retry: { max_inconclusive: 2 }
 	// The declared check's receipt carries per-path inputs, not the whole candidate.
 	rc1 := receiptNodeByID(t, h, firstReceiptOf(t, v1))
 	inputs := rc1.Pred()["check"].(map[string]any)["inputs"].([]any)
-	if inputs[0].(map[string]any)["name"] != "paths" {
+	found := false
+	for _, in := range inputs {
+		if in.(map[string]any)["name"] == "src/parser/**" {
+			found = true
+		}
+	}
+	if !found {
 		t.Fatalf("declared check's inputs not per-path: %v", inputs)
 	}
-	// The durable line moves, outside the declared input paths.
+	// The durable line moves, outside the declared input paths. The custom
+	// policy itself was committed before adopt, so the landing commit does
+	// not collide with the attempt's change.
 	os.WriteFile(filepath.Join(h.dir, "README.md"), []byte("moved\n"), 0o644)
 	git(t, h.dir, "add", "-A")
 	git(t, h.dir, "commit", "-q", "-m", "someone else landed")
@@ -373,6 +385,11 @@ retry: { max_inconclusive: 2 }
 	if _, _, err := repo.Init(h.dir, repo.InitOptions{SignPolicy: true}); err != nil {
 		t.Fatal(err)
 	}
+	// The durable line carries policy v1; the attempt's base is this
+	// commit, so the landing commit cannot collide with the attempt's
+	// policy edit.
+	git(t, h.dir, "add", "-A")
+	git(t, h.dir, "commit", "-q", "-m", "policy v1")
 	lint := "#!/bin/sh\necho lint ok\n"
 	if err := os.WriteFile(filepath.Join(h.dir, ".jiv/checks/lint.sh"), []byte(lint), 0o755); err != nil {
 		t.Fatal(err)
@@ -493,7 +510,11 @@ func lintRuns(counter string) int {
 	if err != nil {
 		return 0
 	}
-	return len(strings.TrimSpace(string(b)))
+	s := strings.TrimSpace(string(b))
+	if s == "" {
+		return 0
+	}
+	return len(strings.Split(s, "\n"))
 }
 
 func equalStrings(a, b []string) bool {
