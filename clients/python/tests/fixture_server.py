@@ -40,7 +40,8 @@ def _route(path: str, authorization: str | None, journey: bool = False) -> tuple
         name = path[len("/v0/") :]
         if name in ("intend", "claim", "verify", "admit"):
             return 200, f"sdk-go/{name}.json"
-        return 500, "error.not-implemented.json"
+        # The T-52 revoke stub's refusal, exactly as the Go SDK produced it.
+        return 500, "sdk-go/error.not-implemented.json"
     return {
         "/v0/intend": (200, "intend.success.json"),
         "/v0/verify": (200, "verify.success.json"),
@@ -78,6 +79,7 @@ class FixtureServer:
 
     def _make_handler(self) -> type[BaseHTTPRequestHandler]:
         requests = self.requests
+        journey = self._journey
 
         class Handler(BaseHTTPRequestHandler):
             def do_POST(self) -> None:  # noqa: N802 (http.server API)
@@ -91,7 +93,7 @@ class FixtureServer:
                     "body": json.loads(raw) if raw else None,
                 }
                 requests.append(record)
-                status, fixture_name = _route(record["path"], record["authorization"], self._journey)
+                status, fixture_name = _route(record["path"], record["authorization"], journey)
                 payload = (FIXTURES_DIR / fixture_name).read_bytes()
                 self.send_response(status)
                 self.send_header("content-type", "application/json")

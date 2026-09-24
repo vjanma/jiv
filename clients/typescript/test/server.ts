@@ -56,7 +56,8 @@ function route(path: string, authorization: string | null, journey: boolean): [n
   if (journey) {
     const name = path.slice('/v0/'.length);
     if (journeyVerbs.has(name)) return [200, `sdk-go/${name}.json`];
-    return [500, 'error.not-implemented.json'];
+    // The T-52 revoke stub's refusal, exactly as the Go SDK produced it.
+    return [500, 'sdk-go/error.not-implemented.json'];
   }
   switch (path) {
     case '/v0/intend':
