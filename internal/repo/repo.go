@@ -46,6 +46,16 @@ type Repo struct {
 // Principal is the human identity the process runs as.
 func (r *Repo) Principal() string { return r.Config.Principal }
 
+// ConformanceMarker is the .jiv/ marker file that enables the admin seed
+// surface; Init creates it with the Conformance option set.
+const ConformanceMarker = "conformance"
+
+// ConformanceMarked reports whether the repository carries the marker.
+func (r *Repo) ConformanceMarked() bool {
+	_, err := os.Stat(filepath.Join(r.JivDir, ConformanceMarker))
+	return err == nil
+}
+
 // DurableRef is the ref admission fast-forwards (FR-504).
 func (r *Repo) DurableRef() string { return r.Config.DurableRef }
 
@@ -77,9 +87,10 @@ func (r *Repo) Close() error {
 
 // InitOptions configure Init.
 type InitOptions struct {
-	Principal  string
-	DurableRef string
-	SignPolicy bool
+	Principal   string
+	DurableRef  string
+	SignPolicy  bool
+	Conformance bool
 }
 
 // Init bootstraps .jiv/ in the repository containing dir. It is idempotent.
@@ -145,6 +156,21 @@ func Init(dir string, opts InitOptions) (*Repo, map[string]any, error) {
 	if _, err := os.Stat(ledgerPath); errors.Is(err, os.ErrNotExist) {
 		created = append(created, ".jiv/ledger.db")
 	}
+	// The conformance marker enables the admin seed surface: a repo that
+	// carries it has consented to ledger seeding for conformance runs.
+	marker := filepath.Join(jivDir, ConformanceMarker)
+	if opts.Conformance {
+		if _, err := os.Stat(marker); errors.Is(err, os.ErrNotExist) {
+			note, _ := json.Marshal(map[string]any{
+				"conformance": true,
+				"note":        "admin seed surface gate; see README (Conformance seeding) and QUESTIONS.md Q10",
+			})
+			if err := os.WriteFile(marker, append(note, '\n'), 0o644); err != nil {
+				return nil, nil, errs.Internal(err)
+			}
+			created = append(created, ".jiv/conformance")
+		}
+	}
 	r, err := Open(g.Dir)
 	if err != nil {
 		return nil, nil, err
@@ -155,6 +181,9 @@ func Init(dir string, opts InitOptions) (*Repo, map[string]any, error) {
 		"principal":   cfg.Principal,
 		"durable_ref": cfg.DurableRef,
 		"created":     created,
+	}
+	if opts.Conformance {
+		out["conformance"] = ".jiv/conformance"
 	}
 	pol, perr := r.Policy()
 	if opts.SignPolicy {

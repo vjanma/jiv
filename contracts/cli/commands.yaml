@@ -117,3 +117,12 @@ commands:
       - { field: principal, kind: string }
       - { field: durable-ref, kind: string }
       - { field: sign-policy, kind: bool }
+      - { field: conformance, kind: bool, help: also write the .jiv/conformance marker that enables the admin seed surface }
+
+  - name: admin
+    bootstrap: true
+    summary: 'Conformance seed surface: append one DSSE envelope to the ledger. A development/test bootstrap family (like init), not an agent-facing verb; refuses outside a conformance-marked repo (QUESTIONS.md Q10).'
+    example: 'jiv admin append-envelope < envelope.json'
+    io: one DSSE envelope on stdin in; the derived node id, kind and seq out (E_CONFORMANCE_REQUIRED outside a conformance-marked repo).
+    flags:
+      - { field: raw, kind: bool, help: append without node validation (constructs invalid stored states for NFR-02 corruption fixtures) }

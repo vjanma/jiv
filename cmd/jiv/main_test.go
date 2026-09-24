@@ -152,22 +152,22 @@ func TestAdminAppendEnvelope(t *testing.T) {
 	}
 
 	// admin before init: the ordinary uninitialized-repo error.
-	if code, m := call("admin", "append-envelope"); code != 1 || m["code"] != "E_NOT_INITIALIZED" {
+	if code, m := call("", "admin", "append-envelope"); code != 1 || m["code"] != "E_NOT_INITIALIZED" {
 		t.Fatalf("admin before init: %d %v", code, m)
 	}
-	if code, _ := call("init"); code != 0 {
+	if code, _ := call("", "init"); code != 0 {
 		t.Fatal("init failed")
 	}
 	if _, err := os.Stat(filepath.Join(dir, ".jiv", "conformance")); !os.IsNotExist(err) {
 		t.Fatal("plain init must not create the conformance marker")
 	}
 	// AC-6: the refusal is a named error outside a conformance-marked repo.
-	code, m := call("admin", "append-envelope")
+	code, m := call("", "admin", "append-envelope")
 	if code != 1 || m["code"] != "E_CONFORMANCE_REQUIRED" {
 		t.Fatalf("want E_CONFORMANCE_REQUIRED refusal, got %d %v", code, m)
 	}
 	// The marker is created by init --conformance and reported.
-	if code, m = call("init", "--conformance"); code != 0 || m["conformance"] == nil {
+	if code, m = call("", "init", "--conformance"); code != 0 || m["conformance"] == nil {
 		t.Fatalf("init --conformance: %d %v", code, m)
 	}
 	if _, err := os.Stat(filepath.Join(dir, ".jiv", "conformance")); err != nil {
@@ -204,25 +204,24 @@ func TestAdminAppendEnvelope(t *testing.T) {
 	}
 
 	// Seed: prints the derived node id, exit 0.
-	code, m = call("admin", "append-envelope", buildEnvelope("seeded goal", ""))
+	code, m = call(buildEnvelope("seeded goal", ""), "admin", "append-envelope")
 	if code != 0 || !digest.IsNodeID(m["node_id"].(string)) || m["kind"] != "intent" {
 		t.Fatalf("seed failed: %d %v", code, m)
 	}
 	// A second seed chains to the first — continuity is part of the contract.
-	code, m = call("admin", "append-envelope", buildEnvelope("second goal", m["node_id"].(string)))
+	code, m = call(buildEnvelope("second goal", m["node_id"].(string)), "admin", "append-envelope")
 	if code != 0 {
 		t.Fatalf("second seed: %d %v", code, m)
 	}
 	// The normal verb path continues over the seeded head.
-	if code, m := call("intend", "verb goal", "--footprint", "src/**"); code != 0 || m["intent"] == nil {
+	if code, m := call("", "intend", "verb goal", "--footprint", "src/**"); code != 0 || m["intent"] == nil {
 		t.Fatalf("intend after seeding: %d %v", code, m)
 	}
 	// Unknown admin command and unknown flag are teaching errors.
-	if code, m = call("admin", "bogus"); code != 1 || m["code"] != "E_SCHEMA" {
+	if code, m = call("", "admin", "bogus"); code != 1 || m["code"] != "E_SCHEMA" {
 		t.Fatalf("admin bogus: %d %v", code, m)
 	}
-	if code, m = call("admin", "append-envelope", "--bogus"); code != 1 || m["code"] != "E_SCHEMA" {
+	if code, m = call("", "admin", "append-envelope", "--bogus"); code != 1 || m["code"] != "E_SCHEMA" {
 		t.Fatalf("admin flag check: %d %v", code, m)
 	}
 }
-

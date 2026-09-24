@@ -15,6 +15,7 @@ import (
 	"strings"
 
 	"jiv.dev/jiv/internal/action"
+	"jiv.dev/jiv/internal/admin"
 	"jiv.dev/jiv/internal/errs"
 	"jiv.dev/jiv/internal/repo"
 	"jiv.dev/jiv/internal/verbs"
@@ -129,6 +130,9 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if name == "version" {
 		fmt.Fprintln(stdout, `{"jiv":"v0","spec":"draft 0.2","build":"overnight"}`)
 		return 0
+	}
+	if name == "admin" {
+		return runAdmin(filtered, stdin, stdout, human)
 	}
 	if !action.IsVerb(name) {
 		return fail(stdout, human, errs.New("E_UNKNOWN_VERB", "not a jiv verb", name,
@@ -256,6 +260,48 @@ func exampleFor(verb string) string {
 	return ex
 }
 
+// runAdmin is the development/test bootstrap family's CLI entry (like
+// init): the conformance suite's seed surface. It is not an agent-facing
+// verb — Article X governs the eight-verb action registry, and the admin
+// reading is recorded in the suite spec §3 and QUESTIONS.md Q10.
+func runAdmin(args []string, stdin io.Reader, stdout io.Writer, human bool) int {
+	if len(args) == 0 || args[0] != "append-envelope" {
+		return fail(stdout, human, errs.New("E_SCHEMA", "unknown admin command", strings.Join(args, " "),
+			"admin is a development/test bootstrap family; it exposes exactly one command, append-envelope, which reads one DSSE envelope from stdin and appends it to the ledger",
+			"jiv admin append-envelope < envelope.json"))
+	}
+	raw := false
+	for i := 1; i < len(args); i++ {
+		switch args[i] {
+		case "--raw":
+			raw = true
+		default:
+			return fail(stdout, human, errs.New("E_SCHEMA", "unknown flag for admin append-envelope", args[i],
+				"append-envelope takes --raw only; the envelope itself arrives on stdin",
+				"jiv admin append-envelope [--raw] < envelope.json"))
+		}
+	}
+	r, err := repo.Open(".")
+	if err != nil {
+		return fail(stdout, human, err)
+	}
+	defer r.Close()
+	envelope, err := io.ReadAll(stdin)
+	if err != nil {
+		return fail(stdout, human, errs.Internal(err))
+	}
+	res, err := admin.AppendEnvelope(context.Background(), r, envelope, raw)
+	if err != nil {
+		return fail(stdout, human, err)
+	}
+	b, err := json.Marshal(res)
+	if err != nil {
+		return fail(stdout, human, errs.Internal(err))
+	}
+	emit(stdout, human, b)
+	return 0
+}
+
 func runInit(args []string, stdout io.Writer, human bool) int {
 	opts := repo.InitOptions{}
 	for i := 0; i < len(args); i++ {
@@ -272,8 +318,10 @@ func runInit(args []string, stdout io.Writer, human bool) int {
 			}
 		case "--sign-policy":
 			opts.SignPolicy = true
+		case "--conformance":
+			opts.Conformance = true
 		default:
-			return fail(stdout, human, errs.New("E_SCHEMA", "unknown flag for init", args[i], "init takes --principal, --durable-ref, --sign-policy", "jiv init"))
+			return fail(stdout, human, errs.New("E_SCHEMA", "unknown flag for init", args[i], "init takes --principal, --durable-ref, --sign-policy, --conformance", "jiv init"))
 		}
 	}
 	r, out, err := repo.Init(".", opts)

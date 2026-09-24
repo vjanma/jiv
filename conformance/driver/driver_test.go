@@ -247,11 +247,11 @@ func TestDriverGenesisFlowAgainstFakeBinary(t *testing.T) {
 // predicate fields.
 func intentStatementPayload(goal, parent string) []byte {
 	pred := map[string]any{
-		"goal":       goal,
-		"footprint":  []any{"src/**"},
-		"external":   []any{},
-		"principal":  "user:fixture@jiv.dev",
-		"created":    "2026-09-03T10:00:00Z",
+		"goal":      goal,
+		"footprint": []any{"src/**"},
+		"external":  []any{},
+		"principal": "user:fixture@jiv.dev",
+		"created":   "2026-09-03T10:00:00Z",
 	}
 	if parent != "" {
 		pred["parent"] = parent
@@ -408,10 +408,10 @@ func TestJudgeRules(t *testing.T) {
 	}
 }
 
-// TestTranslateGenesisStripsRunnerFields: the translated verb input must not
+// TestTranslateIntentStripsRunnerFields: the translated verb input must not
 // carry principal/created/prev (the binary owns those), and must keep
 // everything else — including fields a conforming binary must reject.
-func TestTranslateGenesisStripsRunnerFields(t *testing.T) {
+func TestTranslateIntentStripsRunnerFields(t *testing.T) {
 	predicate := map[string]any{
 		"goal":      "g",
 		"footprint": []string{"src/**"},
@@ -432,7 +432,7 @@ func TestTranslateGenesisStripsRunnerFields(t *testing.T) {
 	}
 	f := &Fixture{Now: "2026-09-03T12:00:00Z", Input: json.RawMessage(fmtEnvelope(payload))}
 
-	verb, stdin, principal, err := translateGenesis(f)
+	verb, stdin, principal, err := translateIntent(f)
 	if err != nil {
 		t.Fatal(err)
 	}

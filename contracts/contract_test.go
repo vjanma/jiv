@@ -843,8 +843,8 @@ func TestCLIContractParity(t *testing.T) {
 		}
 		byName[c.Name] = c
 	}
-	if len(table.Commands) != len(action.Names())+1 {
-		t.Errorf("commands table has %d commands, want %d (eight verbs + init)", len(table.Commands), len(action.Names())+1)
+	if len(table.Commands) != len(action.Names())+2 {
+		t.Errorf("commands table has %d commands, want %d (eight verbs + init + admin bootstrap families)", len(table.Commands), len(action.Names())+2)
 	}
 
 	astFlags := parseVerbFlags(t)

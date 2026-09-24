@@ -745,7 +745,7 @@ components:
     # ---- init ----
     InitIn:
       type: object
-      description: 'Flags of `jiv init` (cmd/jiv/main.go runInit): principal, durable-ref, sign-policy.'
+      description: 'Flags of `jiv init` (cmd/jiv/main.go runInit): principal, durable-ref, sign-policy, conformance.'
       properties:
         principal: { type: string }
         durable_ref: { type: string }
