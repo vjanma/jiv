@@ -19,8 +19,10 @@
 //     candidate trees come from the recorded tree projection, and the
 //     surface supplies no events and no final message (GAPS.md).
 //
-// baseRev is ignored for cloud sources: the base tree comes from the
-// vendor task, not from a local ref — the locator's base is authoritative.
+// The locator's base tree is authoritative — baseRev never chooses the
+// content — but when it resolves it parents the provisioned workspace
+// commit, so a stamped claim descends from the durable line and admission
+// can fast-forward (FR-504).
 //
 // Everything the adapter writes lives inside the repository's content
 // store; the only external I/O is the vendor HTTP fetch, the repo's first
@@ -63,10 +65,11 @@ func (Adapter) Base(h *host.Handle) digest.Digest { return h.Base }
 
 // Attach resolves the task, localizes the vendor's base tree into the
 // repository's object store, and provisions a workspace at it, so the
-// Handle carries the shape the verbs expect. baseRev is ignored — see the
-// package comment.
+// Handle carries the shape the verbs expect. The vendor task's base tree
+// is the content — baseRev never chooses it — but it parents the
+// workspace commit when it resolves, so stamped commits descend from the
+// durable line and admission can fast-forward (see provisionWorkspace).
 func (Adapter) Attach(ctx context.Context, repo *gitstore.Repo, locator, baseRev string) (*host.Handle, error) {
-	_ = baseRev // cloud sources take the base from the vendor task
 	if repo.TreeKind() != digest.KindGitTreeSHA1 {
 		return nil, errs.New("E_HOST_UNREACHABLE",
 			"vendor trees are recorded as sha1 git trees; this repository hashes trees with "+repo.TreeKind(),
@@ -87,7 +90,7 @@ func (Adapter) Attach(ctx context.Context, repo *gitstore.Repo, locator, baseRev
 	if err := fetchAndVerifyTree(ctx, repo, info.Base); err != nil {
 		return nil, err
 	}
-	wt, baseCommit, err := provisionWorkspace(repo, locator, info.Base)
+	wt, baseCommit, err := provisionWorkspace(repo, locator, info.Base, baseRev)
 	if err != nil {
 		return nil, err
 	}
@@ -268,12 +271,18 @@ func writeObject(repo *gitstore.Repo, typ string, b []byte) error {
 // inside the repository, so the Handle carries the shape the verbs expect.
 // The base is a vendor TREE, not a commit: the workspace commit that roots
 // it is jiv-authored plumbing — the tree is the vendor's word, the commit
-// is what jiv provisioned from it. Re-attaching reuses the existing
+// is what jiv provisioned from it. That plumbing commit parents the
+// durable line's commit when baseRev resolves, so a stamped claim descends
+// from the durable line and admit's fast-forward (FR-504) has the ancestry
+// it requires; a root workspace commit would make every claim unadmittable.
+// A ref that does not resolve (an unborn line, a caller without one) leaves
+// a root commit — the staleness guard at admit still binds the base tree.
+// Re-attaching reuses the existing
 // workspace for the same repository and locator (adopt → claim → admit on
 // one machine), so stamped commits and reads land where they were
 // provisioned; a stale path that belongs to a different repository is
 // refused, never reused.
-func provisionWorkspace(repo *gitstore.Repo, locator string, base digest.Digest) (*gitstore.Repo, digest.Digest, error) {
+func provisionWorkspace(repo *gitstore.Repo, locator string, base digest.Digest, baseRev string) (*gitstore.Repo, digest.Digest, error) {
 	dir := worktreePath(repo, locator)
 	if _, err := os.Stat(filepath.Join(dir, ".git")); err == nil {
 		wt, err := gitstore.OpenWorktree(dir)
@@ -286,8 +295,18 @@ func provisionWorkspace(repo *gitstore.Repo, locator string, base digest.Digest)
 		}
 		return wt, digest.Digest{Kind: wt.CommitKind(), Value: strings.TrimSpace(commit)}, nil
 	}
-	commit, err := repo.Git("commit-tree", base.Value, "-m",
-		"jiv: codex-cloud workspace at base tree "+base.Value+" ("+locator+")")
+	// Plumbing ancestry, not content: the parent only lets a stamped commit
+	// descend from the durable line. A ref that does not resolve (an unborn
+	// line, a caller without one) leaves a root commit; the base TREE — the
+	// vendor's word — is unaffected either way.
+	args := []string{"commit-tree", base.Value, "-m",
+		"jiv: codex-cloud workspace at base tree " + base.Value + " (" + locator + ")"}
+	if baseRev != "" {
+		if parent, err := repo.CommitOf(baseRev); err == nil && parent.Value != "" {
+			args = append(args, "-p", parent.Value)
+		}
+	}
+	commit, err := repo.Git(args...)
 	if err != nil {
 		return nil, digest.Digest{}, errs.Wrap(err, "E_INTERNAL", "provisioning the workspace commit failed", "")
 	}
