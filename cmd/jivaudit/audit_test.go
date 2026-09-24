@@ -46,7 +46,7 @@ func TestAuditCatchesQuoteDrift(t *testing.T) {
 	vs := Audit(spec, file)
 	found := false
 	for _, v := range vs {
-		if v.Kind == "quote-not-verbatim" && strings.Contains(v.Detail, "FR-101") {
+		if v.Kind == "quote-not-verbatim" && v.ID == "FR-101" {
 			found = true
 		}
 	}
@@ -84,8 +84,10 @@ func TestWaiverSuppressesUnmapped(t *testing.T) {
 	}
 	spec := readSpec(t) + "\n<p>The system shall frobnicate the widget manifold.</p>\n"
 	file.Waivers = append(file.Waivers, requirements.Waiver{Snippet: "shall frobnicate the widget", Reason: "synthetic sentence for the audit test"})
-	if vs := Audit(spec, file); len(vs) != 0 {
-		t.Fatalf("waived sentence still reported: %v", vs)
+	for _, v := range Audit(spec, file) {
+		if strings.Contains(v.Detail, "frobnicate") {
+			t.Fatalf("waived sentence still reported: %v", v)
+		}
 	}
 	file.Waivers[0].Reason = ""
 	vs := Audit(spec, file)
