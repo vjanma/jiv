@@ -11,6 +11,43 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Freeze rule (contracts/README.md): contracts/ is frozen at the most
+      # recent contracts-v* tag; a diff against it may land only on a head
+      # that carries a new contracts-v* tag (BUILD-PLAN M0 exit).
+      - name: Contracts freeze guard
+        if: github.event_name == 'pull_request'
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git fetch --force origin 'refs/tags/contracts-v*:refs/tags/contracts-v*'
+
+          latest=$(git tag -l 'contracts-v*' | sort -V | tail -1)
+          if [ -z "$latest" ]; then
+            echo "No contracts-v* tag found to diff against — freeze guard skipped."
+            exit 0
+          fi
+
+          head_sha="${PR_HEAD_SHA:-HEAD}"
+          if ! git cat-file -e "$head_sha^{commit}" 2>/dev/null; then
+            git fetch --depth=1 --force origin "+$head_sha"
+          fi
+
+          changed=$(git diff --name-only "$latest" HEAD -- contracts/)
+          if [ -z "$changed" ]; then
+            echo "contracts/ unchanged since $latest — freeze rule satisfied."
+            exit 0
+          fi
+
+          if git tag --points-at "$head_sha" | grep -q '^contracts-v'; then
+            echo "PR head $head_sha carries a contracts-v* tag — freeze rule satisfied."
+            exit 0
+          fi
+
+          echo "contracts/ files changed since $latest:"
+          echo "$changed" | sed 's/^/  /'
+          echo "::error::contracts/ changed since $latest but the PR head ($head_sha) carries no contracts-v* tag. Freeze rule (contracts/README.md): contracts are frozen — a change requires a new contracts-vX.Y tag plus sign-off from every named consumer, never an in-place edit of a frozen contract while consumers build against it."
+          exit 1
+
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
