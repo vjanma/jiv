@@ -10,11 +10,12 @@
 # Flag kinds: string | list | bool (list flags are repeatable; `--field value --field value2`).
 # `positional: true` flags may be given as bare positional arguments in declaration order;
 # `list_positional: true` flags collect every remaining positional.
-version: contracts-v0.0
+version: contracts-v0.2
 x-jiv-owner: WS5 (CLI)
 x-jiv-consumers: [WS9, WS10, WS11]
 x-jiv-changelog:
   - contracts-v0.0: frozen from cmd/jiv/main.go verbFlags + runInit + the registry's Describe output at 977b34a (Draft 0.2)
+  - contracts-v0.2: additive — the admin bootstrap family (jiv admin append-envelope [--raw], the conformance-seed surface) joins the command table and init grows --conformance; the eight agent-facing verbs are unchanged. Executes the conformance-suite spec Decision 1 (the seed surface is part of the tested contract); reading recorded as QUESTIONS.md Q13.
 
 global_flags:
   - { name: --human, help: render output for people instead of JSON (FR-801) }
