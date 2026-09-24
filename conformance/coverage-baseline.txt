@@ -1,4 +1,3 @@
-
 #
 #
 #
@@ -7,7 +6,6 @@
 # WS10.1 coverage baseline — grandfathered uncovered requirement ids.
 # blocking. The baseline ONLY SHRINKS: an id that gains a fixture (or whose
 # fixtures/conformance/. Ids listed here are exempt — they were uncovered
-# flags it until that happens. New requirements are never added here.
 # in {fixture-kind must/should}  \ {ids referenced by any fixture}, in
 # requirement disappears) must be removed from this file, and the gate
 # requirement of class must or should to map to at least one fixture in
@@ -54,10 +52,8 @@ FR-506
 FR-507
 FR-508
 FR-602
-FR-704
 FR-801
 FR-802
-FR-803
 FR-804
 NFR-02
 NFR-04
@@ -75,7 +71,6 @@ TH-3
 VC-2
 VC-3
 VC-4
-VC-5
 VC-6
 VC-7
 VC-8

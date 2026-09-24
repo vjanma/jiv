@@ -5,28 +5,6 @@ import (
 	"jiv.dev/jiv/internal/errs"
 )
 
-// CompareIn is the input of jiv compare (FR-704).
-type CompareIn struct {
-	Claims []string `json:"claims,omitempty"`
-	Entity bool     `json:"entity,omitempty"`
-}
-
-// CompareOut is the output shape of jiv compare (not produced tonight).
-type CompareOut struct {
-	PerClaim []map[string]any `json:"per_claim"`
-}
-
-var compareVerb = action.Verb[CompareIn, CompareOut]{
-	Name:    "compare",
-	Summary: "Compare sibling claims by changed paths, receipt states, cost and rationale (assertion).",
-	Example: `jiv compare <claim-a> <claim-b>`,
-	Run: func(c *action.Call, in CompareIn) (CompareOut, error) {
-		return CompareOut{}, errs.New("E_NOT_IMPLEMENTED", "compare is not implemented in this build", "compare",
-			"FR-704 (task T-51, Phase 5) aligns sibling claims by changed entities, receipt states per check id, cost and rationale; this build stops after Phase 3",
-			"jiv why <claim-a> and jiv why <claim-b> show each claim's receipts and siblings until T-51 lands")
-	},
-}
-
 // RevokeIn is the input of jiv revoke (FR-601..603).
 type RevokeIn struct {
 	Claim  string `json:"claim,omitempty"`

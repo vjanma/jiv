@@ -1,7 +1,7 @@
 // Package verbs implements the eight verbs as typed functions over the
 // core library and registers them in the action registry (Article VI).
-// intend, adopt, claim, verify, admit and why are implemented; compare
-// and revoke are stubs that name their spec tasks.
+// intend, adopt, claim, verify, admit, compare and why are implemented;
+// revoke is a stub that names its spec task.
 package verbs
 
 import (

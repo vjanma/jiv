@@ -109,10 +109,10 @@ type GapOut = verbs.GapOut
 // ---- compare (FR-704) ----
 
 // CompareInput is the input of [Client.Compare]: two or more claims to
-// align. The verb is a stub in this build (E_NOT_IMPLEMENTED, T-51).
+// align. Real since T-51 (FR-704); fewer than two claims is E_SCHEMA.
 type CompareInput = verbs.CompareIn
 
-// CompareOutput is the aligned comparison. The verb is a stub in this build.
+// CompareOutput is the aligned comparison (FR-704).
 type CompareOutput = verbs.CompareOut
 
 // ---- admit (FR-503..508) ----
@@ -176,3 +176,8 @@ type IntentSummary = verbs.IntentSummary
 
 // RevocationOut is the revocation, when the claim was reversed.
 type RevocationOut = verbs.RevocationOut
+
+// PolicyRef is a policy name, version and the tier it answered under
+// (FR-508): receipts and admissions carry it so every surface can keep the
+// verdict text adjacent to its policy.
+type PolicyRef = verbs.PolicyRef

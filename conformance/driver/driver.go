@@ -470,6 +470,62 @@ type FixtureRow struct {
 	Reason     string   `json:"reason,omitempty"`
 }
 
+// InvariantRow is the per-invariant verdict aggregation (WS10.3): every
+// fixture that declares the invariant contributes its verdict, each fixture
+// counted once regardless of how many requirements it maps to.
+type InvariantRow struct {
+	ID              string `json:"id"`
+	Pass            int    `json:"pass"`
+	Fail            int    `json:"fail"`
+	ExpectedFailure int    `json:"expected_failure"`
+	Excluded        int    `json:"excluded"`
+}
+
+// ByInvariant aggregates verdicts per fixture-declared invariant (G-1..G-8),
+// sorted by id — the same per-invariant reporting the in-process runner
+// logs, retained in the binary-driven report (SC-06, WS10.3). A fixture with
+// no verdict (filtered out by -only) contributes nothing; an excluded
+// fixture shows in the excluded count, visible and never silently dropped.
+func ByInvariant(fixtures []*Fixture, verdicts map[string]Verdict) []InvariantRow {
+	type counter struct {
+		row InvariantRow
+	}
+	m := map[string]*counter{}
+	ids := []string{}
+	for _, f := range fixtures {
+		v, ok := verdicts[f.Name]
+		if !ok {
+			continue // filtered out of the run: contributes nothing
+		}
+		for _, inv := range f.Invariants {
+			c, ok := m[inv]
+			if !ok {
+				c = &counter{}
+				m[inv] = c
+				ids = append(ids, inv)
+			}
+			switch v {
+			case VerdictPass:
+				c.row.Pass++
+			case VerdictFail:
+				c.row.Fail++
+			case VerdictExpectedFailure:
+				c.row.ExpectedFailure++
+			case VerdictExcluded:
+				c.row.Excluded++
+			}
+		}
+	}
+	sort.Strings(ids)
+	out := make([]InvariantRow, 0, len(ids))
+	for _, id := range ids {
+		row := m[id].row
+		row.ID = id
+		out = append(out, row)
+	}
+	return out
+}
+
 // RequirementRow groups the fixture verdicts under one requirement id.
 type RequirementRow struct {
 	ID       string       `json:"id"`
@@ -484,6 +540,7 @@ type Report struct {
 	Binary        string           `json:"binary"`
 	BinaryVersion map[string]any   `json:"binary_version"`
 	Summary       Summary          `json:"summary"`
+	Invariants    []InvariantRow   `json:"invariants"`
 	Requirements  []RequirementRow `json:"requirements"`
 }
 
@@ -659,6 +716,11 @@ func Run(opts Options) (*Report, error) {
 			rep.Summary.Excluded++
 		}
 	}
+	verdicts := make(map[string]Verdict, len(results))
+	for name, res := range results {
+		verdicts[name] = res.verdict
+	}
+	rep.Invariants = ByInvariant(fixtures, verdicts)
 	return rep, nil
 }
 
@@ -672,6 +734,13 @@ func RenderHuman(r *Report) string {
 	fmt.Fprintf(&b, "jivconf: binary %s (%s)\n", r.Binary, version)
 	fmt.Fprintf(&b, "summary: %d pass, %d fail, %d expected_failure, %d excluded\n",
 		r.Summary.Pass, r.Summary.Fail, r.Summary.ExpectedFailure, r.Summary.Excluded)
+	if len(r.Invariants) > 0 {
+		b.WriteString("invariants:\n")
+		for _, row := range r.Invariants {
+			fmt.Fprintf(&b, "  %s: %d pass, %d fail, %d expected_failure, %d excluded\n",
+				row.ID, row.Pass, row.Fail, row.ExpectedFailure, row.Excluded)
+		}
+	}
 	for _, row := range r.Requirements {
 		if len(row.Fixtures) == 0 {
 			continue

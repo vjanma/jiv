@@ -480,3 +480,84 @@ func TestUnmappedRequirementIdIsHarnessError(t *testing.T) {
 		t.Errorf("error should name the unmapped id: %v", err)
 	}
 }
+
+// TestByInvariantAggregatesVerdicts (WS10.3): the driver's per-invariant
+// aggregation reuses the fixture-declared invariant ids (the same G-n set
+// the in-process runner judges) and counts each fixture's verdict under
+// every invariant it declares, each fixture counted once regardless of how
+// many requirements it maps to. Rows are sorted by invariant id.
+func TestByInvariantAggregatesVerdicts(t *testing.T) {
+	fixtures := []*Fixture{
+		{Name: "a.json", Invariants: []string{"G-7"}},
+		{Name: "b.json", Invariants: []string{"G-7", "G-3"}},
+		{Name: "c.json", Invariants: []string{"G-3"}},
+	}
+	verdicts := map[string]Verdict{
+		"a.json": VerdictPass,
+		"b.json": VerdictPass,
+		"c.json": VerdictFail,
+	}
+	got := ByInvariant(fixtures, verdicts)
+	if len(got) != 2 {
+		t.Fatalf("want 2 invariant rows (G-3, G-7), got %d: %+v", len(got), got)
+	}
+	if got[0].ID != "G-3" || got[1].ID != "G-7" {
+		t.Fatalf("rows not sorted by invariant id: %+v", got)
+	}
+	if got[0].Pass != 1 || got[0].Fail != 1 {
+		t.Errorf("G-3 = %+v, want 1 pass / 1 fail", got[0])
+	}
+	if got[1].Pass != 2 || got[1].Fail != 0 {
+		t.Errorf("G-7 = %+v, want 2 pass / 0 fail", got[1])
+	}
+}
+
+// TestByInvariantRowsCountsExcluded: an excluded fixture was not judged —
+// its invariants show the excluded count so coverage that the binary channel
+// cannot reach stays visible, never silently dropped (the driver's excluded
+// contract). An expected_failure verdict counts as expected_failure.
+func TestByInvariantRowsCountsExcluded(t *testing.T) {
+	fixtures := []*Fixture{
+		{Name: "a.json", Invariants: []string{"G-7"}},
+		{Name: "b.json", Invariants: []string{"G-7"}},
+	}
+	verdicts := map[string]Verdict{"a.json": VerdictExcluded, "b.json": VerdictExpectedFailure}
+	got := ByInvariant(fixtures, verdicts)
+	if got[0].Excluded != 1 || got[0].ExpectedFailure != 1 || got[0].Pass != 0 || got[0].Fail != 0 {
+		t.Fatalf("excluded/expected_failure verdicts not counted: %+v", got[0])
+	}
+}
+
+// TestRenderHumanListsInvariants (WS10.3): the human report carries a
+// per-invariant section (AC-3, "per-invariant reporting retained in jivconf
+// output") — one line per invariant with its verdict counts, before the
+// per-requirement detail.
+func TestRenderHumanListsInvariants(t *testing.T) {
+	rep := &Report{
+		Binary: "jiv-fake",
+		Summary: Summary{Pass: 3, Fail: 1},
+		Invariants: []InvariantRow{
+			{ID: "G-3", Pass: 1, Fail: 1},
+			{ID: "G-7", Pass: 2},
+		},
+		Requirements: []RequirementRow{
+			{ID: "FR-101", Class: "must", Kind: "fixture", Fixtures: []FixtureRow{
+				{Name: "a", Invariants: []string{"G-7"}, Verdict: VerdictPass},
+				{Name: "b", Invariants: []string{"G-7", "G-3"}, Verdict: VerdictPass},
+			}},
+			{ID: "FR-102", Class: "must", Kind: "fixture", Fixtures: []FixtureRow{
+				{Name: "c", Invariants: []string{"G-3"}, Verdict: VerdictFail, Reason: "expected E_SCHEMA, got accept"},
+			}},
+		},
+	}
+	out := RenderHuman(rep)
+	if !strings.Contains(out, "invariants:") {
+		t.Fatalf("human report missing the invariants summary header:\n%s", out)
+	}
+	if !strings.Contains(out, "G-7: 2 pass, 0 fail") {
+		t.Errorf("human report missing the G-7 line:\n%s", out)
+	}
+	if !strings.Contains(out, "G-3: 1 pass, 1 fail") {
+		t.Errorf("human report missing the G-3 line:\n%s", out)
+	}
+}

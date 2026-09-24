@@ -73,14 +73,19 @@ type Options struct {
 	Now func() time.Time
 	// DurableTree, when set, is consulted at admission for staleness (FR-504).
 	DurableTree func(ctx context.Context) (digest.Digest, bool, error)
+	// Authorize, when set, gates every append (WS3.2, contract §6): the
+	// identity verifier decides before any semantic check runs. A refusal
+	// records nothing.
+	Authorize func(*Node) error
 }
 
 // Graph is a ledger with graph semantics.
 type Graph struct {
-	store ledger.Store
-	keys  sign.KeyResolver
-	now   func() time.Time
-	dur   func(ctx context.Context) (digest.Digest, bool, error)
+	store     ledger.Store
+	keys      sign.KeyResolver
+	now       func() time.Time
+	dur       func(ctx context.Context) (digest.Digest, bool, error)
+	authorize func(*Node) error
 }
 
 const indexSQL = `
@@ -118,7 +123,7 @@ func Open(store ledger.Store, opts Options) (*Graph, error) {
 	if err := store.GuardAppendOnly("edges", "node_paths", "memo", "policies", "identities"); err != nil {
 		return nil, err
 	}
-	g := &Graph{store: store, keys: opts.Keys, now: opts.Now, dur: opts.DurableTree}
+	g := &Graph{store: store, keys: opts.Keys, now: opts.Now, dur: opts.DurableTree, authorize: opts.Authorize}
 	if g.now == nil {
 		g.now = func() time.Time { return time.Now().UTC() }
 	}
@@ -242,6 +247,13 @@ func (g *Graph) Append(ctx context.Context, envelopeJSON []byte) (*Node, error) 
 	n.Created = createdOf(n)
 	if n.Created == "" {
 		n.Created = g.NowString()
+	}
+	// Token verification precedes the invariants on every write (contract
+	// §6): an unauthorized or expired token never reaches semantic checks.
+	if g.authorize != nil {
+		if err := g.authorize(n); err != nil {
+			return nil, err
+		}
 	}
 	// Chain check happens in the ledger too, but a clear early error helps.
 	head, err := g.Head(ctx)

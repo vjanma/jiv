@@ -7,6 +7,7 @@ package pg_test
 import (
 	"context"
 	"fmt"
+	"testing"
 	"time"
 
 	"jiv.dev/jiv/conformance"
@@ -20,6 +21,12 @@ import (
 type pgChecker struct {
 	n int
 }
+
+// Handles: ledger-envelope fixtures only, mirroring graph.FixtureChecker.
+// Verb-class fixtures carry a verb invocation, not a ledger envelope, and
+// are judged in-process through the action registry's own checker — running
+// them against a ledger backend would judge nothing (WS10.3).
+func (pgChecker) Handles(f *conformance.Fixture) bool { return f.Type != conformance.TypeVerb }
 
 // Run implements conformance.Checker, mirroring graph.FixtureChecker with
 // a Postgres ledger instead of an in-memory SQLite one.
@@ -67,4 +74,13 @@ func (c *pgChecker) Run(f *conformance.Fixture) conformance.Result {
 		res.Status = g.ReceiptStatus(n)
 	}
 	return res
+}
+
+// TestConformancePostgres (WS10.3): the full golden corpus replays against
+// the Postgres ledger — same fixtures, same judgment, different backend
+// (NFR-02: corruption refusal and chain semantics identical across backends;
+// SC-06: the suite is the gate on every backend). Fixtures outside the
+// checker's class are skipped visibly, never passed.
+func TestConformancePostgres(t *testing.T) {
+	conformance.RunAll(t, &pgChecker{})
 }

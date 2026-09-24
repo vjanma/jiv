@@ -9,7 +9,7 @@ import (
 // and requirements.yaml: a fixture that maps no requirement id is invisible
 // to the coverage report — a suite bug, caught at generation time.
 func TestEveryFixtureMapsRequirements(t *testing.T) {
-	for _, f := range Design() {
+	for _, f := range append(Design(), Compare()...) {
 		if len(f.Requirements) == 0 {
 			t.Errorf("fixture %s maps no requirement id", f.Name)
 		}

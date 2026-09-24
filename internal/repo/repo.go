@@ -19,6 +19,7 @@ import (
 	"jiv.dev/jiv/internal/errs"
 	"jiv.dev/jiv/internal/gitstore"
 	"jiv.dev/jiv/internal/graph"
+	"jiv.dev/jiv/internal/identity"
 	"jiv.dev/jiv/internal/ledger"
 	"jiv.dev/jiv/internal/policy"
 	"jiv.dev/jiv/internal/sign"
@@ -41,6 +42,10 @@ type Repo struct {
 	Keys   *sign.Keystore
 	Config Config
 	Now    func() time.Time
+	// Verifier is the presented token's identity gate (WS3.2); nil when no
+	// token is presented (the local single-user mode). When set, every
+	// graph append is authorized through it.
+	Verifier *identity.Verifier
 }
 
 // Principal is the human identity the process runs as.
@@ -152,6 +157,28 @@ func Init(dir string, opts InitOptions) (*Repo, map[string]any, error) {
 		_ = os.WriteFile(readme, []byte(checksReadme), 0o644)
 		created = append(created, ".jiv/checks/README.md")
 	}
+	// The delegation registries (contract §5): what the local principal
+	// may delegate and which agents have ceilings. Both are repo-local
+	// state the human maintains; init seeds them only when absent.
+	principals := filepath.Join(jivDir, "principals.json")
+	if _, err := os.Stat(principals); errors.Is(err, os.ErrNotExist) {
+		seed, err := json.MarshalIndent(map[string]any{
+			"version": 1,
+			"principals": map[string]any{
+				cfg.Principal: map[string]any{"delegable": delegableAll},
+			},
+		}, "", "  ")
+		if err != nil {
+			return nil, nil, errs.Internal(err)
+		}
+		_ = os.WriteFile(principals, append(seed, '\n'), 0o644)
+		created = append(created, ".jiv/principals.json")
+	}
+	agents := filepath.Join(jivDir, "agents.json")
+	if _, err := os.Stat(agents); errors.Is(err, os.ErrNotExist) {
+		_ = os.WriteFile(agents, []byte("{\n  \"version\": 1,\n  \"agents\": []\n}\n"), 0o644)
+		created = append(created, ".jiv/agents.json")
+	}
 	ledgerPath := filepath.Join(jivDir, "ledger.db")
 	if _, err := os.Stat(ledgerPath); errors.Is(err, os.ErrNotExist) {
 		created = append(created, ".jiv/ledger.db")
@@ -213,8 +240,21 @@ func defaultPrincipal(g *gitstore.Repo) string {
 	return "user:unknown@local"
 }
 
-// Open opens an initialized repository containing dir.
-func Open(dir string) (*Repo, error) {
+// delegableAll is init's seed for the repo principal: all eight verbs over
+// every path — the local single-user posture, narrowed by hand. A
+// deployment tightens it by editing the registry (contract §5).
+var delegableAll = func() []map[string]any {
+	verbs := []string{"intend", "adopt", "claim", "verify", "compare", "admit", "revoke", "why"}
+	out := make([]map[string]any, 0, len(verbs))
+	for _, v := range verbs {
+		out = append(out, map[string]any{"verb": v, "path": "**"})
+	}
+	return out
+}()
+
+// openRepo is the shared open: git, config (with the principal env
+// override), keystore, ledger, clock. Callers wire graph semantics.
+func openRepo(dir string) (*Repo, error) {
 	g, err := gitstore.Open(dir)
 	if err != nil {
 		return nil, err
@@ -247,9 +287,111 @@ func Open(dir string) (*Repo, error) {
 			r.Now = func() time.Time { return t }
 		}
 	}
-	gr, err := graph.Open(store, graph.Options{Keys: ks, Now: r.Now, DurableTree: r.DurableTree})
+	return r, nil
+}
+
+// Open opens an initialized repository containing dir.
+func Open(dir string) (*Repo, error) {
+	r, err := openRepo(dir)
 	if err != nil {
-		store.Close()
+		return nil, err
+	}
+	// A presented token (env first, then the token file) turns on write
+	// verification for every append in this process (contract §6).
+	envelope, err := presentedToken(r)
+	if err != nil {
+		r.Ledger.Close() //nolint:errcheck // already failing
+		return nil, err
+	}
+	var authorize func(*graph.Node) error
+	if len(envelope) > 0 {
+		pr, err := identity.LoadPrincipals(filepath.Join(r.JivDir, "principals.json"))
+		if err != nil {
+			r.Ledger.Close() //nolint:errcheck // already failing
+			return nil, err
+		}
+		ag, err := identity.LoadAgents(filepath.Join(r.JivDir, "agents.json"))
+		if err != nil {
+			r.Ledger.Close() //nolint:errcheck // already failing
+			return nil, err
+		}
+		v, err := identity.NewVerifier(envelope, r.Keys, true, pr, ag, r.Now, nil)
+		if err != nil {
+			r.Ledger.Close() //nolint:errcheck // already failing
+			return nil, err
+		}
+		r.Verifier = v
+		authorize = v.AuthorizeNode
+	}
+	gr, err := graph.Open(r.Ledger, graph.Options{Keys: r.Keys, Now: r.Now, DurableTree: r.DurableTree, Authorize: authorize})
+	if err != nil {
+		r.Ledger.Close() //nolint:errcheck // already failing
+		return nil, err
+	}
+	r.Graph = gr
+	return r, nil
+}
+
+// presentedToken reads the bearer credential: JIV_TOKEN (the env form the
+// openapi.yaml bearerAuth scheme names for non-CLI callers) takes
+// precedence over the .jiv/token file.
+func presentedToken(r *Repo) ([]byte, error) {
+	if env := os.Getenv("JIV_TOKEN"); env != "" {
+		return []byte(env), nil
+	}
+	b, err := os.ReadFile(r.TokenPath())
+	if os.IsNotExist(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, errs.Internal(err)
+	}
+	return []byte(strings.TrimSpace(string(b))), nil
+}
+
+// OpenBootstrap opens a repository for the bootstrap commands (init, auth
+// login): same as Open, but it tolerates a missing config.json so auth
+// can mint into a repo whose .jiv exists without one — no token is
+// presented on the bootstrap path by definition.
+func OpenBootstrap(dir string) (*Repo, error) {
+	g, err := gitstore.Open(dir)
+	if err != nil {
+		return nil, err
+	}
+	jivDir := filepath.Join(g.Dir, ".jiv")
+	cfgPath := filepath.Join(jivDir, "config.json")
+	b, err := os.ReadFile(cfgPath)
+	if err != nil {
+		if !errors.Is(err, os.ErrNotExist) {
+			return nil, errs.Internal(err)
+		}
+		return nil, errs.New("E_NOT_INITIALIZED", "jiv is not initialized in this repository", g.Dir,
+			"auth login mints into an initialized repo's ledger", "jiv init")
+	}
+	var cfg Config
+	if err := json.Unmarshal(b, &cfg); err != nil {
+		return nil, errs.New("E_NOT_INITIALIZED", "config is unreadable", cfgPath, err.Error(), "jiv init")
+	}
+	if p := os.Getenv("JIV_PRINCIPAL"); p != "" {
+		cfg.Principal = p
+	}
+	ks, err := sign.OpenKeystore(filepath.Join(jivDir, "keys"))
+	if err != nil {
+		return nil, err
+	}
+	store, err := ledger.Open(filepath.Join(jivDir, "ledger.db"))
+	if err != nil {
+		return nil, err
+	}
+	r := &Repo{Root: g.Dir, JivDir: jivDir, Git: g, Ledger: store, Keys: ks, Config: cfg, Now: func() time.Time { return time.Now().UTC() }}
+	if fixed := os.Getenv("JIV_NOW"); fixed != "" {
+		if t, err := time.Parse(time.RFC3339, fixed); err == nil {
+			r.Now = func() time.Time { return t }
+		}
+	}
+	gr, err := graph.Open(r.Ledger, graph.Options{Keys: r.Keys, Now: r.Now, DurableTree: r.DurableTree})
+	if err != nil {
+		r.Ledger.Close() //nolint:errcheck // already failing
 		return nil, err
 	}
 	r.Graph = gr
@@ -281,6 +423,46 @@ func (r *Repo) ReadEvidence(d digest.Digest) ([]byte, error) {
 		return nil, errs.New("E_NOT_FOUND", "evidence blob not found", d.String(), "it expired, was tombstoned, or was never stored here", "")
 	}
 	return b, nil
+}
+
+// TokenPath is where the presented bearer credential lives (git-ignored).
+func (r *Repo) TokenPath() string { return filepath.Join(r.JivDir, "token") }
+
+// WriteToken stores the presented token envelope with owner-only
+// permissions and keeps it out of git history.
+func (r *Repo) WriteToken(envelope []byte) error {
+	if err := os.WriteFile(r.TokenPath(), append(envelope, '\n'), 0o600); err != nil {
+		return errs.Internal(err)
+	}
+	return r.ignoreToken()
+}
+
+// ignoreToken adds token to .jiv/.gitignore (idempotent) so the bearer
+// credential can never land in history (contract §6).
+func (r *Repo) ignoreToken() error {
+	ignore := filepath.Join(r.JivDir, ".gitignore")
+	b, err := os.ReadFile(ignore)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return errs.Internal(err)
+	}
+	for _, line := range strings.Split(string(b), "\n") {
+		if strings.TrimSpace(line) == "token" {
+			return nil
+		}
+	}
+	f, err := os.OpenFile(ignore, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	if err != nil {
+		return errs.Internal(err)
+	}
+	defer f.Close()
+	if len(b) > 0 && !strings.HasSuffix(string(b), "\n") {
+		_, _ = f.WriteString("\n")
+	}
+	_, err = f.WriteString("token\n")
+	if err != nil {
+		return errs.Internal(err)
+	}
+	return nil
 }
 
 const checksReadme = `# .jiv/checks

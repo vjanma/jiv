@@ -1,0 +1,9 @@
+{
+  "record": "none",
+  "target": "9a8b7c6d9a8b7c6d9a8b7c6d9a8b7c6d9a8b7c6d",
+  "resolved": {
+    "commit": "9a8b7c6d9a8b7c6d9a8b7c6d9a8b7c6d9a8b7c6d"
+  },
+  "why": "commit 9a8b7c6d9a8b carries no Jiv-Claim trailer; jiv does not infer provenance from commit metadata (FR-702)",
+  "audit": "sha256:4ad14ad14ad14ad14ad14ad14ad14ad14ad14ad14ad14ad14ad14ad14ad14ad1"
+}

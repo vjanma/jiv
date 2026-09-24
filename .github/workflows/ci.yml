@@ -7,7 +7,17 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      # Run every platform to completion: a macOS-only failure must be
+      # visible even when Linux is green.
+      fail-fast: false
+      matrix:
+        # NFR-07: jiv runs on macOS 14+ (arm64) and Linux (glibc 2.35+,
+        # x86-64). The conformance suite is the gate on every platform; the
+        # sandbox cannot run macOS, so these jobs are the evidence surface
+        # (WS10.3).
+        os: [ubuntu-latest, macos-14]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
 
@@ -57,6 +67,17 @@ jobs:
             --fixtures fixtures/conformance \
             --requirements requirements.yaml
 
+      # WS10.3: the suite runs against BOTH ledger backends (NFR-02). The
+      # SQLite suite runs in-process on every platform in the matrix; the
+      # Postgres suite boots an embedded Postgres (no Docker) and replays
+      # the same golden corpus through the pg-backed checker — verb-class
+      # fixtures excluded there, judged in-process as everywhere else.
+      - name: Conformance suite — SQLite backend (in-process)
+        run: go test ./internal/graph -run TestConformance -v
+
+      - name: Conformance suite — Postgres backend (WS10.3)
+        run: go test ./internal/ledger/pg -run TestConformancePostgres -v
+
       # WS10.1: regenerate the committed coverage matrix and refuse a stale
       # copy — a requirements.yaml or fixture change that lands without
       # regenerating COVERAGE.md fails here, and a hand-edited matrix is
@@ -70,6 +91,18 @@ jobs:
             -matrix /tmp/COVERAGE.md
           if ! diff -u conformance/COVERAGE.md /tmp/COVERAGE.md; then
             echo "::error::conformance/COVERAGE.md is stale — regenerate with: go run ./cmd/jivconf --bin <jiv> -matrix conformance/COVERAGE.md (never hand-edit the matrix)."
+            exit 1
+          fi
+
+      # WS10.3: the coverage baseline changes only through its emitter, never
+      # by hand — regenerate and diff, like the coverage matrix above. A
+      # shrink (ids that gained coverage) must land through
+      # `go run ./cmd/jivaudit -emit conformance/coverage-baseline.txt`.
+      - name: Coverage baseline staleness guard (WS10.3)
+        run: |
+          go run ./cmd/jivaudit -emit /tmp/coverage-baseline.txt
+          if ! diff -u conformance/coverage-baseline.txt /tmp/coverage-baseline.txt; then
+            echo "::error::conformance/coverage-baseline.txt is stale or hand-edited — regenerate with: go run ./cmd/jivaudit -emit conformance/coverage-baseline.txt (never hand-edit the baseline)."
             exit 1
           fi
 
