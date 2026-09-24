@@ -17,8 +17,10 @@ import (
 	"io"
 	"os"
 	"regexp"
+	"sort"
 	"strings"
 
+	"jiv.dev/jiv/conformance/driver"
 	"jiv.dev/jiv/conformance/requirements"
 )
 
@@ -244,9 +246,140 @@ func Run(specPath, requirementsPath string, out io.Writer) int {
 	return 0
 }
 
+// ---- WS10.1 coverage gate ----
+
+// CoverageGate enforces the coverage policy: a fixture-kind requirement of
+// class must or must-carrying should that is not grandfathered in the
+// coverage baseline must carry at least one fixture reference (some fixture
+// in the corpus maps to it). Baseline entries are not permanent: one that
+// gained a fixture or outlived its requirement is stale, because the
+// baseline only shrinks as coverage lands.
+func CoverageGate(file *requirements.File, fixtures []*driver.Fixture, baseline map[string]bool) []requirements.Violation {
+	covered := map[string][]string{}
+	for _, f := range fixtures {
+		for _, id := range f.Requirements {
+			covered[id] = append(covered[id], f.Name)
+		}
+	}
+	var vs []requirements.Violation
+	for i := range file.Requirements {
+		r := &file.Requirements[i]
+		if r.Kind != "fixture" || (r.Class != "must" && r.Class != "should") {
+			continue
+		}
+		if len(covered[r.ID]) == 0 && !baseline[r.ID] {
+			vs = append(vs, requirements.Violation{Kind: "uncovered-new-requirement", ID: r.ID,
+				Detail: fmt.Sprintf("fixture-kind %s requirement has no fixture reference (map a fixture to it in fixtures/conformance, or grandfather it in conformance/coverage-baseline.txt)", r.Class)})
+		}
+	}
+	known := map[string]bool{}
+	for _, r := range file.Requirements {
+		known[r.ID] = true
+	}
+	ids := make([]string, 0, len(baseline))
+	for id := range baseline {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	for _, id := range ids {
+		switch {
+		case !known[id]:
+			vs = append(vs, requirements.Violation{Kind: "stale-baseline-entry", ID: id,
+				Detail: "baseline id names no requirement (remove it; the baseline only shrinks)"})
+		case len(covered[id]) > 0:
+			vs = append(vs, requirements.Violation{Kind: "stale-baseline-entry", ID: id,
+				Detail: fmt.Sprintf("baseline id is now covered by %s (remove it; the baseline only shrinks)", strings.Join(covered[id], ", "))})
+		}
+	}
+	return vs
+}
+
+// RunCoverage executes the coverage gate against the requirements file, the
+// fixture corpus, and the baseline file. Exit 0 = gate clean; 1 = violations
+// or schema errors; 2 = harness error (unreadable inputs).
+func RunCoverage(reqsPath, fixturesDir, baselinePath string, out io.Writer) int {
+	file, errs := requirements.Load(reqsPath)
+	if len(errs) > 0 {
+		fmt.Fprintf(out, "jivaudit: requirements schema violations:\n")
+		for _, v := range errs {
+			fmt.Fprintf(out, "  %s\n", v.String())
+		}
+		return 1
+	}
+	fixtures, err := driver.LoadFixtures(fixturesDir)
+	if err != nil {
+		fmt.Fprintf(out, "jivaudit: %v\n", err)
+		return 2
+	}
+	baseline, err := loadBaseline(baselinePath)
+	if err != nil {
+		fmt.Fprintf(out, "jivaudit: %v\n", err)
+		return 2
+	}
+	vs := CoverageGate(file, fixtures, baseline)
+	if len(vs) > 0 {
+		for _, v := range vs {
+			fmt.Fprintf(out, "%s\n", v.String())
+		}
+		return 1
+	}
+	fixtureKind := 0
+	holeCount := 0
+	for i := range file.Requirements {
+		r := &file.Requirements[i]
+		if r.Kind != "fixture" {
+			continue
+		}
+		fixtureKind++
+		if len(coveredIDs(fixtures, r.ID)) == 0 && !baseline[r.ID] && (r.Class == "must" || r.Class == "should") {
+			holeCount++
+		}
+	}
+	fmt.Fprintf(out, "jivaudit: coverage gate clean — %d fixture-kind requirements, %d holes grandfathered, baseline %d ids\n",
+		fixtureKind, holeCount, len(baseline))
+	return 0
+}
+
+// coveredIDs returns the fixtures that map to the requirement id.
+func coveredIDs(fixtures []*driver.Fixture, id string) []string {
+	var names []string
+	for _, f := range fixtures {
+		for _, fid := range f.Requirements {
+			if fid == id {
+				names = append(names, f.Name)
+			}
+		}
+	}
+	return names
+}
+
+// loadBaseline reads the baseline file: one requirement id per line, blank
+// lines and #-comment lines skipped.
+func loadBaseline(path string) (map[string]bool, error) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]bool{}
+	for _, line := range strings.Split(string(b), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		out[line] = true
+	}
+	return out, nil
+}
+
 func main() {
 	spec := flag.String("spec", "docs/SPEC.html", "path to the spec HTML")
 	reqsPath := flag.String("requirements", "requirements.yaml", "path to requirements.yaml")
+	fixturesDir := flag.String("fixtures", "fixtures/conformance", "fixture corpus directory for the coverage gate")
+	baselinePath := flag.String("baseline", "conformance/coverage-baseline.txt", "grandfathered uncovered requirement ids (WS10.1)")
 	flag.Parse()
-	os.Exit(Run(*spec, *reqsPath, os.Stdout))
+	code := Run(*spec, *reqsPath, os.Stdout)
+	if gate := RunCoverage(*reqsPath, *fixturesDir, *baselinePath, os.Stdout); gate > code {
+		code = gate
+	}
+	os.Exit(code)
 }
