@@ -153,22 +153,42 @@ func runClaim(c *action.Call, in ClaimIn) (ClaimOut, error) {
 				With(map[string]any{"holder": str(cur.Pred()["holder"]), "expires": str(cur.Pred()["expires"]), "path": p})
 		}
 	}
-	// Authorship classes (FR-304): tree-only coverage marks every hunk unknown.
-	// A protocol-violating stream is an error, not a silent degradation (FR-204
-	// covers only an absent or empty one).
+	// Coverage and authorship from the adapter's evidence (FR-204, FR-304,
+	// Article XII): a hunk is agent-authored only when an event links its
+	// file's exact candidate content; hunks inside a capture gap stay
+	// unknown rather than guessed.
 	events, err := adapter.Events(h)
 	if err != nil {
 		return ClaimOut{}, err
 	}
-	coverage, class := "tree-only", "unknown"
-	if ch, ok := adapter.(host.CoverageHint); !ok || ch.Coverage(h) != "tree-only" {
-		// The source is expected to stream: event presence decides. A source
-		// that cannot stream never claims events, whatever arrives.
-		if len(events) > 0 {
-			coverage, class = "events", "agent"
+	gaps, err := host.GapsOf(adapter, h)
+	if err != nil {
+		return ClaimOut{}, err
+	}
+	digests, err := r.Git.FileDigests(candidate)
+	if err != nil {
+		return ClaimOut{}, err
+	}
+	coverage, covered := host.ClassifyCoverage(events, gaps, changed, digests)
+	authorship := authorshipFromHunks(hunks, changed, func(p string) string {
+		if covered[p] {
+			return "agent"
+		}
+		return "unknown"
+	})
+	coveredCount := 0
+	for _, p := range changed {
+		if covered[p] {
+			coveredCount++
 		}
 	}
-	authorship := authorshipFromHunks(hunks, changed, class)
+	authorshipOut := "unknown"
+	switch {
+	case coveredCount == len(changed) && len(changed) > 0:
+		authorshipOut = "agent"
+	case coveredCount > 0:
+		authorshipOut = "mixed"
+	}
 	// Trace capture (C-4, by default): the allowlisted event stream is
 	// persisted as an evidence blob — the projected shape only. The blob is
 	// content-addressed in the evidence store; surfacing it on a frozen
@@ -237,7 +257,7 @@ func runClaim(c *action.Call, in ClaimIn) (ClaimOut, error) {
 		},
 		"base":       baseMap,
 		"producer":   prod,
-		"attempt":    map[string]any{"id": attempt.ID, "coverage": coverage},
+		"attempt":    attemptPred(attempt.ID, coverage, gaps),
 		"authorship": authorship,
 		"rationale":  rationale,
 		"siblings":   siblings,
@@ -266,7 +286,7 @@ func runClaim(c *action.Call, in ClaimIn) (ClaimOut, error) {
 	out := ClaimOut{
 		Claim: n.ID, Intent: intentID, Attempt: attempt.ID, Producer: str(prod["agent_id"]),
 		Base: TreeRefOut{Tree: base}, Candidate: TreeRefOut{Tree: candidate},
-		ChangedPaths: changed, Lines: lines, Coverage: coverage, Authorship: class + " (" + coverage + ")",
+		ChangedPaths: changed, Lines: lines, Coverage: coverage, Authorship: authorshipOut + " (" + coverage + ")",
 		Siblings: siblings, Supersedes: supersedes, TreeRef: ref, Expires: expires,
 		Rationale: orEmpty(rationaleDigests), State: "recorded", Fulfills: in.Fulfills, Created: n.Created,
 		Swept: orEmpty(swept),
@@ -307,7 +327,21 @@ func claimExpired(ctx context.Context, r *repo.Repo, pol *policy.Policy, id stri
 	return !r.Now().Before(created.Add(pol.ClaimTreeTTL()))
 }
 
-func authorshipFromHunks(hunks []gitHunk, changed []string, class string) []map[string]any {
+// authorshipFromHunks assigns per-hunk classes via classOf(path): agent
+// when an event links the path's exact content, unknown otherwise (FR-304).
+// attemptPred is the claim predicate's attempt field: the attempt id, the
+// claim-time coverage class, and the capture-gap intervals when the session
+// lost hooks mid-attempt (FR-304 edge case). Gap intervals live on the
+// persisted node — the frozen OpenAPI keeps ClaimOut to its recorded shape.
+func attemptPred(id, coverage string, gaps [][2]string) map[string]any {
+	p := map[string]any{"id": id, "coverage": coverage}
+	if len(gaps) > 0 {
+		p["gaps"] = gaps
+	}
+	return p
+}
+
+func authorshipFromHunks(hunks []gitHunk, changed []string, classOf func(string) string) []map[string]any {
 	byPath := map[string][]map[string]any{}
 	order := []string{}
 	for _, hk := range hunks {
@@ -317,7 +351,7 @@ func authorshipFromHunks(hunks []gitHunk, changed []string, class string) []map[
 		if _, ok := byPath[hk.Path]; !ok {
 			order = append(order, hk.Path)
 		}
-		byPath[hk.Path] = append(byPath[hk.Path], map[string]any{"range": []int{hk.Start, maxInt(hk.End, hk.Start)}, "class": class})
+		byPath[hk.Path] = append(byPath[hk.Path], map[string]any{"range": []int{hk.Start, maxInt(hk.End, hk.Start)}, "class": classOf(hk.Path)})
 	}
 	for _, p := range changed {
 		if _, ok := byPath[p]; !ok {

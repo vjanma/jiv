@@ -3,8 +3,8 @@
 // chain, same append-only triggers — and adds assertion helpers over the
 // graph: append-ordering, chain validity, and tombstone-free reads. It is a
 // mock only in the sense that it is private and in-memory; nothing about the
-// ledger's behavior is faked. No interface is extracted over ledger.Store;
-// that belongs to T-40.
+// ledger's behavior is faked. T-40 extracted the ledger.Store interface; the
+// mock keeps wrapping the real ledger.
 package ledgermock
 
 import (
@@ -22,7 +22,7 @@ import (
 // Mock is a private, in-memory ledger wired to its graph. Tests append
 // signed envelopes through the wrappers and assert on the resulting graph.
 type Mock struct {
-	Ledger *ledger.Store
+	Ledger ledger.Store
 	Graph  *graph.Graph
 
 	keys    *sign.Keystore

@@ -493,30 +493,43 @@ func TestRationaleExtractor_Capability(t *testing.T) {
 	}
 }
 
-// AC-7: the coverage hint is honest per source — what the source can
-// actually deliver, not what the spec hopes for.
-func TestCoverageHint_PerSource(t *testing.T) {
+// AC-7: coverage honesty starts at the source. host.ClassifyCoverage
+// derives the class from what the adapter actually delivers, so the
+// adapter-level contract is about inputs, not declarations: the sdk and
+// agents-api surfaces stream allowlisted events (whose links the
+// classifier matches against candidate content digests), the GitHub PR
+// projection streams nothing, and the adapter never fabricates capture
+// gaps.
+func TestCoverageInputs_PerSource(t *testing.T) {
 	fakeVendor(t)
 	a := mustAdapter(t)
-	ch, ok := a.(host.CoverageHint)
-	if !ok {
-		t.Fatal("codex-cloud does not implement host.CoverageHint")
-	}
 	repo := newRepo(t)
 	ctx := context.Background()
 
-	for locator, want := range map[string]string{
-		"codex://sdk/acme/widget-repo/run_9dK3":            "events",
-		"codex://agents-api/acme/widget-repo/session_7fA2": "events",
-		"codex://github/acme/widget-repo/128":              "tree-only",
+	for locator, wantEvents := range map[string]bool{
+		"codex://sdk/acme/widget-repo/run_9dK3":            true,
+		"codex://agents-api/acme/widget-repo/session_7fA2": true,
+		"codex://github/acme/widget-repo/128":              false,
 	} {
 		h, err := a.Attach(ctx, repo, locator, "")
 		if err != nil {
 			t.Fatalf("Attach(%s): %v", locator, err)
 		}
-		if got := ch.Coverage(h); got != want {
-			t.Fatalf("Coverage() for %s = %q, want %q", locator, got, want)
+		events, err := a.Events(h)
+		if err != nil {
+			t.Fatalf("Events(%s): %v", locator, err)
 		}
+		if wantEvents && len(events) == 0 {
+			t.Fatalf("Events(%s) = empty, want an allowlisted stream", locator)
+		}
+		if !wantEvents && len(events) != 0 {
+			t.Fatalf("Events(%s) = %d events, want none", locator, len(events))
+		}
+	}
+	// No synthetic capture gaps: silence is the product path's truth, and a
+	// fabricated gap interval would poison ClassifyCoverage into "partial".
+	if _, ok := a.(host.GapReporter); ok {
+		t.Fatal("codex-cloud must not report synthetic capture gaps")
 	}
 }
 

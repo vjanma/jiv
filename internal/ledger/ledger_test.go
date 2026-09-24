@@ -25,7 +25,7 @@ func stmt(t *testing.T, prev string, n int) (id string, b []byte) {
 	return digest.NodeID(b), b
 }
 
-func appendN(t *testing.T, s *Store, n int) []string {
+func appendN(t *testing.T, s Store, n int) []string {
 	t.Helper()
 	var ids []string
 	prev := ""

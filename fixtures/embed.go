@@ -15,3 +15,11 @@ var FS embed.FS
 //
 //go:embed codex/*.json
 var CodexFS embed.FS
+
+// ClaudeCodeFS embeds the synthetic recorded Claude Code sessions consumed by
+// the claude-code adapter's replay harness and the claude-code verb-level
+// tests (T-23). See fixtures/claude-code/README.md for the format and
+// provenance rules.
+//
+//go:embed claude-code/*.json
+var ClaudeCodeFS embed.FS

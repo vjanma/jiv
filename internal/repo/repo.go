@@ -36,7 +36,7 @@ type Repo struct {
 	Root   string
 	JivDir string
 	Git    *gitstore.Repo
-	Ledger *ledger.Store
+	Ledger ledger.Store
 	Graph  *graph.Graph
 	Keys   *sign.Keystore
 	Config Config
@@ -144,7 +144,7 @@ func Init(dir string, opts InitOptions) (*Repo, map[string]any, error) {
 	// Keep keys and the ledger out of the repository's history.
 	ignore := filepath.Join(jivDir, ".gitignore")
 	if _, err := os.Stat(ignore); errors.Is(err, os.ErrNotExist) {
-		_ = os.WriteFile(ignore, []byte("keys/\nledger.db*\nevidence/\n"), 0o644)
+		_ = os.WriteFile(ignore, []byte("keys/\nledger.db*\nevidence/\ncapture/\n"), 0o644)
 		created = append(created, ".jiv/.gitignore")
 	}
 	readme := filepath.Join(jivDir, "checks", "README.md")

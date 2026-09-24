@@ -152,23 +152,6 @@ func (Adapter) RationaleText(h *host.Handle) (string, bool) {
 	return info.FinalMessage, info.FinalMessage != ""
 }
 
-// Coverage reports what the locator's source is designed to deliver: the
-// sdk source streams the allowlisted event list; the agents-api source is
-// expected to (spec O2 — a run without a stream degrades the claim, not
-// this statement); the GitHub PR projection has no stream at all.
-func (Adapter) Coverage(h *host.Handle) string {
-	ref, err := parseLocator(h.Locator)
-	if err != nil {
-		return "tree-only"
-	}
-	switch ref.Source {
-	case "agents-api", "sdk":
-		return "events"
-	default:
-		return "tree-only"
-	}
-}
-
 // Materialize is deferred to T-53: only adopt --from-claim uses it, and
 // that flow is itself unimplemented. Fail closed, name the task.
 func (Adapter) Materialize(repo *gitstore.Repo, tree digest.Digest, locator string) (string, error) {

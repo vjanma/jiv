@@ -131,19 +131,39 @@ func runAdopt(c *action.Call, in AdoptIn) (AdoptOut, error) {
 	if err != nil {
 		return AdoptOut{}, err
 	}
+	// Coverage at adopt reflects the capture state the attempt binds
+	// (FR-204): linked content events make events or partial, silence makes
+	// tree-only. The claim recomputes this from the same evidence at claim
+	// time.
+	events, err := adapter.Events(h)
+	if err != nil {
+		return AdoptOut{}, err
+	}
+	gaps, err := host.GapsOf(adapter, h)
+	if err != nil {
+		return AdoptOut{}, err
+	}
+	cand, err := adapter.Snapshot(h)
+	if err != nil {
+		return AdoptOut{}, err
+	}
+	adoptChanged, err := r.Git.ChangedPaths(h.Base, cand)
+	if err != nil {
+		return AdoptOut{}, err
+	}
+	adoptDigests, err := r.Git.FileDigests(cand)
+	if err != nil {
+		return AdoptOut{}, err
+	}
+	coverage, _ := host.ClassifyCoverage(events, gaps, adoptChanged, adoptDigests)
 	out := AdoptOut{Attempt: n.ID, Intent: intent.ID, Producer: producer, Host: map[string]string{"kind": in.Host, "locator": in.Locator},
-		Base: TreeRefOut{Tree: h.Base}, Coverage: "tree-only", State: "adopted", Created: n.Created}
+		Base: TreeRefOut{Tree: h.Base}, Coverage: coverage, State: "adopted", Created: n.Created}
 	if !h.BaseCommit.IsZero() {
 		bc := h.BaseCommit
 		out.Base.Commit = &bc
 	}
 	if parent != nil {
 		out.Parent = parent.ID
-	}
-	if ch, ok := adapter.(host.CoverageHint); ok {
-		out.Coverage = ch.Coverage(h) // what the source can actually deliver (FR-204)
-	} else if in.Host != "git-worktree" {
-		out.Coverage = "events" // unknown adapters keep the old assumption
 	}
 	return out, nil
 }

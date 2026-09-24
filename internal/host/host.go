@@ -75,7 +75,7 @@ func Get(kind string) (Adapter, error) {
 	a, ok := adapters[kind]
 	if !ok {
 		return nil, errs.New("E_HOST_UNREACHABLE", "no adapter for host kind", kind,
-			"this build has adapters for: "+strings.Join(Kinds(), ", ")+"; Claude Code (T-23) is a later task",
+			"this build has adapters for: "+strings.Join(Kinds(), ", "),
 			"jiv adopt --host git-worktree --locator ../wt-a --intent <id>")
 	}
 	return a, nil
@@ -88,17 +88,6 @@ func Get(kind string) (Adapter, error) {
 // closed.
 type RationaleExtractor interface {
 	RationaleText(h *Handle) (string, bool)
-}
-
-// CoverageHint is an optional adapter capability (FR-204): what coverage
-// the host's source can actually deliver — "events" when it streams an
-// allowlisted action-evidence event stream, "tree-only" when it cannot.
-// It takes the Handle because coverage is a property of the source behind
-// the locator, not of the adapter. The adopt and claim verbs consult it
-// instead of assuming every non-worktree host streams events; unknown
-// adapters keep the old assumption.
-type CoverageHint interface {
-	Coverage(h *Handle) string
 }
 
 // NewHandle builds a Handle for adapters that provision their own
