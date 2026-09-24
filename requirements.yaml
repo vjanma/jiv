@@ -1,0 +1,1195 @@
+# Generated from docs/SPEC.html (Draft 0.2) by tools/genrequirements.
+# Every quote is verbatim normalized spec text; the audit tool (cmd/jivaudit)
+# fails if any quote drifts or any keyword-bearing sentence is unmapped.
+requirements:
+  - id: FR-101
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-101'
+    quote: 'The system shall record an intent as a ledger node holding a goal (text, at most 2,000 characters), an optional structured constraints object, a footprint (a set of path globs and external-system identifiers), the principal, and a creation time.'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-102
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-102'
+    quote: 'When an intent is registered, the system shall respond with advice containing: every open intent whose footprint overlaps (with producer, host, and age), every revoked or lost claim on the overlapping paths within the policy''s lookback window (with id and reason), the risk tier the footprint would face under the current policy, and any leases the footprint requires.'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-103
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-103'
+    quote: 'Where a path class is declared lease-protected by policy, the system shall grant at most one active lease per path to one intent at a time, with an expiry, and shall allow the holder to release or renew it.'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-104
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-104'
+    quote: 'If a claim includes a change to a lease-protected path and its intent does not hold the lease, then the system shall reject the claim with E_LEASE_HELD naming the holder and expiry.'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-105
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-105'
+    quote: 'While an intent is open, the system shall accept new attempts and claims against it; when an intent is closed (by admission of a claim marked as fulfilling it, or explicitly), the system shall reject new claims against it with E_INTENT_CLOSED.'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-106
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-106'
+    quote: 'The system shall allow an intent to declare a parent intent, and shall include a parent''s advice in a child''s advice response.'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-201
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-201'
+    quote: 'When adopt is invoked with a host kind and host locator, the system shall create an attempt node referencing the intent, the producer identity, the host, and the base tree digest obtained from the host adapter.'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-202
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-202'
+    quote: 'The system shall support host adapters implementing the adapter contract in Part III: snapshot() returning a tree digest, base(), events() streaming allowlisted action evidence, and materialize(tree).'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-203
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-203'
+    quote: 'While an attempt is adopted, the system shall append action-evidence events from the host adapter, retaining only allowlisted fields (Article XII), each linked to the attempt.'
+    keyword: shall
+    class: must
+    kind: fixture
+    default_note: 'Trace-capture-by-default is the locked reading of Article XII; Draft 0.2''s allowlist reading is superseded. Draft 0.2 defines no trace fields, so the default needs a schema extension (jiv work); today''s binary rejects trace-carrying payloads with E_SCHEMA.'
+    expected_failure:
+      reason: 'binary rejects trace fields with E_SCHEMA under the old allowlist reading'
+      task: 'none; schema extension required (QUESTIONS.md #2)'
+    fixtures: []
+  - id: FR-204
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-204'
+    quote: 'If a host adapter cannot supply action events, then the system shall still permit claim and shall mark the resulting claim''s evidence coverage as tree-only.'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-205
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-205'
+    quote: 'When adopt --from-claim is invoked with a claim id whose tree ref has not expired, the system shall materialize that claim''s candidate tree into a new host workspace and create an attempt whose base is the claim''s candidate tree.'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-206
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-206'
+    quote: 'The system shall enforce that exactly one producer identity may write to an attempt; a second producer creates a child attempt with an immutable base.'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-301
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-301'
+    quote: 'When claim is invoked on an attempt, the system shall produce a claim-v0 statement containing: intent id; base and candidate tree digests with digest kinds; producer (agent id, asserted model id and version, principal, delegation chain, host); per-hunk authorship classes; rationale references labelled assertion, each tagged with its source (producer-supplied text given at claim, or adapter-extracted final assistant message), and never text jiv composes itself; the set of sibling claim ids; evidence coverage; and a reproduction recipe (prompt digest, toolchain digest) where available. DECIDED: C-4'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-302
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-302'
+    quote: 'The system shall sign every claim as a DSSE envelope over an in-toto v1 statement using a keyless certificate bound to the producer''s OIDC identity, and shall record the signature in a transparency log where one is configured.'
+    keyword: shall
+    class: must
+    kind: deferred-surface
+    fixtures: []
+  - id: FR-303
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-303'
+    quote: 'When a claim is recorded, the system shall write the candidate tree to the content store under a claim ref (refs/jiv/claims/<id> in git) with a time-to-live from policy, defaulting to 30 days.'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-304
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-304'
+    quote: 'The system shall compute per-hunk authorship class from the attempt''s action events where available (agent, human, human-edited), and shall mark hunks unknown where coverage is tree-only.'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-305
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-305'
+    quote: 'If a claim''s candidate tree equals its base tree, then the system shall reject it with E_EMPTY_CLAIM.'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-306
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-306'
+    quote: 'The system shall treat a claim as immutable once recorded; any change produces a new claim that names the prior one in a supersedes edge.'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-401
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-401'
+    quote: 'When verify is invoked on one or more claims, the system shall determine, from the applicable policy, the set of required checks, and shall execute or request each check not already satisfied by a memoized receipt.'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-402
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-402'
+    quote: 'The system shall key receipts by (check id, check version, input digest set) where the input digest set is the check''s declared inputs (candidate tree or per-path trees, toolchain digest, dependency manifest digest), and shall reuse a receipt across claims whose input digest set is identical.'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-403
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-403'
+    quote: 'Each receipt shall record: verifier identity, check id and version, policy version, input digest set, ordered results of every execution including inconclusive ones, final state from the set {pass, check-failure, policy-denial, missing-evidence, timeout, infrastructure-error, cancelled, superseded}, evidence blob digests, issued and expiry times, and an anti-replay nonce.'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-404
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-404'
+    quote: 'If a receipt''s verifier identity equals the claim''s producer identity, then the system shall reject the receipt with E_SELF_VERIFY (Article IV).'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-405
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-405'
+    quote: 'The system shall apply the retry rule: a final state of check-failure or policy-denial is permanent for that input digest set; timeout and infrastructure-error may be retried at most N times (policy, default 2), each with a fresh execution identity, and only a complete pass replaces them; cancelled and superseded never become pass.'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-406
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-406'
+    quote: 'The system shall order checks by declared cost tier and stop executing further tiers on the first permanent failure, recording the skipped checks as not-run.'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-407
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-407'
+    quote: 'Where policy requires a second-opinion check, the system shall require that the second-opinion verifier''s declared model family differs from the producer''s asserted model family, and shall record both families in the receipt.'
+    keyword: shall
+    class: may
+    kind: fixture
+    fixtures: []
+  - id: FR-408
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-408'
+    quote: 'When a receipt''s evidence blobs expire or are tombstoned, the system shall retain the receipt metadata and shall report the receipt''s status as pass; evidence expired on every surface.'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-409
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-409'
+    quote: 'Where a claim carries a reproduction recipe and policy requires regeneration, the system shall request a fresh attempt at the intent from a verifier of a different model family and shall emit a receipt whose result is pass only if both candidates pass the shared check set.'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-501
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-501'
+    quote: 'The system shall load policy from a versioned document in the repository (.jiv/policy.yaml) signed by a security-owner identity, and shall record the policy version in every receipt and admission. If no policy file exists, then the system shall apply the built-in default policy default@0: a single standard tier requiring the repository''s existing CI check to pass and a distinct-verifier rule on identity, with claim trees expiring at 30 days. DECIDED: C-2'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-502
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-502'
+    quote: 'The system shall classify a claim into exactly one risk tier by evaluating the policy''s classifier rules against the claim''s changed paths, change size, and manifest edits; if no rule matches, then the tier shall be the highest defined (Article VII).'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-503
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-503'
+    quote: 'When admit is invoked, the system shall evaluate the policy for the claim''s tier over its receipts and shall return one of {admit, deny (with the unmet rules named), route-to-human (with the required approver role)}.'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-504
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-504'
+    quote: 'If the durable line''s tree digest differs from the claim''s base tree digest at evaluation time, then the system shall mark the claim stale, shall produce a rebased superseding claim on the current base, and shall re-run only those required checks whose memo-key inputs changed between the two bases before admission may proceed; checks whose inputs are unchanged reuse their receipts. DECIDED: C-5'
+    keyword: shall
+    class: must
+    kind: fixture
+    default_note: 'C-5: rebased superseding claim with changed-input re-verification is the conformant verdict. Current binary returns E_STALE (internal/verbs/admit.go); failing fixtures here are true positives pending the implementing task.'
+    expected_failure:
+      reason: 'binary returns E_STALE; the C-5 default makes the rebased superseding claim conformant'
+      task: 'jiv#rebase (unplanned; see QUESTIONS.md #1)'
+    fixtures: []
+  - id: FR-505
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-505'
+    quote: 'Where jiv is operating in forge mode, the system shall expose a status-check contract that, given a repository, a ref, and a commit, resolves the Jiv-Claim trailer, evaluates FR-503, and returns success, failure with reasons, or pending with the required human route.'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-506
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-506'
+    quote: 'When a forge reports that a checked commit has been merged into the durable line, the system shall record an admission node linking claim, policy version, receipts, the resulting commit digest, and the identity that moved the ref.'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-507
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-507'
+    quote: 'When a claim is admitted, the system shall mark every sibling claim for the same intent as lost with reason superseded-by-admission, schedule their tree refs for expiry, and retain their claim records indefinitely.'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-508
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-508'
+    quote: 'The system shall include in every admission and status-check response the text "admitted under policy <name>@<version>" and shall never emit the words "correct", "safe" or "verified" without a policy version adjacent (Article III).'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-601
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-601'
+    quote: 'When revoke is invoked on an admitted claim, the system shall generate a revert claim whose candidate tree is the durable line''s tree with the claim''s changes reversed, attach it to a revocation intent, and require it to pass the same policy tier as the original.'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-602
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-602'
+    quote: 'If the claim''s changes cannot be reversed cleanly against the current durable line, then the system shall produce a revert claim in conflicted state, which is inspectable but not admissible.'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-603
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-603'
+    quote: 'When a revocation is recorded, the system shall respond with a scope report listing covered_scopes, excluded_scopes (every external system named in the intent footprint), and unknown_external_effects: true unless every external effect was mediated by an adapter emitting compensation receipts.'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-701
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-701'
+    quote: 'When why is invoked with a path and line, commit digest, or claim id, the system shall resolve to the admission that introduced the current content and return the chain admission, claim, intent, receipts (with policy versions and current status), sibling claims with outcomes, and any revocation.'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-702
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-702'
+    quote: 'If the resolved commit carries no Jiv-Claim trailer, then the system shall return {"record": "none"} and shall not infer provenance from commit metadata.'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-703
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-703'
+    quote: 'The system shall authorize every why traversal per node against the caller''s identity and shall write an audit record of the query (caller, target, nodes returned, time).'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-704
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-704'
+    quote: 'When compare is invoked with two or more claims, the system shall return, per claim, changed paths and entities (entity-level where a language adapter exists, line-level otherwise), receipt states aligned by check id, cost where reported, and rationale labelled assertion, within the caller''s token budget.'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-801
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-801'
+    quote: 'Every verb shall accept JSON on stdin or flags and emit JSON on stdout by default; human-formatted output shall be an explicit flag (--human).'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-802
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-802'
+    quote: 'Every error shall be a JSON object with code, message, what_failed, why, and example (a corrected invocation), and every empty result shall state why it is empty.'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-803
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-803'
+    quote: 'Every verb shall accept --budget <tokens> and shall truncate output to fit, appending a steering message that names what was omitted and how to request it.'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-804
+    family: functional
+    chapter: requirements
+    locator: 'Part II § Functional requirements · FR-804'
+    quote: 'The system shall expose the eight verbs as MCP tools with descriptions that state purpose, inputs, outputs and one example each, and shall expose no other tools.'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: NFR-01
+    family: nfr
+    chapter: nfr
+    locator: 'Part II § Non-functional requirements · NFR-01'
+    quote: 'Latency. intend, claim (excluding tree write), why and compare shall complete in under 500 ms at p95 on a ledger of 100,000 claims, on the reference hardware named in Part III. verify latency is the checks'' own.'
+    keyword: shall
+    class: must
+    kind: metric
+    fixtures: []
+  - id: NFR-02
+    family: nfr
+    chapter: nfr
+    locator: 'Part II § Non-functional requirements · NFR-02'
+    quote: 'Durability. A recorded claim, receipt or admission shall survive process crash and power loss; the ledger shall detect and refuse to open on interior corruption, reporting the first bad sequence, and shall never present a truncated prefix as a complete history.'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: NFR-03
+    family: nfr
+    chapter: nfr
+    locator: 'Part II § Non-functional requirements · NFR-03'
+    quote: 'Integrity. Every ledger record shall be covered by a hash chain; any implementation shall be able to verify the chain and every signature offline with public tooling only.'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: NFR-04
+    family: nfr
+    chapter: nfr
+    locator: 'Part II § Non-functional requirements · NFR-04'
+    quote: 'Portability. A claim-v0 fixture produced by one implementation shall verify under any other conforming implementation with no jiv-specific private context.'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: NFR-05
+    family: nfr
+    chapter: nfr
+    locator: 'Part II § Non-functional requirements · NFR-05'
+    quote: 'Confidentiality. Evidence blobs shall be encrypted at rest with per-reference wrapped keys; content addressing shall be tenant-scoped so equality of digests is not observable across tenants.'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: NFR-06
+    family: nfr
+    chapter: nfr
+    locator: 'Part II § Non-functional requirements · NFR-06'
+    quote: 'Footprint. Ledger growth shall be bounded by claims, not by agent activity: receipts under 4 KB, claims under 64 KB excluding rationale blobs, action-evidence events under 512 bytes each.'
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: NFR-07
+    family: nfr
+    chapter: nfr
+    locator: 'Part II § Non-functional requirements · NFR-07'
+    quote: 'Platforms. macOS 14+ and Linux (glibc 2.35+) on arm64 and x86-64. Windows is out of scope and stated as such.'
+    keyword: imperative
+    class: must
+    kind: process
+    fixtures: []
+  - id: NFR-08
+    family: nfr
+    chapter: nfr
+    locator: 'Part II § Non-functional requirements · NFR-08'
+    quote: 'Token cost. Default output of every verb shall fit in 800 tokens for typical inputs, measured against the agent-trace corpus (Article XI).'
+    keyword: shall
+    class: must
+    kind: metric
+    fixtures: []
+  - id: SC-01
+    family: success
+    chapter: success
+    locator: 'Part II § Success criteria, edge cases, and assumptions · SC-01'
+    quote: 'In a design-partner repository over eight weeks, median time from claim to admission decision is at least 20% lower for reviewers presented with the claim packet than for the same reviewers with a plain pull request, with no more than 5% relative worsening in 30-day defect escape. Protocol pre-registered.'
+    keyword: imperative
+    class: must
+    kind: metric
+    fixtures: []
+  - id: SC-02
+    family: success
+    chapter: success
+    locator: 'Part II § Success criteria, edge cases, and assumptions · SC-02'
+    quote: 'Receipt memoization hit rate across sibling claims is at least 40% at three or more attempts per intent, and gate compute per admitted claim is no more than 1.5x the repository''s plain CI cost.'
+    keyword: imperative
+    class: must
+    kind: metric
+    fixtures: []
+  - id: SC-03
+    family: success
+    chapter: success
+    locator: 'Part II § Success criteria, edge cases, and assumptions · SC-03'
+    quote: 'With the registry on, the cross-vendor co-active conflict rate in the cohort falls at least 30% relative to the cohort''s own baseline (the published baseline is 41.7%).'
+    keyword: imperative
+    class: must
+    kind: process
+    fixtures: []
+  - id: SC-04
+    family: success
+    chapter: success
+    locator: 'Part II § Success criteria, edge cases, and assumptions · SC-04'
+    quote: 'An engineer unaffiliated with jiv verifies a claim-v0 fixture using the published spec and public Sigstore and in-toto tooling, with no support, within one working day.'
+    keyword: imperative
+    class: must
+    kind: process
+    fixtures: []
+  - id: SC-05
+    family: success
+    chapter: success
+    locator: 'Part II § Success criteria, edge cases, and assumptions · SC-05'
+    quote: 'Zero admissions occur in the cohort without a policy-satisfying claim (measured by scanning durable-line commits for trailers and matching admissions).'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: SC-06
+    family: success
+    chapter: success
+    locator: 'Part II § Success criteria, edge cases, and assumptions · SC-06'
+    quote: 'The conformance suite (Article IX) passes on both platforms before any release is labelled beyond "prototype".'
+    keyword: imperative
+    class: must
+    kind: process
+    fixtures: []
+  - id: G-1
+    family: invariant
+    chapter: design
+    locator: 'Part III § Design: architecture and the graph model · G-1'
+    quote: 'Every Claim has exactly one from, one serves, one base, one candidate; base and candidate differ (FR-305).'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: G-2
+    family: invariant
+    chapter: design
+    locator: 'Part III § Design: architecture and the graph model · G-2'
+    quote: 'Every Receipt''s attests target exists and the receipt''s verifier identity differs from the claim''s producer identity (FR-404).'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: G-3
+    family: invariant
+    chapter: design
+    locator: 'Part III § Design: architecture and the graph model · G-3'
+    quote: 'Every Admission has one admits and cites a Policy that was current at admission time; every Receipt in satisfied_by attests that same claim (FR-503).'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: G-4
+    family: invariant
+    chapter: design
+    locator: 'Part III § Design: architecture and the graph model · G-4'
+    quote: 'At most one Admission per Claim; at most one non-revoked Admission per Intent unless the policy allows multiple (stacked claims).'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: G-5
+    family: invariant
+    chapter: design
+    locator: 'Part III § Design: architecture and the graph model · G-5'
+    quote: 'sibling_of is symmetric and only between claims with the same serves target.'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: G-6
+    family: invariant
+    chapter: design
+    locator: 'Part III § Design: architecture and the graph model · G-6'
+    quote: 'The graph is acyclic over child_of, supersedes, resumes, reverts.'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: G-7
+    family: invariant
+    chapter: design
+    locator: 'Part III § Design: architecture and the graph model · G-7'
+    quote: 'The prev chain of each ledger is unbroken and each node''s stored digest equals the digest of its canonical bytes (NFR-03).'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: G-8
+    family: invariant
+    chapter: design
+    locator: 'Part III § Design: architecture and the graph model · G-8'
+    quote: 'No node carries a field outside its schema; unknown fields are rejected, not preserved (Article XII).'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: ART-I
+    family: constitution
+    chapter: constitution
+    locator: 'Part I. Constitution · Article I — The ledger is the graph; git is a projection'
+    quote: 'jiv''s primary data structure is an append-only directed acyclic graph of intents, attempts, claims, receipts, policies, admissions and revocations. Any git commit jiv produces is derived from an admission and must be reproducible from the ledger. No design may make git history the source of truth for anything the ledger records.'
+    keyword: must
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: ART-II
+    family: constitution
+    chapter: constitution
+    locator: 'Part I. Constitution · Article II — jiv owns no source bytes'
+    quote: 'Candidate trees, base trees and admitted trees live in a content-addressed store jiv does not own (git objects in v0). The ledger references them by digest and digest kind. jiv never becomes a place where source code is retained after the repository it came from is gone.'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: ART-III
+    family: constitution
+    chapter: constitution
+    locator: 'Part I. Constitution · Article III — "Admitted" means passed policy P over evidence E'
+    quote: 'No surface, message, field or document may describe a claim as correct, safe or verified without naming the policy version and the evidence it was evaluated against. Status degrades when evidence expires and the degraded status is displayed.'
+    keyword: may
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: ART-IV
+    family: constitution
+    chapter: constitution
+    locator: 'Part I. Constitution · Article IV — No producer verifies its own work'
+    quote: 'A receipt whose verifier identity equals the producer identity of the claim it attests is invalid by construction, not by policy. Policy may add stronger independence rules (different model family, different principal); it may never remove this one.'
+    keyword: may
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: ART-V
+    family: constitution
+    chapter: constitution
+    locator: 'Part I. Constitution · Article V — Append-only, tombstone-deleted'
+    quote: 'Ledger records are never modified. Deletion of a record''s content is by tombstone at reference granularity: the record''s digest and the tombstone remain; the payload and its wrapped key are destroyed. A hash chain over the ledger must remain valid after any deletion.'
+    keyword: must
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: ART-VI
+    family: constitution
+    chapter: constitution
+    locator: 'Part I. Constitution · Article VI — One action model, three surfaces'
+    quote: 'Every capability is defined once and exposed identically as a CLI command with JSON in and JSON out, an HTTP API call, and an agent tool. If a human surface can do something the agent surface cannot, that is a logged defect.'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: ART-VII
+    family: constitution
+    chapter: constitution
+    locator: 'Part I. Constitution · Article VII — Fail closed'
+    quote: 'Absent a complete pass, admission is denied. Unclassified paths take the highest risk tier. Malformed, unsigned, out-of-sequence or precondition-free inputs are rejected with a named error, never applied on a best-effort basis.'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: ART-VIII
+    family: constitution
+    chapter: constitution
+    locator: 'Part I. Constitution · Article VIII — Digests are storage-agnostic'
+    quote: 'Every reference to content is a pair (digest kind, digest). v0 supports git-tree-sha1, git-tree-sha256, sha256 and blake3. No schema, query or verb may assume a particular store. Adding a store is an adapter, not a schema change.'
+    keyword: may
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: ART-IX
+    family: constitution
+    chapter: constitution
+    locator: 'Part I. Constitution · Article IX — Fixtures before code; conformance before "beta"'
+    quote: 'The claim, receipt, policy and admission formats each ship with golden test vectors generated independently of any implementation, covering valid, invalid, tampered and edge-case inputs. An implementation that does not pass the conformance suite may not describe itself as anything but a prototype. Tests for a task are written and confirmed failing before the task''s implementation begins.'
+    keyword: may
+    class: must
+    kind: process
+    fixtures: []
+  - id: ART-X
+    family: constitution
+    chapter: constitution
+    locator: 'Part I. Constitution · Article X — Small vocabulary'
+    quote: 'jiv has eight verbs and the policy language has at most ten rule kinds. Adding a verb or a rule kind requires a constitution amendment with a written argument that no existing verb or a new verifier could express the need.'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: ART-XI
+    family: constitution
+    chapter: constitution
+    locator: 'Part I. Constitution · Article XI — Measure against agent traces'
+    quote: 'Every interface decision (verb shape, output format, error text, token budget) is benchmarked against recorded agent sessions before it ships. Intuition about agent ergonomics has a measured record of being wrong.'
+    keyword: imperative
+    class: must
+    kind: process
+    fixtures: []
+  - id: ART-XII
+    family: constitution
+    chapter: constitution
+    locator: 'Part I. Constitution · Article XII — Capture boundary'
+    quote: 'jiv records an allowlist of action evidence (tool identity, timing, exit state, links) and nothing else by default. Arguments, stdin, stdout, environment values and fetched content are never persisted unless a repository opts in under a separate, reviewed capture policy. Fields outside the allowlist are dropped at write time, so there is nothing to filter later.'
+    keyword: imperative
+    class: must
+    kind: fixture
+    default_note: 'Locked default reverses the draft''s opt-in stance: session/reasoning traces are captured by default. Fixtures asserting trace capture fail against today''s binary with E_SCHEMA (see FR-203).'
+    expected_failure:
+      reason: 'binary enforces the old allowlist reading (E_SCHEMA on trace fields)'
+      task: 'none; schema extension required (QUESTIONS.md #2)'
+    fixtures: []
+  - id: EC-1
+    family: edge-case
+    chapter: success
+    locator: 'Part II § Success criteria, edge cases, and assumptions · edge case 1: Two claims for the same intent are admitted concurrently thr'
+    quote: 'Two claims for the same intent are admitted concurrently through two forges | The second admission is recorded as stale and flagged for human resolution; jiv does not attempt to merge | FR-504, FR-506'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: EC-2
+    family: edge-case
+    chapter: success
+    locator: 'Part II § Success criteria, edge cases, and assumptions · edge case 2: The durable line is force-pushed after admission'
+    quote: 'The durable line is force-pushed after admission | why reports "admission commit not reachable from durable line" rather than silently re-resolving | FR-701'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: EC-3
+    family: edge-case
+    chapter: success
+    locator: 'Part II § Success criteria, edge cases, and assumptions · edge case 3: A producer submits the same tree under two intents'
+    quote: 'A producer submits the same tree under two intents | Two claims, receipts shared by memo key, both admissible independently | FR-402'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: EC-4
+    family: edge-case
+    chapter: success
+    locator: 'Part II § Success criteria, edge cases, and assumptions · edge case 4: A receipt arrives for a claim that has been superseded'
+    quote: 'A receipt arrives for a claim that has been superseded | Recorded with state superseded; never counts toward admission | FR-405'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: EC-5
+    family: edge-case
+    chapter: success
+    locator: 'Part II § Success criteria, edge cases, and assumptions · edge case 5: Policy file is edited in the same claim it governs'
+    quote: 'Policy file is edited in the same claim it governs | Classifier treats policy-file edits as highest tier; the prior policy version governs the claim | FR-502'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: EC-6
+    family: edge-case
+    chapter: success
+    locator: 'Part II § Success criteria, edge cases, and assumptions · edge case 6: Host adapter loses events mid-attempt'
+    quote: 'Host adapter loses events mid-attempt | Claim coverage marked partial with the gap interval; authorship for hunks in the gap is unknown | FR-204, FR-304'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: EC-7
+    family: edge-case
+    chapter: success
+    locator: 'Part II § Success criteria, edge cases, and assumptions · edge case 7: A lease holder''s intent is abandoned'
+    quote: 'A lease holder''s intent is abandoned | Lease expires at its TTL; policy may allow a security owner to break it, recorded as a ledger event | FR-103'
+    keyword: may
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: EC-8
+    family: edge-case
+    chapter: success
+    locator: 'Part II § Success criteria, edge cases, and assumptions · edge case 8: Signing identity''s certificate is revoked after admission'
+    quote: 'Signing identity''s certificate is revoked after admission | Admission stands; why displays "signer revoked after admission" with the revocation time | FR-302, FR-701'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: EC-9
+    family: edge-case
+    chapter: success
+    locator: 'Part II § Success criteria, edge cases, and assumptions · edge case 9: Claim references a tree the content store no longer has'
+    quote: 'Claim references a tree the content store no longer has | compare and adopt --from-claim fail with E_TREE_EXPIRED; why still works from the record | FR-205, FR-303'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: EC-10
+    family: edge-case
+    chapter: success
+    locator: 'Part II § Success criteria, edge cases, and assumptions · edge case 10: Agent invokes a verb with a malformed JSON body'
+    quote: 'Agent invokes a verb with a malformed JSON body | Rejected with a teaching error carrying a corrected example; nothing recorded | FR-802, Article VII'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: PK-1
+    family: policy-kind
+    chapter: policy
+    locator: 'Part III § policy-v0: the language · rule kind classify'
+    quote: '1 | classify | Assign a tier from path globs, change size, manifest or policy edits. First match wins; no match is the highest tier. | tier, paths, max_lines, manifest_edit, policy_edit'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: PK-2
+    family: policy-kind
+    chapter: policy
+    locator: 'Part III § policy-v0: the language · rule kind require_check'
+    quote: '2 | require_check | A receipt with final_state: pass for this check id must exist. | check, version_min, tier_cost'
+    keyword: must
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: PK-3
+    family: policy-kind
+    chapter: policy
+    locator: 'Part III § policy-v0: the language · rule kind require_distinct_verifier'
+    quote: '3 | require_distinct_verifier | Verifier identity, principal, or model family must differ from the producer''s. (Identity is always required by Article IV; this rule raises it.) | dimension: identity|principal|model_family'
+    keyword: must
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: PK-4
+    family: policy-kind
+    chapter: policy
+    locator: 'Part III § policy-v0: the language · rule kind require_second_opinion'
+    quote: '4 | require_second_opinion | An agent verifier of a different model family must emit a pass receipt for check review. | families_excluded, rubric'
+    keyword: must
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: PK-5
+    family: policy-kind
+    chapter: policy
+    locator: 'Part III § policy-v0: the language · rule kind require_human'
+    quote: '5 | require_human | Admission is routed to a role; an unresolved route denies. | role, timeout, on_timeout: deny'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: PK-6
+    family: policy-kind
+    chapter: policy
+    locator: 'Part III § policy-v0: the language · rule kind require_regeneration'
+    quote: '6 | require_regeneration | FR-409: an independent re-attempt must agree under the shared check set. | family_excluded, checks'
+    keyword: must
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: PK-7
+    family: policy-kind
+    chapter: policy
+    locator: 'Part III § policy-v0: the language · rule kind lease'
+    quote: '7 | lease | Declare path classes that require a lease before a claim may touch them. | paths, ttl, breakable_by'
+    keyword: may
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: PK-8
+    family: policy-kind
+    chapter: policy
+    locator: 'Part III § policy-v0: the language · rule kind retry'
+    quote: '8 | retry | Bound inconclusive retries (FR-405). | max_inconclusive'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: PK-9
+    family: policy-kind
+    chapter: policy
+    locator: 'Part III § policy-v0: the language · rule kind expiry'
+    quote: '9 | expiry | TTLs for claim trees and evidence blobs; lookback window for advice. | claim_tree_ttl, evidence_ttl, advice_lookback'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: PK-10
+    family: policy-kind
+    chapter: policy
+    locator: 'Part III § policy-v0: the language · rule kind deny'
+    quote: '10 | deny | Paths no claim may touch (e.g. secrets, generated lockfiles owned by a bot). | paths, unless_role'
+    keyword: may
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: VC-1
+    family: verb-contract
+    chapter: contracts
+    locator: 'Part III § Contracts: CLI, HTTP, MCP, forge · intend'
+    quote: 'jiv intend | goal, footprint[], external[]?, parent?, constraints? | {intent, advice: {overlapping[], history[], tier, leases[]}} | E_FOOTPRINT_EMPTY, E_PARENT_CLOSED'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: VC-2
+    family: verb-contract
+    chapter: contracts
+    locator: 'Part III § Contracts: CLI, HTTP, MCP, forge · adopt'
+    quote: 'jiv adopt | host, locator, intent | from_claim | {attempt, base, coverage} | E_HOST_UNREACHABLE, E_TREE_EXPIRED, E_INTENT_CLOSED'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: VC-3
+    family: verb-contract
+    chapter: contracts
+    locator: 'Part III § Contracts: CLI, HTTP, MCP, forge · claim'
+    quote: 'jiv claim | attempt, rationale?, fulfills?, stamp? | {claim, candidate, siblings[], tree_ref, expires} | E_EMPTY_CLAIM, E_LEASE_HELD, E_DENY_PATH, E_SIGN_FAILED'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: VC-4
+    family: verb-contract
+    chapter: contracts
+    locator: 'Part III § Contracts: CLI, HTTP, MCP, forge · verify'
+    quote: 'jiv verify | claims[], checks?[], wait? | {per_claim: {required[], receipts[], memo_hits, gaps[]}} | E_SELF_VERIFY, E_POLICY_UNSIGNED'
+    keyword: required
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: VC-5
+    family: verb-contract
+    chapter: contracts
+    locator: 'Part III § Contracts: CLI, HTTP, MCP, forge · compare'
+    quote: 'jiv compare | claims[], budget?, entity? | {per_claim: {paths[], entities[], receipts_by_check{}, cost?, rationale}} | E_TREE_EXPIRED'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: VC-6
+    family: verb-contract
+    chapter: contracts
+    locator: 'Part III § Contracts: CLI, HTTP, MCP, forge · admit'
+    quote: 'jiv admit | claim, mode: forge|local | {decision, policy: {name, version, tier}, unmet[], route?, text} | E_STALE, E_TREE_MISMATCH, E_ROUTE_PENDING'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: VC-7
+    family: verb-contract
+    chapter: contracts
+    locator: 'Part III § Contracts: CLI, HTTP, MCP, forge · revoke'
+    quote: 'jiv revoke | claim, reason | {revert_claim, decision, scope: {covered[], excluded[], unknown_external_effects}} | E_NOT_ADMITTED, E_CONFLICTED'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: VC-8
+    family: verb-contract
+    chapter: contracts
+    locator: 'Part III § Contracts: CLI, HTTP, MCP, forge · why'
+    quote: 'jiv why | path:line | commit | claim, budget? | {record: "none"} | {admission, claim, intent, receipts[], siblings[], revocation?} | E_UNAUTHORIZED'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: TH-1
+    family: threat
+    chapter: security
+    locator: 'Part III § Threat model · threat row 1: Producer forges a passing receipt'
+    quote: 'Producer forges a passing receipt | Receipts signed by verifier identities the producer does not hold; Article IV check on identity equality; transparency log | FR-302, FR-404 | A verifier adapter compromised on the same host as the producer can lie; v0 names the runtime TCB per host and claims no more'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: TH-2
+    family: threat
+    chapter: security
+    locator: 'Part III § Threat model · threat row 2: Producer modifies base tests so its change passes'
+    quote: 'Producer modifies base tests so its change passes | Policy deny on test paths for low tiers; test-path edits classify to the highest tier; second-opinion rubric includes test adequacy | policy-v0, FR-502 | Adequacy of tests is a judgment; "pre-existing" proves timing, not quality'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: TH-3
+    family: threat
+    chapter: security
+    locator: 'Part III § Threat model · threat row 3: Poisoned repository instructions steer the second-opinion ag'
+    quote: 'Poisoned repository instructions steer the second-opinion agent | Second-opinion verifier receives the claim packet and diff, not repository instruction files, unless the rubric requires them; different model family | FR-407 | Correlated blind spots across families'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: TH-4
+    family: threat
+    chapter: security
+    locator: 'Part III § Threat model · threat row 4: Replay of an old receipt against a new claim'
+    quote: 'Replay of an old receipt against a new claim | Receipt subject is the claim digest; memo keys include input digests; nonce and expiry | FR-403 | None known'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: TH-5
+    family: threat
+    chapter: security
+    locator: 'Part III § Threat model · threat row 5: Tampering with the ledger'
+    quote: 'Tampering with the ledger | Per-node signatures, hash chain, offline verifiability; shared ledger is append-only at the database role level | NFR-03 | A database administrator can truncate; detected, not prevented, by chain verification against the transparency log'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: TH-6
+    family: threat
+    chapter: security
+    locator: 'Part III § Threat model · threat row 6: Secrets captured into evidence or rationale'
+    quote: 'Secrets captured into evidence or rationale | Allowlist at write for events; secret scanning before evidence persistence; short evidence TTL; per-reference keys and tombstones | Article XII, NFR-05 | Rationale blobs are producer-authored free text; scanning is best-effort and stated as such'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: TH-7
+    family: threat
+    chapter: security
+    locator: 'Part III § Threat model · threat row 7: Cross-tenant digest equality reveals shared content'
+    quote: 'Cross-tenant digest equality reveals shared content | Tenant-scoped content addressing (keyed digests) for evidence; tree digests are already public in git | NFR-05 | None beyond what git exposes'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: TH-8
+    family: threat
+    chapter: security
+    locator: 'Part III § Threat model · threat row 8: Agent uses forge credentials to bypass the check'
+    quote: 'Agent uses forge credentials to bypass the check | Agents hold jiv-scoped tokens only; forge tokens live in jiv''s service; branch protection requires the check | Identity design | A human with bypass rights can merge without a claim; SC-05 detects it'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: TH-9
+    family: threat
+    chapter: security
+    locator: 'Part III § Threat model · threat row 9: Unauthorized provenance traversal'
+    quote: 'Unauthorized provenance traversal | Per-node authorization on why; audit entry per query; redacted node stubs | FR-703 | Traffic analysis on redacted shapes'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: TH-10
+    family: threat
+    chapter: security
+    locator: 'Part III § Threat model · threat row 10: Lease squatting by a stuck agent'
+    quote: 'Lease squatting by a stuck agent | Lease TTL; security-owner break recorded as an event | FR-103 | Ordinary contention'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: C-1
+    family: clarification
+    chapter: clarify
+    locator: 'Part IV § Clarifications: decided · C-1'
+    quote: 'C-1 | Third host adapter for v0 | Cursor worktrees · Codex cloud tasks · jj workspaces | Codex cloud tasks: the cross-vendor case for US-4, with an API. Cursor follows when a design partner is Cursor-only. | Scope; adapter contract; T-61'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: C-2
+    family: clarification
+    chapter: clarify
+    locator: 'Part IV § Clarifications: decided · C-2'
+    quote: 'C-2 | Default policy when no .jiv/policy.yaml exists | Refuse all · single standard tier over existing CI · highest tier for everything | Built-in default@0: one standard tier requiring existing CI plus distinct-verifier on identity, so US-7 works on day one. | FR-501'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: C-3
+    family: clarification
+    chapter: clarify
+    locator: 'Part IV § Clarifications: decided · C-3'
+    quote: 'C-3 | Agent identity issuance | Host-minted · SPIFFE · jiv-minted per run from human OIDC | jiv-minted per-run tokens from the human''s OIDC session for v0; SPIFFE as the enterprise path. | Assumptions; Identity'
+    keyword: imperative
+    class: must
+    kind: deferred-surface
+    fixtures: []
+  - id: C-4
+    family: clarification
+    chapter: clarify
+    locator: 'Part IV § Clarifications: decided · C-4'
+    quote: 'C-4 | Source of the rationale blob | Producer text at claim · adapter-extracted final message · both, labelled | Both, each tagged with its source; never a summary jiv writes itself. | FR-301; claim-v0'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: C-5
+    family: clarification
+    chapter: clarify
+    locator: 'Part IV § Clarifications: decided · C-5'
+    quote: 'C-5 | Rebased admission | Never · full re-verification · re-verify changed-input checks only | Allowed, re-verifying only checks whose memo-key inputs changed. This is what memoization is for. | FR-504; admission protocol step 3'
+    keyword: imperative
+    class: must
+    kind: fixture
+    expected_failure:
+      reason: 'binary returns E_STALE; the C-5 default makes the rebased superseding claim conformant'
+      task: 'jiv#rebase (unplanned; see QUESTIONS.md #1)'
+    fixtures: []
+  - id: C-6
+    family: clarification
+    chapter: clarify
+    locator: 'Part IV § Clarifications: decided · C-6'
+    quote: 'C-6 | Shared-ledger deployment | jiv-hosted SaaS · customer-hosted container · both | Customer-hosted container first; audit-adjacent buyers require it and jiv holds evidence for no one. | Storage table; T-40'
+    keyword: imperative
+    class: must
+    kind: deferred-surface
+    fixtures: []
+  - id: C-7
+    family: clarification
+    chapter: clarify
+    locator: 'Part IV § Clarifications: decided · C-7'
+    quote: 'C-7 | Trailer name | Jiv-Claim · Claim · Provenance | Jiv-Claim; namespaced, so it cannot collide with Assisted-by or Generated-by. | Git as a projection; FR-505'
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+waivers:
+  - snippet: 'This is one document holding the four artifacts that spec-driven development keeps separate: a constitution of rules that never bend, a specification of what jiv must do and why (user stories, requirements in EARS form, success criteria), a design of how it does it (graph model, schemas, state machines, policy language, contracts), and a task list derived from the design with each task traced back to a requirement.'
+    reason: 'document overview prose; descriptive, not a requirement'
+  - snippet: 'Large-binary stores and agent-native hot-loop stores must be adoptable without touching the ledger.'
+    reason: 'normative clause inside Article VIII''s rationale (Why:) paragraph; the article''s rule is quoted in ART-VIII'
+  - snippet: 'What jiv must do and why.'
+    reason: 'problem-statement heading; informative chapter'
+  - snippet: 'Teams running AI coding agents cannot tell, cheaply, whether an agent''s change should land.'
+    reason: 'problem-statement prose; informative chapter'
+  - snippet: 'GitHub, Origin, Entire, GitLab. Moves the durable-line ref in v0 and asks jiv whether it may.'
+    reason: 'actors-table description cell; informative chapter'
+  - snippet: 'Each story is independently testable and delivers value on its own, per Spec Kit''s rule that a P1 story must be shippable alone.'
+    reason: 'user-stories methodology prose; informative'
+  - snippet: 'Given an intent registered for a repository and an attempt adopted from a git worktreeWhen the developer runs jiv claim then jiv verifyThen the ledger holds a signed claim referencing the base and candidate tree digests, and one receipt per policy-required check, and jiv why on any changed line returns the claim, its intent, and its receipts.'
+    reason: 'user-story scenario cell; acceptance criteria extracted under the mapped FRs (stories add no new ids)'
+  - snippet: 'A forge asks jiv whether a change may land, and gets a policy-based answer'
+    reason: 'user-story scenario cell; acceptance criteria extracted under the mapped FRs (stories add no new ids)'
+  - snippet: 'Given an active intent from another producer whose footprint overlaps src/parser/**, and a revoked claim on those paths within the lookback windowWhen a producer runs jiv intend with an overlapping footprintThen the response lists the overlapping intent (producer, host, age), the revoked claim (id, reason), the policy tier the footprint will face, and any lease required.'
+    reason: 'user-story scenario cell; acceptance criteria extracted under the mapped FRs (stories add no new ids)'
+  - snippet: 'Given a repository with no jiv configurationWhen a developer runs jiv intend and jiv claim locallyThen a local ledger is created, the claim is signed with the developer''s OIDC identity, and pushing the branch to GitHub carries the trailer with no server-side component required.'
+    reason: 'user-story scenario cell; acceptance criteria extracted under the mapped FRs (stories add no new ids)'
+  - snippet: 'Written in EARS notation, which gives five sentence patterns that each collapse to one testable claim: ubiquitous ("the system shall"), event-driven ("WHEN"), state-driven ("WHILE"), unwanted-behavior ("IF ...'
+    reason: 'methodology prose; ''shall'' appears inside quotation marks'
+  - snippet: 'Required behavior'
+    reason: 'edge-case table header cell'
+  - snippet: 'Node types and the edges permitted between them are closed sets; an implementation must reject any other edge (Article VII).'
+    reason: 'design-chapter restatement of the closed-set rule; law carried by ART-VII and G-8'
+  - snippet: 'Immutable; evidence blobs may be tombstoned |'
+    reason: 'node-mutability table cell; immutability law carried by ART-V'
+  - snippet: 'adopt → adopted; claim → claimed (may claim again; each claim supersedes); host reports workspace gone or explicit release → released. |'
+    reason: 'attempt state-machine transition cell; informative summary of the governing FRs'
+  - snippet: 'claim → recorded; verify → verifying; all required receipts pass → verified; permanent failure → denied; policy requires human → routed; admit → admitted; base moved → stale (from recorded/verifying/verified/routed); sibling admitted → lost; new claim supersedes → superseded; revert claim cannot apply → conflicted; revocation recorded → revoked (from admitted only). |'
+    reason: 'claim state-machine transition cell; informative summary of the governing FRs'
+  - snippet: 'Terminal on write except that timeout and infrastructure-error may be followed by a new receipt for the same key (FR-405). Expiry overlays, never replaces, the state (FR-408). |'
+    reason: 'receipt state-machine transition cell; retry rule extracted under FR-405'
+  - snippet: 'Given a claim and its tier, the engine computes the required check set, then for each check computes the memo key from the check''s declared inputs.'
+    reason: '''required'' used as an adjective, not a normative keyword'
+  - snippet: 'events(h): AsyncIterable<Event> // allowlisted only; may be empty (coverage: tree-only)'
+    reason: 'host-adapter contract code sketch; informative'
+  - snippet: 'Every node visited is authorization-checked against the caller (FR-703); nodes the caller may not see are returned as { id, redacted: true } so the shape of the chain is visible without the content.'
+    reason: '''may not'' is denial phrasing; law extracted under FR-703'
+  - snippet: 'Every task begins with its tests, which must fail before implementation starts (Article IX).'
+    reason: 'tasks chapter restates ART-IX; tasks chapter is informative'
+  - snippet: 'Verification engine: required-check computation, memo keys with per-path inputs, tier ordering with stop-on-failure, retry rule, receipt assembly and signing by verifier adapters.'
+    reason: 'task description in the informative tasks chapter'
+  - snippet: 'MarkTechPost, "9 Best AI Tools for Spec-Driven Development in 2026: Kiro, BMAD, GSD, and More" (May 8, 2026).'
+    reason: 'bibliography title; ''May'' is a month'
+  - snippet: 'Faros AI telemetry (May 2026), via "Git Under Agents" (September 2, 2026), this folder.'
+    reason: 'bibliography entry; ''May'' is a month'
+  - snippet: '"jiv should be a claim ledger and an admission gate, not a workbench" (September 3, 2026), this folder.'
+    reason: 'bibliography title quotation'

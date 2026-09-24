@@ -1,6 +1,10 @@
 {
   "name": "invalid-self-verify",
   "description": "A receipt whose verifier identity equals the claim's producer identity is rejected with E_SELF_VERIFY (Article IV, G-2).",
+  "requirements": [
+    "G-2",
+    "ART-IV"
+  ],
   "invariants": [
     "G-2"
   ],

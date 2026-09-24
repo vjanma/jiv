@@ -1,0 +1,34 @@
+{
+  "name": "genesis-with-constraints",
+  "description": "A genesis intent carrying the optional constraints field is accepted.",
+  "requirements": [
+    "G-7",
+    "G-8"
+  ],
+  "invariants": [
+    "G-7",
+    "G-8"
+  ],
+  "expect": {
+    "ok": true
+  },
+  "keys": {
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "1111111111111111111111111111111111111111"
+  },
+  "ledger": null,
+  "input": {
+    "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY29uc3RyYWludHMiOnsiYnVkZ2V0IjoiMTAwMCIsIm5ldHdvcmsiOiJub25lIn0sImNyZWF0ZWQiOiIyMDI2LTA5LTAzVDEwOjAwOjAwWiIsImV4dGVybmFsIjpbImRiOm9yZGVycyJdLCJmb290cHJpbnQiOlsic3JjLyoqIl0sImdvYWwiOiJjb25zdHJhaW5lZCB3b3JrIiwicHJldiI6bnVsbCwicHJpbmNpcGFsIjoidXNlcjpmaXh0dXJlQGppdi5kZXYifSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vaml2LmRldi9pbnRlbnQvdjAiLCJzdWJqZWN0IjpbeyJkaWdlc3QiOnsic2hhMjU2IjoiYTJmZTM1YmFmZWRiY2M5MzE2OTA2ODdiNmFmZTU2NGRmZDVhZDYyMjQ3MzA2NDBlODVkNmU0ZjdiMzcxYTMzZiJ9LCJuYW1lIjoiZ29hbCJ9XX0=",
+    "payloadType": "application/vnd.in-toto+json",
+    "signatures": [
+      {
+        "keyid": "user:fixture@jiv.dev",
+        "sig": "nf5JeYezju8weahiyl+A32XhZDRlRxZkexMHQ+PViI9Mv0wMIo+ZI6IuhED+ZU8lhUn1ygyfzuyp2AWiOatBBA=="
+      }
+    ]
+  }
+}

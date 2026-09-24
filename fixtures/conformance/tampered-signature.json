@@ -1,6 +1,10 @@
 {
   "name": "tampered-signature",
   "description": "A payload altered after signing fails signature verification (NFR-03).",
+  "requirements": [
+    "G-7",
+    "NFR-03"
+  ],
   "invariants": [
     "G-7"
   ],

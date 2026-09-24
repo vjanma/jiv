@@ -1,6 +1,9 @@
 {
   "name": "admission-unknown-policy",
   "description": "An admission citing a policy version the ledger has not recorded is rejected (G-3).",
+  "requirements": [
+    "G-3"
+  ],
   "invariants": [
     "G-3"
   ],

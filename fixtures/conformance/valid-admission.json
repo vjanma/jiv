@@ -1,6 +1,10 @@
 {
   "name": "valid-admission",
   "description": "An admission citing a recorded policy and receipts that attest the same claim is accepted (G-3).",
+  "requirements": [
+    "G-3",
+    "G-4"
+  ],
   "invariants": [
     "G-3",
     "G-4"

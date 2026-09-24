@@ -1,6 +1,10 @@
 {
   "name": "invalid-unknown-field",
   "description": "A claim carrying a field outside its schema is rejected, not preserved (G-8, Article XII).",
+  "requirements": [
+    "G-8",
+    "ART-XII"
+  ],
   "invariants": [
     "G-8"
   ],

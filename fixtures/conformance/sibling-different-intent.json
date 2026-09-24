@@ -1,6 +1,9 @@
 {
   "name": "sibling-different-intent",
   "description": "A claim naming a sibling that serves a different intent is rejected (G-5).",
+  "requirements": [
+    "G-5"
+  ],
   "invariants": [
     "G-5"
   ],

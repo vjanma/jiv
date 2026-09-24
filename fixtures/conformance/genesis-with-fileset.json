@@ -1,0 +1,34 @@
+{
+  "name": "genesis-with-fileset",
+  "description": "A genesis intent over a declared file set is accepted; its durable_tree is the real git tree digest of those bytes, recomputed by the generator self-test.",
+  "requirements": [
+    "G-7",
+    "G-8"
+  ],
+  "invariants": [
+    "G-7",
+    "G-8"
+  ],
+  "expect": {
+    "ok": true
+  },
+  "keys": {
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "c30f483e4524bde0c93fc3d0eb43eb8e3d879b2f"
+  },
+  "ledger": null,
+  "input": {
+    "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzcmMvKioiXSwiZ29hbCI6InBhcnNlIENTViBzdHJlYW1pbmciLCJwcmV2IjpudWxsLCJwcmluY2lwYWwiOiJ1c2VyOmZpeHR1cmVAaml2LmRldiJ9LCJwcmVkaWNhdGVUeXBlIjoiaHR0cHM6Ly9qaXYuZGV2L2ludGVudC92MCIsInN1YmplY3QiOlt7ImRpZ2VzdCI6eyJzaGEyNTYiOiI5NWQxYTYyMDg1YmNmODI5MGRhODMwYWVmZTUwMjg1NmJlOTY5NWVmMGQ4YzZhNTNkYjgzYTJjYzc1ZTQ0Mjc0In0sIm5hbWUiOiJnb2FsIn1dfQ==",
+    "payloadType": "application/vnd.in-toto+json",
+    "signatures": [
+      {
+        "keyid": "user:fixture@jiv.dev",
+        "sig": "6wgCRd8haeXa7G69KTKZBei1ixJBHbRAMYJ2baWeyGvFCLs2wt8ogLE1Mxr+qxq3l40xIVudWvcmBzKN7fy0Cg=="
+      }
+    ]
+  }
+}

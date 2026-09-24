@@ -1,6 +1,11 @@
 {
   "name": "valid-child-intent",
   "description": "An intent naming an existing parent is accepted (FR-106).",
+  "requirements": [
+    "G-6",
+    "G-7",
+    "FR-106"
+  ],
   "invariants": [
     "G-6",
     "G-7"

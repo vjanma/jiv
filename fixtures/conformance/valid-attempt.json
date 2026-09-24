@@ -1,6 +1,11 @@
 {
   "name": "valid-attempt",
   "description": "An attempt referencing an existing intent, signed by its producer, is accepted (FR-201).",
+  "requirements": [
+    "G-7",
+    "G-8",
+    "FR-201"
+  ],
   "invariants": [
     "G-7",
     "G-8"

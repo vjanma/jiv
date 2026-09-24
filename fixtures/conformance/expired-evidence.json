@@ -1,6 +1,11 @@
 {
   "name": "expired-evidence",
   "description": "A receipt whose evidence has expired is retained and reported as 'pass; evidence expired' (FR-408, Article III).",
+  "requirements": [
+    "G-2",
+    "FR-408",
+    "ART-III"
+  ],
   "invariants": [
     "G-2"
   ],
