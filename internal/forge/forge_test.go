@@ -221,8 +221,11 @@ func TestCheckAllFourEventsDeliverCheckRuns(t *testing.T) {
 			if len(client.inputs) != 1 {
 				t.Fatalf("delivered %d check runs, want 1", len(client.inputs))
 			}
-			if client.inputs[0].Name != body["summary"] {
-				t.Fatalf("check run name %q, want the response summary %q", client.inputs[0].Name, body["summary"])
+			if client.inputs[0].Name != CheckName {
+				t.Fatalf("check run name %q, want the stable context %q (branch protection keys on it)", client.inputs[0].Name, CheckName)
+			}
+			if client.inputs[0].Output.Title != body["summary"] {
+				t.Fatalf("check run output.title %q, want the response summary %q (spec line 721)", client.inputs[0].Output.Title, body["summary"])
 			}
 		})
 	}
@@ -476,8 +479,8 @@ func TestCheckUnknownTokenRejected(t *testing.T) {
 func TestDeliverSummaryIsTitle(t *testing.T) {
 	resp := CheckResponse{State: StateSuccess, Summary: "admitted under policy default@1 (tier standard, 5 of 5 checks)"}
 	in := Deliver(checkRequestOf(EventPush), resp)
-	if in.Name != resp.Summary {
-		t.Fatalf("check run name = %q, want the summary", in.Name)
+	if in.Name != CheckName {
+		t.Fatalf("check run name = %q, want the stable context %q", in.Name, CheckName)
 	}
 	if in.Output.Title != resp.Summary {
 		t.Fatalf("output title = %q, want the summary (spec line 721)", in.Output.Title)

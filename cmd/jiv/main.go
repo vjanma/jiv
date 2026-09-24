@@ -138,6 +138,9 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if name == "auth" {
 		return runAuth(filtered, stdout, stderr, human)
 	}
+	if name == "forge" {
+		return runForge(filtered, stdout, human)
+	}
 	if !action.IsVerb(name) {
 		return fail(stdout, human, errs.New("E_UNKNOWN_VERB", "not a jiv verb", name,
 			"jiv has exactly eight verbs: "+strings.Join(action.Names(), ", ")+"; init is the bootstrap command (Article X)", "jiv help"))
@@ -483,6 +486,12 @@ func usage(w io.Writer) {
 	fmt.Fprintln(w, "        exchange your OIDC session (browser loopback with PKCE, or --id-token for headless) for a scoped, signed agent token")
 	fmt.Fprintln(w, "        --agent agent:claude-code/run-1  --scope '[{\"verb\":\"intend\",\"path\":\"src/**\"}]'")
 	fmt.Fprintln(w, "        --id-token <jwt> for headless runs; --client-id, --scope-file, --timeout optional; the token lands at .jiv/token (git-ignored, 0600)")
+	fmt.Fprintln(w)
+	fmt.Fprintln(w, "Forge (setup and audit tooling — not an agent-facing verb; speaks the forge's REST API, never live in tests):")
+	fmt.Fprintln(w, "  jiv forge protect --repo owner/name --branch main [--context jiv/claim] [--strict] [--enforce-admins] [--forge-url URL] [--token-env NAME]")
+	fmt.Fprintln(w, "                                     converge branch protection onto requiring the jiv check run (additive, tighten-only; idempotent)")
+	fmt.Fprintln(w, "  jiv forge scan [--durable-ref refs/heads/main] [--since sha]")
+	fmt.Fprintln(w, "                                     classify the durable line (SC-05); exits 3 when merges lack trailer'd admitted claims")
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Environment (contract, honored by every verb and the admin family):")
 	fmt.Fprintln(w, "  JIV_NOW=RFC3339       pins the clock, making TTL/expiry runs reproducible")

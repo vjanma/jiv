@@ -28,15 +28,16 @@ type CheckRunOutput struct {
 	Summary string `json:"summary,omitempty"`
 }
 
-// Deliver maps a check outcome onto the check run to create. The spec pins
-// the shape (line 721): "delivered as a Check Run with the summary as the
-// title". A merged event lands the run on the merge commit when one is
-// given, else on the head. Pending (route) stays in_progress with no
-// conclusion so a routed PR never silently reads as green; anything
-// unrecognized fails closed.
+// Deliver maps a check outcome onto the check run to create. The check
+// run's Name is the stable context branch protection requires (CheckName);
+// the spec pins the summary to the title (line 721): "delivered as a Check
+// Run with the summary as the title". A merged event lands the run on the
+// merge commit when one is given, else on the head. Pending (route) stays
+// in_progress with no conclusion so a routed PR never silently reads as
+// green; anything unrecognized fails closed.
 func Deliver(req CheckRequest, resp CheckResponse) CheckRunInput {
 	in := CheckRunInput{
-		Name:    resp.Summary,
+		Name:    CheckName,
 		HeadSHA: req.HeadCommit,
 		Output:  CheckRunOutput{Title: resp.Summary, Summary: resp.Summary},
 	}

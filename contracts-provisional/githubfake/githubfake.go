@@ -45,13 +45,17 @@ type Fake struct {
 	mu         sync.Mutex
 	calls      []Call
 	failStatus int // 0 = healthy; otherwise every request fails with this status
+
+	protect *protectionStore
 }
 
 // New starts the fake Checks API server.
 func New() *Fake {
-	f := &Fake{}
+	f := &Fake{protect: newProtectionStore()}
 	mux := http.NewServeMux()
-	mux.HandleFunc("POST /repos/{owner}/{repo}/check-runs", f.createCheckRun)
+	// One dispatcher for /repos/...: ServeMux wildcards conflict with the
+	// literal segments of the protection path, so routing is by hand.
+	mux.HandleFunc("/repos/", f.routeRepo)
 	f.srv = httptest.NewServer(mux)
 	f.URL = f.srv.URL
 	return f
@@ -77,7 +81,30 @@ func (f *Fake) Calls() []Call {
 	return out
 }
 
-func (f *Fake) createCheckRun(w http.ResponseWriter, r *http.Request) {
+// routeRepo dispatches /repos/... by path: POST .../check-runs creates
+// check runs; GET/PUT .../branches/{branch}/protection reads and writes
+// branch protection (the whole tail after /branches/ is the branch name, so
+// slashed branches resolve correctly).
+func (f *Fake) routeRepo(w http.ResponseWriter, r *http.Request) {
+	rest, ok := strings.CutPrefix(r.URL.Path, "/repos/")
+	if !ok || rest == "" {
+		http.Error(w, `{"message":"not found"}`, http.StatusNotFound)
+		return
+	}
+	if r.Method == http.MethodPost {
+		if repo, ok := strings.CutSuffix(rest, "/check-runs"); ok && repo != "" {
+			f.createCheckRun(w, r, repo)
+			return
+		}
+	}
+	if (r.Method == http.MethodGet || r.Method == http.MethodPut) && strings.HasSuffix(rest, "/protection") {
+		f.handleProtection(w, r)
+		return
+	}
+	http.Error(w, `{"message":"not found"}`, http.StatusNotFound)
+}
+
+func (f *Fake) createCheckRun(w http.ResponseWriter, r *http.Request, repo string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.failStatus != 0 {
@@ -110,7 +137,7 @@ func (f *Fake) createCheckRun(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	call := Call{
-		Repo:   r.PathValue("owner") + "/" + r.PathValue("repo"),
+		Repo:   repo,
 		Token:  strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "),
 		Input:  in,
 		Status: http.StatusCreated,
