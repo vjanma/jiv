@@ -7,7 +7,7 @@
 // admin is not an agent-facing verb. Article X governs the eight-verb action
 // registry; admin — like init, version and help — is a bootstrap family that
 // refuses to run outside a conformance-marked repository (the reading is
-// recorded in the suite spec §3 and QUESTIONS.md Q10). Every seeded node
+// recorded in the suite spec §3 and QUESTIONS.md Q13). Every seeded node
 // gains an admin_seeds audit row; the normal verb path never touches the
 // admin path.
 package admin
@@ -51,7 +51,7 @@ func Require(r *repo.Repo) error {
 	}
 	return errs.New("E_CONFORMANCE_REQUIRED", "admin commands refuse to run outside a conformance-marked repository",
 		filepath.Join(".jiv", "conformance")+" does not exist in this repository",
-		"the admin family seeds ledger preconditions for the conformance suite; it is a development/test bootstrap family (like init, version and help), never agent-facing — the Article X reading is recorded in the suite spec §3 and QUESTIONS.md Q10",
+		"the admin family seeds ledger preconditions for the conformance suite; it is a development/test bootstrap family (like init, version and help), never agent-facing — the Article X reading is recorded in the suite spec §3 and QUESTIONS.md Q13",
 		"jiv init --conformance")
 }
 

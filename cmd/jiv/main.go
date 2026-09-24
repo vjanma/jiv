@@ -263,7 +263,7 @@ func exampleFor(verb string) string {
 // runAdmin is the development/test bootstrap family's CLI entry (like
 // init): the conformance suite's seed surface. It is not an agent-facing
 // verb — Article X governs the eight-verb action registry, and the admin
-// reading is recorded in the suite spec §3 and QUESTIONS.md Q10.
+// reading is recorded in the suite spec §3 and QUESTIONS.md Q13.
 func runAdmin(args []string, stdin io.Reader, stdout io.Writer, human bool) int {
 	if len(args) == 0 || args[0] != "append-envelope" {
 		return fail(stdout, human, errs.New("E_SCHEMA", "unknown admin command", strings.Join(args, " "),
@@ -459,7 +459,7 @@ func contains(list []string, s string) bool {
 func usage(w io.Writer) {
 	fmt.Fprintln(w, "jiv: a claim ledger and admission gate for code written by agents (spec v0 draft 0.2)")
 	fmt.Fprintln(w)
-	fmt.Fprintln(w, "  jiv init [--principal id] [--durable-ref ref] [--sign-policy]   bootstrap .jiv/ (creates no ledger nodes)")
+	fmt.Fprintln(w, "  jiv init [--principal id] [--durable-ref ref] [--sign-policy] [--conformance]   bootstrap .jiv/ (creates no ledger nodes)")
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Eight verbs. Each takes flags or --json '{...}' (or '-' to read stdin), emits JSON, and accepts --human and --budget <tokens>.")
 	for _, name := range action.Names() {
@@ -470,6 +470,13 @@ func usage(w io.Writer) {
 			fmt.Fprintf(w, "           --%-15s %s\n", strings.ReplaceAll(s.field, "_", "-"), s.helpText)
 		}
 	}
+	fmt.Fprintln(w)
+	fmt.Fprintln(w, "Admin (a development/test bootstrap family like init — not an agent-facing verb; refuses outside a repo created with `jiv init --conformance`; see README, Conformance seeding, and QUESTIONS.md Q13):")
+	fmt.Fprintln(w, "  jiv admin append-envelope [--raw]   append one DSSE envelope read from stdin and print its derived node id; --raw appends without node validation (invalid stored states)")
+	fmt.Fprintln(w)
+	fmt.Fprintln(w, "Environment (contract, honored by every verb and the admin family):")
+	fmt.Fprintln(w, "  JIV_NOW=RFC3339       pins the clock, making TTL/expiry runs reproducible")
+	fmt.Fprintln(w, "  JIV_PRINCIPAL=id      overrides the acting principal for this invocation")
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Exit codes: 0 ok or admitted, 1 error (JSON error object on stdout), 3 denied, 4 routed to a person.")
 }

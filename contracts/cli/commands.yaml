@@ -121,7 +121,7 @@ commands:
 
   - name: admin
     bootstrap: true
-    summary: 'Conformance seed surface: append one DSSE envelope to the ledger. A development/test bootstrap family (like init), not an agent-facing verb; refuses outside a conformance-marked repo (QUESTIONS.md Q10).'
+    summary: 'Conformance seed surface: append one DSSE envelope to the ledger. A development/test bootstrap family (like init), not an agent-facing verb; refuses outside a conformance-marked repo (QUESTIONS.md Q13).'
     example: 'jiv admin append-envelope < envelope.json'
     io: one DSSE envelope on stdin in; the derived node id, kind and seq out (E_CONFORMANCE_REQUIRED outside a conformance-marked repo).
     flags:

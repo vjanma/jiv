@@ -163,7 +163,7 @@ func Init(dir string, opts InitOptions) (*Repo, map[string]any, error) {
 		if _, err := os.Stat(marker); errors.Is(err, os.ErrNotExist) {
 			note, _ := json.Marshal(map[string]any{
 				"conformance": true,
-				"note":        "admin seed surface gate; see README (Conformance seeding) and QUESTIONS.md Q10",
+				"note":        "admin seed surface gate; see README (Conformance seeding) and QUESTIONS.md Q13",
 			})
 			if err := os.WriteFile(marker, append(note, '\n'), 0o644); err != nil {
 				return nil, nil, errs.Internal(err)
