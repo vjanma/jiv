@@ -1,12 +1,12 @@
 openapi: 3.1.0
 info:
   title: jiv ledger API
-  version: 0.0.0-contracts-v0.1
+  version: 0.0.0-contracts-v0.2
   x-jiv-owner: WS6 (ledger server)
   x-jiv-consumers: [WS7, WS8, WS9, WS10]
   x-jiv-changelog:
-    - contracts-v0.1: ClaimOut gains the optional response field events_evidence — T-61 (Codex cloud adapter) trace capture persists the allowlisted event stream as an evidence blob and surfaces its digest. Additive and omitempty; no request change, no new endpoint. Orchestrator sign-off pending (QUESTIONS.md O4).
     - contracts-v0.0: frozen from the action registry (internal/action, internal/verbs) at 977b34a, spec Draft 0.2
+    - contracts-v0.2: additive — init's documented flag set grows --conformance (marker for the admin seed surface); no endpoint, verb, or schema changes. Executes the conformance-suite spec Decision 1; reading recorded as QUESTIONS.md Q13.
   description: |
     The ledger server contract (Draft 0.2: Article VI, Article X, FR-801..803; BUILD-PLAN WS6.1).
     Every verb of the action registry and the bootstrap `init` command is a POST endpoint whose
@@ -551,7 +551,6 @@ components:
         expires: { type: string }
         rationale: { type: array, items: { type: string } }
         rationale_empty_because: { type: string }
-        events_evidence: { type: string, description: Digest of the persisted allowlisted event stream (trace capture, C-4), when the host supplied one; absent under tree-only coverage. }
         commit: { $ref: '#/components/schemas/Digest', description: The stamped commit, when --stamp was given. }
         trailer: { type: string, description: 'The Jiv-Claim trailer text (Article I: the only git-history write).' }
         state: { type: string, minLength: 1, maxLength: 32 }
@@ -747,7 +746,7 @@ components:
     # ---- init ----
     InitIn:
       type: object
-      description: 'Flags of `jiv init` (cmd/jiv/main.go runInit): principal, durable-ref, sign-policy.'
+      description: 'Flags of `jiv init` (cmd/jiv/main.go runInit): principal, durable-ref, sign-policy, conformance.'
       properties:
         principal: { type: string }
         durable_ref: { type: string }

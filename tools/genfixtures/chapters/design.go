@@ -29,15 +29,18 @@ var extraReqs = map[string][]string{
 	"valid-lease":              {"FR-103"},
 	"valid-revocation":         {"FR-603"},
 	"valid-supersedes":         {"FR-306"},
+	"seeded-intent-chain":      {"VC-1"},
 }
 
 // Design builds the design chapter's fixtures: the G-invariant corpus
-// (G-1..G-8) plus the skeleton's six genesis-class G-7 samples. Every
-// fixture's requirements[] is its invariants plus its extraReqs entry —
-// the join between the fixture corpus and requirements.yaml.
+// (G-1..G-8), the skeleton's six genesis-class G-7 samples, and the seeded
+// chain sample (the admin seed surface's first real use). Every fixture's
+// requirements[] is its invariants plus its extraReqs entry — the join
+// between the fixture corpus and requirements.yaml.
 func Design() []fixture {
 	out := designFixtures()
 	out = append(out, genesisSamples()...)
+	out = append(out, seededSamples()...)
 	for i := range out {
 		reqs := append([]string{}, out[i].Invariants...)
 		reqs = append(reqs, extraReqs[out[i].Name]...)
@@ -100,6 +103,27 @@ func genesisSamples() []fixture {
 		fx.DurableTree = gitTreeDigest(files)
 		fx.fileSet = files
 		out = append(out, fx)
+	}
+	return out
+}
+
+// seededSamples is the admin seed surface's first real fixture: a ledger
+// prefix of two valid DSSE envelopes (a genesis intent and a child intent)
+// the runner seeds through `jiv admin append-envelope`, then an input intent
+// chaining onto the seeded head. G-7 continuity must hold across the admin
+// boundary — the verb flow re-derives prev from the seeded head, and the
+// parent edge resolves into the prefix. A binary that cannot be seeded
+// produces the driver's E_LEDGER_SETUP setup failure, not a fixture verdict.
+func seededSamples() []fixture {
+	var out []fixture
+	{
+		c := newChain()
+		first := c.add(intentStmt("seed the conformance prefix", []string{"src/**"}, ""), principal)
+		second := c.add(intentStmt("extend the seeded chain", []string{"src/**"}, first), principal)
+		env, _ := c.stamp(intentStmt("intend over the seeded head", []string{"src/**"}, second), principal)
+		out = append(out, finish(c, "seeded-intent-chain",
+			"A two-envelope ledger prefix seeded via jiv admin append-envelope, then an input intent chaining onto the seeded head, is accepted; the first real use of the seed path.",
+			[]string{"G-7", "G-8"}, ok(""), env))
 	}
 	return out
 }

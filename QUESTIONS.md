@@ -205,3 +205,21 @@ cross-referenced, not re-argued.
   is recorded, flagged, and the intent remains resolvable by a human.
 - **Reverses when:** a draft defines `stale` as a revocation state, in which
   case the edge-case row needs re-reading against G-4.
+
+## Q13 — Article X vs the admin seed surface
+
+- **What is known:** the constitution closes the verb registry at exactly
+  eight verbs and treats `init` as the bootstrap command that creates no
+  ledger nodes; the conformance suite's seed surface
+  (`jiv admin append-envelope`) appends ledger nodes and is neither verb
+  nor init.
+- **Reading:** Article X governs the agent-facing action registry — the
+  eight verbs agents use in workflows. `admin` is a development/test
+  bootstrap family like `init`/`version`/`help`: it refuses to run outside
+  a conformance-marked repository (the `.jiv/conformance` marker), every
+  seeded node gains an `admin_seeds` audit row, and the normal verb path
+  never touches it. The reading is the suite spec §3's; implemented as PR 2.
+- **Reverses when:** the owner reads Article X as governing all
+  subcommands — the suite then falls back to re-expressing valid-node
+  preconditions through the eight verbs and loses the invalid-node fixture
+  class (the suite spec §3 prices that tradeoff).

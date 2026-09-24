@@ -2,12 +2,12 @@
 // binary and reports requirement coverage. It is the binary-driven half of
 // the conformance suite: the runner owns scaffolding and judgment, the binary
 // owns behavior, and the only coupling to jiv is the CLI contract (exit
-// codes, stdout JSON) plus the admin seed surface once it exists.
+// codes, stdout JSON) plus the admin seed surface.
 //
-// Skeleton scope: fixtures whose preconditions are constructible through the
-// public verbs — ledger:null genesis intents — are driven and judged. All
-// other fixtures are reported as excluded with a named reason (ledger
-// seeding, unsupported predicate kind, or a rejection verdict the CLI channel
+// Scope: fixtures whose inputs translate to a verb flow are driven — the
+// genesis intents, and since the admin seed surface, ledger-prefixed intent
+// flows that expect acceptance. Everything else is reported as excluded with
+// a named reason (verb translation, rejection verdicts the CLI channel
 // cannot express), never silently dropped.
 package driver
 
@@ -227,22 +227,22 @@ func hasUnknownField(pred map[string]any) bool {
 	return false
 }
 
-// classify decides whether the skeleton can drive the fixture, and the
-// reason it cannot when not. Rejection-path fixtures are driven in two
-// cases only: the CLI provably reproduces the expected code (an unknown
-// field is rejected E_SCHEMA at both layers), or a mapped requirement
-// declares the failure expected — those must run, because an
-// expected_failure verdict is only meaningful for a fixture that was
-// actually attempted.
+// classify decides whether the runner can drive the fixture, and the
+// reason it cannot when not. Seeded fixtures (a ledger prefix) are drivable
+// when the input is a genesis-translatable intent and the run expects
+// acceptance: the admin seed surface reaches the preconditions and the verb
+// flow re-derives prev from the seeded head. Rejection-path and non-intent
+// inputs still wait for the chapter PRs' verb translation.
 func classify(f *Fixture, reqs *requirements.File) (bool, string) {
-	if len(f.Ledger) > 0 {
-		return false, "ledger seeding requires the admin surface (PR 2)"
-	}
+	seeded := len(f.Ledger) > 0
 	kind, err := inputPredicateType(f.Input)
 	if err != nil {
 		return false, "unreadable input envelope: " + err.Error()
 	}
 	if kind != intentPredicateType {
+		if seeded {
+			return false, "no verb translation for " + kind + " nodes; the seed surface reaches the preconditions, verb translation lands with the chapter PRs"
+		}
 		return false, "no verb translation for " + kind + " nodes in the skeleton"
 	}
 	pred, err := decodePredicate(f)
@@ -252,13 +252,16 @@ func classify(f *Fixture, reqs *requirements.File) (bool, string) {
 	if p, _ := pred["principal"].(string); p == "" {
 		return false, "predicate carries no principal for the runner to select"
 	}
-	if v, ok := pred["prev"]; ok && v != nil {
-		return false, "non-null prev requires ledger seeding (PR 2)"
+	if v, ok := pred["prev"]; ok && v != nil && !seeded {
+		return false, "non-null prev without a ledger prefix cannot establish chain state through the CLI"
 	}
-	if v, ok := pred["parent"]; ok && v != nil {
-		return false, "parent intent requires ledger seeding (PR 2)"
+	if v, ok := pred["parent"]; ok && v != nil && !seeded {
+		return false, "parent intent requires a ledger prefix to seed"
 	}
 	if !f.Expect.OK {
+		if seeded {
+			return false, "seeded rejection fixtures wait for the chapter PRs' verb translation"
+		}
 		cliExpressible := hasUnknownField(pred) && f.Expect.Error == "E_SCHEMA"
 		declaredExpected := false
 		for _, id := range f.Requirements {
@@ -274,10 +277,11 @@ func classify(f *Fixture, reqs *requirements.File) (bool, string) {
 	return true, ""
 }
 
-// translateGenesis converts a genesis intent fixture into the intend verb
-// flow: the verb, the stdin JSON (runner-owned fields stripped, unknown
-// fields kept so the verb can reject them), and the principal.
-func translateGenesis(f *Fixture) (string, []byte, string, error) {
+// translateIntent converts an intent fixture — genesis or over a seeded
+// prefix — into the intend verb flow: the verb, the stdin JSON (runner-owned
+// fields stripped, unknown fields kept so the verb can reject them), and the
+// principal.
+func translateIntent(f *Fixture) (string, []byte, string, error) {
 	pred, err := decodePredicate(f)
 	if err != nil {
 		return "", nil, "", fmt.Errorf("fixture %s: %w", f.Name, err)
@@ -303,6 +307,24 @@ func translateGenesis(f *Fixture) (string, []byte, string, error) {
 		return "", nil, "", err
 	}
 	return "intend", stdin, principal, nil
+}
+
+// seedLedger appends the fixture's ledger prefix through the binary's admin
+// surface. Every seed must be accepted (D-09); the first rejection is the
+// E_LEDGER_SETUP setup failure — the binary could not be brought to the
+// fixture's precondition — returned as the reason for a fail verdict, with
+// ok=false.
+func seedLedger(ws, bin string, ledger []json.RawMessage, env []string) (reason string, ok bool) {
+	for i, seed := range ledger {
+		out, code, err := runIn(ws, bin, []string{"admin", "append-envelope"}, []byte(seed), env)
+		if err != nil {
+			return fmt.Sprintf("seed %d could not run: %v", i, err), false
+		}
+		if code != 0 {
+			return fmt.Sprintf("E_LEDGER_SETUP: seed %d rejected (exit %d): %s", i, code, trunc(string(out), 120)), false
+		}
+	}
+	return "", true
 }
 
 // ---- scaffolding ----
@@ -339,8 +361,10 @@ func scaffold(bin, principal string, keys map[string]string) (string, error) {
 	}
 	initEnv := append(os.Environ(), "JIV_PRINCIPAL="+principal)
 	// init must succeed: a binary that cannot bootstrap a workspace is a
-	// harness error, not a fixture verdict.
-	if out, code, err := runIn(ws, bin, []string{"init", "--principal", principal}, nil, initEnv); err != nil || code != 0 {
+	// harness error, not a fixture verdict. The workspace is always
+	// conformance-marked: the runner is the conformance tool, and the
+	// refusal outside marked repos is proven at the admin layer (AC-6).
+	if out, code, err := runIn(ws, bin, []string{"init", "--principal", principal, "--conformance"}, nil, initEnv); err != nil || code != 0 {
 		os.RemoveAll(ws)
 		return "", fmt.Errorf("jiv init: exit %d: %v: %s", code, err, out)
 	}
@@ -516,7 +540,7 @@ func Run(opts Options) (*Report, error) {
 			results[f.Name] = result{VerdictExcluded, why}
 			continue
 		}
-		verb, stdin, principal, err := translateGenesis(f)
+		verb, stdin, principal, err := translateIntent(f)
 		if err != nil {
 			return nil, err
 		}
@@ -528,6 +552,14 @@ func Run(opts Options) (*Report, error) {
 			"JIV_PRINCIPAL="+principal,
 			"JIV_NOW="+f.Now,
 		)
+		// Seed the ledger prefix through the admin surface before the verb
+		// flow runs; a rejected seed is the E_LEDGER_SETUP setup failure,
+		// reported as a fail so the run does not stay green over it.
+		if msg, ok := seedLedger(ws, opts.Bin, f.Ledger, env); !ok {
+			os.RemoveAll(ws)
+			results[f.Name] = result{VerdictFail, msg}
+			continue
+		}
 		out, code, err := runIn(ws, opts.Bin, []string{verb, "-"}, stdin, env)
 		if err != nil {
 			os.RemoveAll(ws)
