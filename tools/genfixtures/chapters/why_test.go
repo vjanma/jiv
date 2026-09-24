@@ -17,7 +17,7 @@ func TestWhyFixturesMapRequirements(t *testing.T) {
 		if f.Type != "verb" {
 			t.Errorf("fixture %s: why-chapter fixtures must be verb-level", f.Name)
 		}
-		if caller, ok := f.Input["caller"].(string); !ok || caller == "" {
+		if caller, ok := f.Invocation["caller"].(string); !ok || caller == "" {
 			t.Errorf("fixture %s: verb fixture must name a caller", f.Name)
 		}
 		// Every redacted position and field path must be a dotted identifier.

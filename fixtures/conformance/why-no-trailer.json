@@ -55,7 +55,7 @@
       ]
     }
   ],
-  "input": {
+  "invocation": {
     "caller": "user:fixture@jiv.dev",
     "in": {
       "target": "$head"

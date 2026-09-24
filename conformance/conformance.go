@@ -32,7 +32,10 @@ type Fixture struct {
 	Now         string            `json:"now"`
 	DurableTree *Digest           `json:"durable_tree,omitempty"`
 	Ledger      []json.RawMessage `json:"ledger"`
-	Input       json.RawMessage   `json:"input"`
+	Input       json.RawMessage   `json:"input,omitempty"`
+	// Invocation is the verb-fixture field (TypeVerb): caller identity plus
+	// verb input, judged in-process — never a ledger envelope.
+	Invocation json.RawMessage   `json:"invocation,omitempty"`
 }
 
 // Digest is a {kind, value} pair (Article VIII).

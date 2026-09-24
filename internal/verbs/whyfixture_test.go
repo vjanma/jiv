@@ -49,8 +49,8 @@ func runVerbFixture(f *conformance.Fixture) conformance.Result {
 		Caller string          `json:"caller"`
 		In     json.RawMessage `json:"in"`
 	}
-	if err := json.Unmarshal(f.Input, &input); err != nil {
-		return setup("input: %v", err)
+	if err := json.Unmarshal(f.Invocation, &input); err != nil {
+		return setup("invocation: %v", err)
 	}
 	dir, err := os.MkdirTemp("", "jivverb-")
 	if err != nil {

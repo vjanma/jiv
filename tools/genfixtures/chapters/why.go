@@ -35,8 +35,9 @@ func Why() []fixture {
 				"redacted": []string{"claim", "intent", "admission", "receipts"},
 				"fields":   M{"siblings.0.claim": cl2, "siblings.0.state": "lost"},
 				"chain_min": 5, "audit": true},
-			M{"verb": "why", "caller": producerB, "in": M{"target": cl1}})
+			nil)
 		f.Type = "verb"
+		f.Invocation = M{"verb": "why", "caller": producerB, "in": M{"target": cl1}}
 		out = append(out, f)
 	}
 
@@ -55,8 +56,9 @@ func Why() []fixture {
 				"fields":   M{"claim.claim": cl, "admission.commit_reachable_from_durable_line": false},
 				"contains": []string{"not reachable from the durable line"},
 				"chain_min": 4, "audit": true},
-			M{"verb": "why", "caller": principal, "in": M{"target": cl}})
+			nil)
 		f.Type = "verb"
+		f.Invocation = M{"verb": "why", "caller": principal, "in": M{"target": cl}}
 		out = append(out, f)
 	}
 
@@ -70,8 +72,9 @@ func Why() []fixture {
 			M{"ok": true, "record": "none",
 				"contains": []string{"no Jiv-Claim trailer"},
 				"audit":    true},
-			M{"verb": "why", "caller": principal, "in": M{"target": "$head"}})
+			nil)
 		f.Type = "verb"
+		f.Invocation = M{"verb": "why", "caller": principal, "in": M{"target": "$head"}}
 		out = append(out, f)
 	}
 

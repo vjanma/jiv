@@ -94,7 +94,7 @@
       ]
     }
   ],
-  "input": {
+  "invocation": {
     "caller": "user:fixture@jiv.dev",
     "in": {
       "target": "sha256:39b5afc6ba2f66f44d5f21f4386b007ec1f1297f233b5f6e49bc29d0b02c2196"

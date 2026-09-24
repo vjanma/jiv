@@ -121,7 +121,6 @@ type dsseEnvelope struct {
 
 type fixtureFile struct {
 	Name   string         `json:"name"`
-	Type   string         `json:"type,omitempty"` // "verb" = conformance.TypeVerb
 	Ledger []dsseEnvelope `json:"ledger"`
 	Input  *dsseEnvelope  `json:"input"`
 	Expect struct {
@@ -145,9 +144,7 @@ func (f *fixtureFile) statements(t *testing.T) []map[string]any {
 	for i := range f.Ledger {
 		decode(&f.Ledger[i], fmt.Sprintf("ledger[%d]", i))
 	}
-	// A verb fixture's input is a verb invocation (caller + verb input), not
-	// a DSSE envelope; its seeded ledger prefix still validates.
-	if f.Input != nil && f.Type != "verb" {
+	if f.Input != nil {
 		decode(f.Input, "input")
 	}
 	return out
