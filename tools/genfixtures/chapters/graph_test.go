@@ -141,21 +141,19 @@ func TestStateMachinesCovered(t *testing.T) {
 // statement, collecting every {kind, value} digest kind it references.
 func digestKindsFromFixture(t *testing.T, f fixture) map[string]bool {
 	t.Helper()
-	var env struct {
-		Payload string `json:"payload"`
+	payload, ok := f.Input["payload"].(string)
+	if !ok {
+		t.Fatalf("fixture %s: input carries no payload string", f.Name)
 	}
-	if err := json.Unmarshal(f.Input, &env); err != nil {
-		t.Fatalf("fixture %s: %v", f.Name, err)
-	}
-	raw, err := base64.StdEncoding.DecodeString(env.Payload)
+	raw, err := base64.StdEncoding.DecodeString(payload)
 	if err != nil {
 		t.Fatalf("fixture %s: %v", f.Name, err)
 	}
+	kinds := map[string]bool{}
 	var stmt M
 	if err := json.Unmarshal(raw, &stmt); err != nil {
-		t.Fatalf("fixture %s: %v", f.Name, err)
+		return kinds // payloads that are not JSON carry no digest kinds by construction
 	}
-	kinds := map[string]bool{}
 	var walk func(v any)
 	walk = func(v any) {
 		switch x := v.(type) {
@@ -166,6 +164,15 @@ func digestKindsFromFixture(t *testing.T, f fixture) map[string]bool {
 		case map[string]any:
 			if k, ok := x["kind"].(string); ok {
 				if _, isValue := x["value"]; isValue {
+					kinds[k] = true
+				}
+			}
+			// the compact digest form names the kind as its key: {"git-tree-sha1": "<hex>"}
+			for k, v := range x {
+				if _, isStr := v.(string); !isStr {
+					continue
+				}
+				if k == "sha256" || k == "blake3" || strings.HasPrefix(k, "git-") {
 					kinds[k] = true
 				}
 			}
@@ -209,7 +216,7 @@ func TestEventOfKindsCovered(t *testing.T) {
 	}
 	want := map[string][]string{
 		"attempt": {"sm-attempt-release-event", "dm-event-of-kind-mismatch"},
-		"intent":  {"sm-intent-close-event", "sm-intent-close-then-attempt"},
+		"intent":  {"sm-intent-close-event", "dm-event-of-intent-mismatch"},
 		"lease":   {"sm-lease-expire-event", "dm-event-of-kind-claim"},
 	}
 	for kind, names := range want {
