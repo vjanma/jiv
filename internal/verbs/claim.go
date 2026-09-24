@@ -2,6 +2,7 @@ package verbs
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"strings"
@@ -27,29 +28,30 @@ type ClaimIn struct {
 
 // ClaimOut is the output of jiv claim.
 type ClaimOut struct {
-	Claim        string         `json:"claim"`
-	Intent       string         `json:"intent"`
-	Attempt      string         `json:"attempt"`
-	Producer     string         `json:"producer"`
-	Base         TreeRefOut     `json:"base"`
-	Candidate    TreeRefOut     `json:"candidate"`
-	ChangedPaths []string       `json:"changed_paths"`
-	Lines        int            `json:"lines_changed"`
-	Coverage     string         `json:"coverage"`
-	Authorship   string         `json:"authorship"`
-	Siblings     []string       `json:"siblings"`
-	SiblingsWhy  string         `json:"siblings_empty_because,omitempty"`
-	Supersedes   string         `json:"supersedes,omitempty"`
-	TreeRef      string         `json:"tree_ref"`
-	Expires      string         `json:"expires"`
-	Rationale    []string       `json:"rationale"`
-	RationaleWhy string         `json:"rationale_empty_because,omitempty"`
-	Stamped      *digest.Digest `json:"commit,omitempty"`
-	Trailer      string         `json:"trailer,omitempty"`
-	State        string         `json:"state"`
-	Fulfills     bool           `json:"fulfills"`
-	Created      string         `json:"created"`
-	Swept        []string       `json:"swept_expired_refs"`
+	Claim          string         `json:"claim"`
+	Intent         string         `json:"intent"`
+	Attempt        string         `json:"attempt"`
+	Producer       string         `json:"producer"`
+	Base           TreeRefOut     `json:"base"`
+	Candidate      TreeRefOut     `json:"candidate"`
+	ChangedPaths   []string       `json:"changed_paths"`
+	Lines          int            `json:"lines_changed"`
+	Coverage       string         `json:"coverage"`
+	Authorship     string         `json:"authorship"`
+	Siblings       []string       `json:"siblings"`
+	SiblingsWhy    string         `json:"siblings_empty_because,omitempty"`
+	Supersedes     string         `json:"supersedes,omitempty"`
+	TreeRef        string         `json:"tree_ref"`
+	Expires        string         `json:"expires"`
+	Rationale      []string       `json:"rationale"`
+	RationaleWhy   string         `json:"rationale_empty_because,omitempty"`
+	EventsEvidence string         `json:"events_evidence,omitempty"`
+	Stamped        *digest.Digest `json:"commit,omitempty"`
+	Trailer        string         `json:"trailer,omitempty"`
+	State          string         `json:"state"`
+	Fulfills       bool           `json:"fulfills"`
+	Created        string         `json:"created"`
+	Swept          []string       `json:"swept_expired_refs"`
 }
 
 const exClaim = `jiv claim --attempt <attempt-id> --stamp`
@@ -153,14 +155,35 @@ func runClaim(c *action.Call, in ClaimIn) (ClaimOut, error) {
 		}
 	}
 	// Authorship classes (FR-304): tree-only coverage marks every hunk unknown.
-	events, _ := adapter.Events(h)
-	coverage := "tree-only"
-	class := "unknown"
-	if len(events) > 0 {
-		coverage = "events"
-		class = "agent"
+	// A protocol-violating stream is an error, not a silent degradation (FR-204
+	// covers only an absent or empty one).
+	events, err := adapter.Events(h)
+	if err != nil {
+		return ClaimOut{}, err
+	}
+	coverage, class := "tree-only", "unknown"
+	if ch, ok := adapter.(host.CoverageHint); !ok || ch.Coverage(h) != "tree-only" {
+		// The source is expected to stream: event presence decides. A source
+		// that cannot stream never claims events, whatever arrives.
+		if len(events) > 0 {
+			coverage, class = "events", "agent"
+		}
 	}
 	authorship := authorshipFromHunks(hunks, changed, class)
+	// Trace capture (C-4, by default): the allowlisted event stream is
+	// persisted as an evidence blob — the projected shape only.
+	eventsEvidence := ""
+	if len(events) > 0 {
+		raw, err := json.Marshal(events)
+		if err != nil {
+			return ClaimOut{}, errs.Internal(err)
+		}
+		d, err := r.WriteEvidence(raw)
+		if err != nil {
+			return ClaimOut{}, err
+		}
+		eventsEvidence = d.String()
+	}
 	// Rationale (C-4): producer-supplied text as a blob; adapter-extracted when a host supplies it.
 	rationale := []map[string]any{}
 	var rationaleDigests []string
@@ -179,6 +202,18 @@ func runClaim(c *action.Call, in ClaimIn) (ClaimOut, error) {
 		}
 		rationale = append(rationale, map[string]any{"kind": "assertion", "source": "producer-supplied", "blob": d})
 		rationaleDigests = append(rationaleDigests, d.String())
+	}
+	// C-4's second source, labelled: the host's final assistant message,
+	// extracted by the adapter — the first host that can supply one.
+	if re, ok := adapter.(host.RationaleExtractor); ok {
+		if extracted, ok := re.RationaleText(h); ok && strings.TrimSpace(extracted) != "" {
+			d, err := r.WriteEvidence([]byte(extracted))
+			if err != nil {
+				return ClaimOut{}, err
+			}
+			rationale = append(rationale, map[string]any{"kind": "assertion", "source": "adapter-extracted", "blob": d})
+			rationaleDigests = append(rationaleDigests, d.String())
+		}
 	}
 	// Siblings: claims for the same intent from other attempts; supersedes: the latest claim from this attempt.
 	siblings := []string{}
@@ -234,7 +269,7 @@ func runClaim(c *action.Call, in ClaimIn) (ClaimOut, error) {
 		Base: TreeRefOut{Tree: base}, Candidate: TreeRefOut{Tree: candidate},
 		ChangedPaths: changed, Lines: lines, Coverage: coverage, Authorship: class + " (" + coverage + ")",
 		Siblings: siblings, Supersedes: supersedes, TreeRef: ref, Expires: expires,
-		Rationale: orEmpty(rationaleDigests), State: "recorded", Fulfills: in.Fulfills, Created: n.Created,
+		Rationale: orEmpty(rationaleDigests), EventsEvidence: eventsEvidence, State: "recorded", Fulfills: in.Fulfills, Created: n.Created,
 		Swept: orEmpty(swept),
 	}
 	if c := digestFrom(baseMap["commit"]); !c.IsZero() {

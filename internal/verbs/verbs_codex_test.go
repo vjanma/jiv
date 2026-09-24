@@ -14,6 +14,7 @@ import (
 	"jiv.dev/jiv/contracts-provisional/codexfake"
 	"jiv.dev/jiv/internal/digest"
 	"jiv.dev/jiv/internal/errs"
+	_ "jiv.dev/jiv/internal/host/codexcloud" // register the adapter under test
 )
 
 // codexVendor serves the embedded fixture corpus and points the adapter's

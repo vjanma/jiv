@@ -1,7 +1,6 @@
 package verbs
 
 import (
-	"fmt"
 	"path/filepath"
 	"strings"
 
@@ -141,9 +140,10 @@ func runAdopt(c *action.Call, in AdoptIn) (AdoptOut, error) {
 	if parent != nil {
 		out.Parent = parent.ID
 	}
-	if in.Host != "git-worktree" {
-		out.Coverage = "events"
+	if ch, ok := adapter.(host.CoverageHint); ok {
+		out.Coverage = ch.Coverage(h) // what the source can actually deliver (FR-204)
+	} else if in.Host != "git-worktree" {
+		out.Coverage = "events" // unknown adapters keep the old assumption
 	}
-	_ = fmt.Sprintf
 	return out, nil
 }
