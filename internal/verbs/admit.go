@@ -194,7 +194,7 @@ func runAdmit(c *action.Call, in AdmitIn) (AdmitOut, error) {
 	}
 	switch decision {
 	case "admit":
-		out.Text = fmt.Sprintf("admitted under policy %s (tier %s, %d of %d checks)", pol.Ref(), tier.Name, len(satisfied), len(tier.RequireCheck))
+		out.Text = DecisionText("admit", pol.Ref(), tier.Name, len(satisfied), len(tier.RequireCheck), nil, "")
 		if out.Produced == nil {
 			out.Text += "; no stamped commit found, so the durable line was not moved (claim without --stamp)"
 		} else {
@@ -218,10 +218,10 @@ func runAdmit(c *action.Call, in AdmitIn) (AdmitOut, error) {
 			}
 		}
 	case "route":
-		out.Text = fmt.Sprintf("routed under policy %s (tier %s): requires approval by role %s", pol.Ref(), tier.Name, route)
+		out.Text = DecisionText("route", pol.Ref(), tier.Name, len(satisfied), len(tier.RequireCheck), nil, route)
 		out.State = "routed"
 	default:
-		out.Text = fmt.Sprintf("denied under policy %s (tier %s): unmet %s", pol.Ref(), tier.Name, strings.Join(unmet, "; "))
+		out.Text = DecisionText("deny", pol.Ref(), tier.Name, 0, len(tier.RequireCheck), unmet, "")
 		out.State = "denied"
 	}
 	ist, _ := r.Graph.IntentState(ctx, intentID)
