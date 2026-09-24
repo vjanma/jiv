@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jiv.dev/contracts/schemas/trace.schema.json",
+  "title": "jiv contract: trace v0",
+  "description": "Frozen contract for an attempt's action trace (Draft 0.2: FR-202..204, Article XII; C-4). This is the BUILD-PLAN §0.2 flag resolution for M1, option (c): jiv captures allowlisted action evidence plus C-4 rationale only — session and reasoning traces are NOT recorded, and no capture policy exists in M1. The allowlist is exhaustive (Article XII): tool identity, timing, action name, exit state, links. Arguments, stdin, stdout, environment values and fetched content are never fields here, and fields outside the allowlist are dropped at write time, so there is nothing to filter later. Rationale entries are C-4 tags: producer text and adapter-extracted final assistant messages, each labelled with its source, never jiv-composed, referenced by content-store digest. eventEvidence mirrors the predicate of schemas/event-v0.json (the ledger node schema for allowlisted events); prev is optional here because the ledger supplies it when the event is written as a node. A conformance parity test in contracts/ validates event-shaped fixture predicates against both this schema and schemas/event-v0.json.",
+  "x-jiv-owner": "WS4 (host adapters)",
+  "x-jiv-consumers": ["WS1", "WS5", "WS6", "WS7", "WS9", "WS10"],
+  "x-jiv-version": "contracts-v0.0",
+  "x-jiv-changelog": ["contracts-v0.0: frozen from schemas/event-v0.json, internal/host.Event, and the claim rationale tag at 977b34a (Draft 0.2); §0.2 resolved to allowlist + C-4 only for M1"],
+  "type": "object",
+  "required": ["attempt", "coverage", "events", "rationale"],
+  "properties": {
+    "attempt": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "description": "The attempt the trace belongs to (FR-203: every allowlisted event is linked to its attempt)."
+    },
+    "coverage": {
+      "type": "string",
+      "enum": ["events", "partial", "tree-only"],
+      "description": "Same coverage vocabulary as claim-v0's attempt.coverage. FR-204: a host that cannot supply events still permits claim, with coverage tree-only."
+    },
+    "gaps": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "items": { "$ref": "#/$defs/time" }
+      },
+      "description": "Coverage gap intervals [start, end] where hooks were lost mid-attempt; hunks inside a gap are authorship class unknown."
+    },
+    "events": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/eventEvidence" },
+      "description": "Allowlisted action evidence in attempt order (FR-202, FR-203). Empty for a tree-only host: the array may be empty, never omitted."
+    },
+    "rationale": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/rationaleTag" },
+      "description": "C-4 rationale tags for the attempt: producer-supplied text (--claim --rationale) and adapter-extracted final assistant messages, each provenance-labelled. Never jiv-composed text; never raw transcripts. The array may be empty; it is never omitted."
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "digestKind": { "type": "string", "enum": ["git-tree-sha1", "git-tree-sha256", "git-commit-sha1", "git-commit-sha256", "sha256", "blake3"] },
+    "hex": { "type": "string", "pattern": "^[0-9a-f]{40,128}$" },
+    "digest": {
+      "type": "object",
+      "required": ["kind", "value"],
+      "properties": {
+        "kind": { "$ref": "#/$defs/digestKind" },
+        "value": { "$ref": "#/$defs/hex" }
+      },
+      "additionalProperties": false
+    },
+    "nodeId": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+    "prev": { "oneOf": [ { "$ref": "#/$defs/nodeId" }, { "type": "null" } ] },
+    "time": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?Z$" },
+    "eventEvidence": {
+      "type": "object",
+      "required": ["of", "seq", "at", "tool", "action", "exit"],
+      "properties": {
+        "of": {
+          "type": "object",
+          "required": ["kind", "id"],
+          "properties": {
+            "kind": { "type": "string", "enum": ["attempt", "intent", "lease"] },
+            "id": { "$ref": "#/$defs/nodeId" }
+          },
+          "additionalProperties": false
+        },
+        "seq": { "type": "integer", "minimum": 0 },
+        "at": { "$ref": "#/$defs/time" },
+        "tool": {
+          "type": "object",
+          "required": ["name"],
+          "properties": {
+            "name": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "version": { "type": "string", "maxLength": 64 }
+          },
+          "additionalProperties": false
+        },
+        "action": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "exit": { "oneOf": [ { "type": "integer" }, { "type": "string", "maxLength": 64 } ] },
+        "links": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "required": ["kind", "digest"],
+            "properties": {
+              "kind": { "type": "string", "enum": ["tree", "blob"] },
+              "digest": { "$ref": "#/$defs/digest" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "prev": { "$ref": "#/$defs/prev" }
+      },
+      "additionalProperties": false
+    },
+    "rationaleTag": {
+      "type": "object",
+      "required": ["kind", "source", "blob"],
+      "properties": {
+        "kind": { "const": "assertion" },
+        "source": {
+          "type": "string",
+          "enum": ["producer-supplied", "adapter-extracted"],
+          "description": "The provenance label (C-4): producer-supplied is the producer's own text; adapter-extracted is the host adapter's extraction of the producer's final message. jiv never composes rationale."
+        },
+        "blob": { "$ref": "#/$defs/digest" }
+      },
+      "additionalProperties": false
+    }
+  }
+}
