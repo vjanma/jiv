@@ -191,13 +191,14 @@ func TestTeachingErrorsSurface(t *testing.T) {
 	}
 }
 
-// The closed set stays closed: unknown verbs and the two stub verbs teach,
-// they never guess (Article VII).
+// The closed set stays closed: unknown verbs and the remaining stub verb
+// teach, they never guess (Article VII). compare is real since T-51; its
+// teaching error is the real verb's input rule, not a stub marker.
 func TestStubVerbsTeach(t *testing.T) {
 	client, dir := newClient(t)
 	ctx := context.Background()
 	claimID := runClaim(t, client, dir)
-	if _, err := client.Compare(ctx, jiv.CompareInput{Claims: []string{claimID}}); !jiv.IsErrorCode(err, "E_NOT_IMPLEMENTED") {
+	if _, err := client.Compare(ctx, jiv.CompareInput{Claims: []string{claimID}}); !jiv.IsErrorCode(err, "E_SCHEMA") {
 		t.Fatalf("compare: %v", err)
 	}
 	if _, err := client.Revoke(ctx, jiv.RevokeInput{Claim: claimID}); !jiv.IsErrorCode(err, "E_NOT_IMPLEMENTED") {
