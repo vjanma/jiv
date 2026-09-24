@@ -1,0 +1,92 @@
+{
+  "record": "chain",
+  "target": "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1",
+  "resolved": {
+    "claim": "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"
+  },
+  "admission": {
+    "admission": "sha256:ad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1a",
+    "decision": "admit",
+    "policy": { "name": "default", "version": 0, "tier": "gates" },
+    "text": "admitted under policy default@0 (tier gates)",
+    "produced": {
+      "commit": { "kind": "git-commit-sha1", "value": "9a8b7c6d9a8b7c6d9a8b7c6d9a8b7c6d9a8b7c6d" },
+      "ref": "refs/heads/main",
+      "mover": "human:vj"
+    },
+    "mode": "local",
+    "created": "2026-09-24T09:41:00Z"
+  },
+  "claim": {
+    "claim": "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1",
+    "state": "admitted",
+    "producer": "agent:claude-code",
+    "principal": "human:vj",
+    "host": "git-worktree:/srv/checkout",
+    "base": { "tree": { "kind": "git-tree-sha1", "value": "0ba5ed1e0ba5ed1e0ba5ed1e0ba5ed1e0ba5ed1e" } },
+    "candidate": { "tree": { "kind": "git-tree-sha1", "value": "cafe1234cafe1234cafe1234cafe1234cafe1234" } },
+    "changed_paths": ["src/parser/reader.py", "src/parser/reader_test.py"],
+    "coverage": "events",
+    "rationale": [
+      "producer-supplied sha256:e5c4e5c4e5c4e5c4e5c4e5c4e5c4e5c4e5c4e5c4e5c4e5c4e5c4e5c4e5c4e5c4",
+      "adapter-extracted sha256:a11ea11ea11ea11ea11ea11ea11ea11ea11ea11ea11ea11ea11ea11ea11ea11e"
+    ],
+    "fulfills": true,
+    "created": "2026-09-24T09:12:00Z"
+  },
+  "intent": {
+    "intent": "sha256:1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e",
+    "goal": "Stream-parse large CSV inputs without loading the whole file",
+    "footprint": ["src/parser/**"],
+    "external": [],
+    "principal": "human:vj",
+    "state": "fulfilled",
+    "created": "2026-09-24T09:00:00Z"
+  },
+  "receipts": [
+    {
+      "receipt": "sha256:fee1fee1fee1fee1fee1fee1fee1fee1fee1fee1fee1fee1fee1fee1fee1fee1",
+      "check": "unit-tests",
+      "check_version": "1",
+      "verifier": "verifier:shell/unit-tests",
+      "final_state": "pass",
+      "status": "pass",
+      "policy": { "name": "default", "version": 0 },
+      "memo_key": "check-script:unit-tests@1:tree-cafe1234",
+      "executions": 1,
+      "reused": false,
+      "evidence": ["sha256:d41dd41dd41dd41dd41dd41dd41dd41dd41dd41dd41dd41dd41dd41dd41dd41d"],
+      "issued": "2026-09-24T09:20:00Z",
+      "expires": "2026-09-25T09:20:00Z"
+    },
+    {
+      "receipt": "sha256:eee2eee2eee2eee2eee2eee2eee2eee2eee2eee2eee2eee2eee2eee2eee2eee2",
+      "check": "lint",
+      "check_version": "3",
+      "verifier": "verifier:shell/lint",
+      "final_state": "pass",
+      "status": "pass; evidence expired",
+      "policy": { "name": "default", "version": 0 },
+      "memo_key": "check-script:lint@3:tree-cafe1234",
+      "executions": 1,
+      "reused": true,
+      "evidence": ["sha256:d41dd41dd41dd41dd41dd41dd41dd41dd41dd41dd41dd41dd41dd41dd41dd41d"],
+      "issued": "2026-09-23T08:00:00Z",
+      "expires": "2026-09-24T08:00:00Z"
+    }
+  ],
+  "siblings": [
+    { "claim": "sha256:5105510551055105510551055105510551055105510551055105510551055105", "state": "lost" },
+    { "claim": "sha256:57a157a157a157a157a157a157a157a157a157a157a157a157a157a157a157a1", "state": "stale" }
+  ],
+  "audit": "sha256:4ad14ad14ad14ad14ad14ad14ad14ad14ad14ad14ad14ad14ad14ad14ad14ad1",
+  "chain": [
+    "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1",
+    "sha256:ad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1a",
+    "sha256:1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e",
+    "sha256:fee1fee1fee1fee1fee1fee1fee1fee1fee1fee1fee1fee1fee1fee1fee1",
+    "sha256:eee2eee2eee2eee2eee2eee2eee2eee2eee2eee2eee2eee2eee2eee2eee2",
+    "sha256:5105510551055105510551055105510551055105510551055105510551055105",
+    "sha256:57a157a157a157a157a157a157a157a157a157a157a157a157a157a157a1"
+  ]
+}

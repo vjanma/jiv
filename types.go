@@ -176,3 +176,8 @@ type IntentSummary = verbs.IntentSummary
 
 // RevocationOut is the revocation, when the claim was reversed.
 type RevocationOut = verbs.RevocationOut
+
+// PolicyRef is a policy name, version and the tier it answered under
+// (FR-508): receipts and admissions carry it so every surface can keep the
+// verdict text adjacent to its policy.
+type PolicyRef = verbs.PolicyRef

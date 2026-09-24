@@ -1,0 +1,164 @@
+/* jiv web viewer (WS7.2) — read-only pages over the frozen read-API contract. */
+
+:root {
+  --ink: #1c2333;
+  --muted: #5b6474;
+  --line: #d9dee8;
+  --paper: #f6f7fa;
+  --card: #ffffff;
+  --accent: #2748c9;
+  --ok: #1a7f4b;
+  --warn: #9a5b00;
+  --danger: #b3261e;
+  --locked: #6b5b8e;
+}
+
+* { box-sizing: border-box; }
+
+body.jiv-viewer {
+  margin: 0;
+  padding: 2rem 1rem 4rem;
+  background: var(--paper);
+  color: var(--ink);
+  font: 15px/1.55 "Inter", system-ui, sans-serif;
+}
+
+.jiv-wrap { max-width: 60rem; margin: 0 auto; }
+
+.jiv-viewer h1 { font-size: 1.35rem; margin: 0 0 .25rem; }
+.jiv-viewer h2 { font-size: 1.05rem; margin: 0 0 .6rem; }
+
+.jiv-meta { color: var(--muted); font-size: .85rem; margin-bottom: 1.25rem; }
+
+.jiv-section {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 1rem 1.25rem;
+  margin: 0 0 1rem;
+}
+
+.jiv-section .jiv-subtle { color: var(--muted); font-size: .85rem; }
+
+.jiv-kv { margin: .15rem 0; }
+.jiv-kv .jiv-key { display: inline-block; min-width: 9rem; color: var(--muted); }
+
+code, .jiv-node-id, .jiv-policyref, .jiv-verifier, .jiv-check, .jiv-mono {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: .82em;
+}
+
+.jiv-node-id, .jiv-policyref { color: var(--accent); }
+
+.jiv-verdict-line {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin: .25rem 0 .5rem;
+}
+
+.jiv-decision {
+  display: inline-block;
+  border-radius: 999px;
+  padding: .1rem .7rem;
+  font-size: .78rem;
+  font-weight: 600;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+.jiv-decision-admit { background: #e2f3e9; color: var(--ok); }
+.jiv-decision-deny { background: #fbe5e3; color: var(--danger); }
+.jiv-decision-route { background: #fdf1dc; color: var(--warn); }
+
+.jiv-ledger-text { font-style: normal; }
+
+.jiv-unreachable {
+  border-left: 3px solid var(--danger);
+  padding: .35rem .75rem;
+  background: #fdf3f2;
+  border-radius: 0 6px 6px 0;
+  margin: .5rem 0;
+}
+
+.jiv-warning {
+  border-left: 3px solid var(--warn);
+  padding: .35rem .75rem;
+  background: #fdf7ec;
+  border-radius: 0 6px 6px 0;
+  margin: .5rem 0;
+}
+
+.jiv-coverage-line { margin: .25rem 0; }
+.jiv-coverage-events { color: var(--ok); font-weight: 600; }
+.jiv-coverage-partial { color: var(--warn); font-weight: 600; }
+.jiv-coverage-tree-only { color: var(--warn); font-weight: 600; }
+
+.jiv-rationale-entry { margin: .3rem 0; }
+
+.jiv-badge {
+  display: inline-block;
+  border-radius: 4px;
+  padding: 0 .45rem;
+  font-size: .74rem;
+  font-weight: 600;
+  margin-right: .45rem;
+}
+.jiv-badge-producer-supplied { background: #e7edfb; color: var(--accent); }
+.jiv-badge-adapter-extracted { background: #e9f4f0; color: #14614f; }
+.jiv-badge-assertion { background: #eceef3; color: var(--muted); }
+
+.jiv-list { list-style: none; padding: 0; margin: 0; }
+.jiv-list > li {
+  border-top: 1px solid var(--line);
+  padding: .55rem 0;
+}
+.jiv-list > li:first-child { border-top: 0; }
+
+.jiv-chain-list { list-style: none; padding: 0; margin: 0; }
+.jiv-chain-list .jiv-node {
+  padding: .3rem 0 .3rem 1.1rem;
+  position: relative;
+}
+.jiv-chain-list .jiv-node::before {
+  content: "";
+  position: absolute;
+  left: .2rem;
+  top: .95rem;
+  width: .45rem;
+  height: .45rem;
+  border-radius: 50%;
+  background: var(--line);
+}
+.jiv-chain-list .jiv-locked {
+  border: 1px dashed var(--locked);
+  border-radius: 6px;
+  background: #f3f0f9;
+  color: var(--locked);
+  font-weight: 600;
+}
+.jiv-chain-list .jiv-locked::before { background: var(--locked); }
+
+.jiv-steering {
+  background: #fdf1dc;
+  border: 1px solid #ecd9b0;
+  border-radius: 8px;
+  padding: .5rem .9rem;
+  font-size: .88rem;
+  margin-bottom: 1rem;
+}
+
+.jiv-norecord-line {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--muted);
+  margin: .2rem 0 .6rem;
+}
+
+.jiv-error-code {
+  font-family: ui-monospace, Menlo, monospace;
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.jiv-note { color: var(--muted); font-size: .85rem; }
+
+.jiv-index li { margin: .35rem 0; }

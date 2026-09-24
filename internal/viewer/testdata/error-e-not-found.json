@@ -1,0 +1,7 @@
+{
+  "code": "E_NOT_FOUND",
+  "message": "target is neither a path:line at refs/heads/main, a commit, nor a claim id",
+  "what_failed": "sha256:deaddeaddeaddeaddeaddeaddeaddeaddeaddeaddeaddeaddeaddeaddeaddead",
+  "why": "",
+  "example": "jiv why src/parser/reader.py:1"
+}

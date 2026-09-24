@@ -1,0 +1,63 @@
+{
+  "record": "chain",
+  "target": "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1",
+  "resolved": {
+    "claim": "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"
+  },
+  "admission": {
+    "admission": "sha256:ad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1a",
+    "decision": "admit",
+    "policy": { "name": "default", "version": 0, "tier": "gates" },
+    "text": "admitted under policy default@0 (tier gates)",
+    "produced": {
+      "commit": { "kind": "git-commit-sha1", "value": "9a8b7c6d9a8b7c6d9a8b7c6d9a8b7c6d9a8b7c6d" },
+      "ref": "refs/heads/main",
+      "mover": "human:vj"
+    },
+    "mode": "local",
+    "created": "2026-09-24T09:41:00Z"
+  },
+  "claim": {
+    "claim": "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1",
+    "state": "revoked",
+    "producer": "agent:claude-code",
+    "principal": "human:vj",
+    "host": "git-worktree:/srv/checkout",
+    "base": { "tree": { "kind": "git-tree-sha1", "value": "0ba5ed1e0ba5ed1e0ba5ed1e0ba5ed1e0ba5ed1e" } },
+    "candidate": { "tree": { "kind": "git-tree-sha1", "value": "cafe1234cafe1234cafe1234cafe1234cafe1234" } },
+    "changed_paths": ["src/parser/reader.py"],
+    "coverage": "events",
+    "rationale": [],
+    "fulfills": true,
+    "created": "2026-09-24T09:12:00Z"
+  },
+  "intent": {
+    "intent": "sha256:1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e",
+    "goal": "Stream-parse large CSV inputs without loading the whole file",
+    "footprint": ["src/parser/**"],
+    "external": [],
+    "principal": "human:vj",
+    "state": "open",
+    "created": "2026-09-24T09:00:00Z"
+  },
+  "receipts_empty_because": "no receipt attests this claim; run jiv verify c1a1c1a1",
+  "siblings_empty_because": "no other claim serves this intent",
+  "revocation": {
+    "revocation": "sha256:3e0c3e0c3e0c3e0c3e0c3e0c3e0c3e0c3e0c3e0c3e0c3e0c3e0c3e0c3e0c3e0c",
+    "reason": "wrong attribution on the stamped commit",
+    "via": "human:vj",
+    "scope": {
+      "covered": ["src/parser/reader.py"],
+      "excluded": [],
+      "unknown_external_effects": []
+    },
+    "created": "2026-09-24T09:30:00Z"
+  },
+  "audit": "sha256:4ad14ad14ad14ad14ad14ad14ad14ad14ad14ad14ad14ad14ad14ad14ad14ad1",
+  "chain": [
+    "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1",
+    "sha256:ad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1a",
+    "sha256:3e0c3e0c3e0c3e0c3e0c3e0c3e0c3e0c3e0c3e0c3e0c3e0c3e0c3e0c3e0c3e0c",
+    "sha256:1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e"
+  ]
+}
