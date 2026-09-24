@@ -1,0 +1,73 @@
+{
+  "source": "synthetic-hand-authored",
+  "surface": "agents-api",
+  "locator": "codex://agents-api/acme/widget-repo/session_7fA2",
+  "provenance": {
+    "authored": "2026-09-24",
+    "note": "Hand-authored from the documented Agents API shape (public beta, September 2026). No live OpenAI data. The session metadata and event-stream shapes are the recorded contract until fixtures are re-recorded from live sessions (QUESTIONS.md O2, O3).",
+    "expectations": {
+      "coverage": "events",
+      "rationale": "adapter-extracted"
+    }
+  },
+  "metadata": {
+    "id": "session_7fA2",
+    "object": "agents.session",
+    "model": "gpt-5.1-codex",
+    "status": "complete",
+    "environment": {
+      "kind": "openai",
+      "repo": "acme/widget-repo",
+      "branch": "codex/session_7fA2"
+    },
+    "output": {
+      "final_message": "Reader now streams line-by-line instead of materializing the file; added a round-trip test for multi-line input.",
+      "tree": {
+        "base": "git-tree-sha1:31c9d61ae074d4ff92b68009e8d85d25c131db57",
+        "candidate": "git-tree-sha1:48c00a9c99c611384b05f51628434125fa9c7a77"
+      }
+    }
+  },
+  "events": [
+    {"seq":1,"at":"2026-09-24T10:00:06Z","tool":"shell","tool_version":"codex-shell/1","action":"exec","exit":{"code":0}},
+    {"seq":2,"at":"2026-09-24T10:00:41Z","tool":"apply_patch","tool_version":"codex-patch/1","action":"write","exit":{"code":0},"links":[{"kind":"blob","digest":{"kind":"sha256","value":"b3580732ac929c3d6de8eaffd8f4977edcab3bf11197763a900956531d02be94"}}]},
+    {"seq":3,"at":"2026-09-24T10:01:12Z","tool":"shell","tool_version":"codex-shell/1","action":"exec","exit":{"code":0},"links":[{"kind":"blob","digest":{"kind":"sha256","value":"ac41a73b7cc0a6718bdd09141d20e93c2d94ea15800c370f23f22f903e623f77"}}]}
+  ],
+  "trees": {
+    "base": {
+      "digest": "git-tree-sha1:31c9d61ae074d4ff92b68009e8d85d25c131db57",
+      "files": [
+        {
+          "path": "README.md",
+          "mode": "100644",
+          "content": "# widget-repo\n\nUtilities for the widget assembly line.\n"
+        },
+        {
+          "path": "src/parser/reader.py",
+          "mode": "100644",
+          "content": "def read(path):\n    return open(path).read().splitlines()\n"
+        }
+      ]
+    },
+    "candidate": {
+      "digest": "git-tree-sha1:48c00a9c99c611384b05f51628434125fa9c7a77",
+      "files": [
+        {
+          "path": "README.md",
+          "mode": "100644",
+          "content": "# widget-repo\n\nUtilities for the widget assembly line.\n"
+        },
+        {
+          "path": "src/parser/reader.py",
+          "mode": "100644",
+          "content": "def read(path):\n    with open(path) as fh:\n        for line in fh:\n            yield line.rstrip(\"\\n\")\n"
+        },
+        {
+          "path": "src/parser/test_reader.py",
+          "mode": "100644",
+          "content": "from reader import read\n\ndef test_read(tmp_path):\n    p = tmp_path / \"in.txt\"\n    p.write_text(\"a\\nb\\n\")\n    assert list(read(str(p))) == [\"a\", \"b\"]\n"
+        }
+      ]
+    }
+  }
+}

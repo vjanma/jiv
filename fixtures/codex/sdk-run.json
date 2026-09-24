@@ -1,0 +1,70 @@
+{
+  "source": "synthetic-hand-authored",
+  "surface": "sdk",
+  "locator": "codex://sdk/acme/widget-repo/run_9dK3",
+  "provenance": {
+    "authored": "2026-09-24",
+    "note": "Hand-authored from the documented self-hosted codex run shape (SDK / codex exec with structured output and streamed events). No live OpenAI data. Recorded shapes are the contract until re-recorded from live runs (QUESTIONS.md O3).",
+    "expectations": {
+      "coverage": "events",
+      "rationale": "adapter-extracted"
+    }
+  },
+  "metadata": {
+    "id": "run_9dK3",
+    "object": "codex.run",
+    "model": "gpt-5.1-codex",
+    "status": "complete",
+    "workdir": "/workspace/widget-repo",
+    "final_message": "Handler returns 400 with the missing field name instead of crashing on malformed events; util.clamp now rejects inverted bounds.",
+    "base_tree": "git-tree-sha1:f0b98ac279c8beca3f7150cef5a44fd340402183",
+    "candidate_tree": "git-tree-sha1:37be3c87a6609ee2476287a92a9a35f6242190c8"
+  },
+  "events": [
+    {"seq":1,"at":"2026-09-24T11:02:10Z","tool":"shell","tool_version":"codex-shell/1","action":"exec","exit":{"code":0}},
+    {"seq":2,"at":"2026-09-24T11:02:55Z","tool":"apply_patch","tool_version":"codex-patch/1","action":"write","exit":{"code":0},"links":[{"kind":"blob","digest":{"kind":"sha256","value":"1defc13911b7ade7eb5f604c48ae68b3f5dd9896d9505ee908e88062f88e7fdc"}}]},
+    {"seq":3,"at":"2026-09-24T11:03:19Z","tool":"apply_patch","tool_version":"codex-patch/1","action":"write","exit":{"code":0},"links":[{"kind":"blob","digest":{"kind":"sha256","value":"c709e96702ca0bc80011792af0dbc37ef03b676ac46b5a5e9c49527f74ed39a0"}}]}
+  ],
+  "trees": {
+    "base": {
+      "digest": "git-tree-sha1:f0b98ac279c8beca3f7150cef5a44fd340402183",
+      "files": [
+        {
+          "path": "README.md",
+          "mode": "100644",
+          "content": "# widget-repo\n\nUtilities for the widget assembly line.\n"
+        },
+        {
+          "path": "src/handler.py",
+          "mode": "100644",
+          "content": "def handle(event):\n    return {\"status\": 200, \"body\": event[\"payload\"]}\n"
+        },
+        {
+          "path": "src/tools/util.py",
+          "mode": "100644",
+          "content": "def clamp(n, lo, hi):\n    return max(lo, min(hi, n))\n"
+        }
+      ]
+    },
+    "candidate": {
+      "digest": "git-tree-sha1:37be3c87a6609ee2476287a92a9a35f6242190c8",
+      "files": [
+        {
+          "path": "README.md",
+          "mode": "100644",
+          "content": "# widget-repo\n\nUtilities for the widget assembly line.\n"
+        },
+        {
+          "path": "src/handler.py",
+          "mode": "100644",
+          "content": "def handle(event):\n    try:\n        return {\"status\": 200, \"body\": event[\"payload\"]}\n    except KeyError as e:\n        return {\"status\": 400, \"body\": f\"missing field: {e}\"}\n"
+        },
+        {
+          "path": "src/tools/util.py",
+          "mode": "100644",
+          "content": "def clamp(n, lo, hi):\n    if lo > hi:\n        raise ValueError(\"lo must not exceed hi\")\n    return max(lo, min(hi, n))\n"
+        }
+      ]
+    }
+  }
+}
