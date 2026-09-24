@@ -13,6 +13,12 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      # internal/verbs tests shell out to `git commit-tree`, which refuses to
+      # run without an author identity; runners have none configured.
+      - name: Configure git identity for tests
+        run: |
+          git config --global user.name "jiv-ci"
+          git config --global user.email "jiv-ci@example.com"
       - name: Build
         run: go build ./...
       - name: Vet
