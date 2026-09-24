@@ -75,7 +75,7 @@ func Get(kind string) (Adapter, error) {
 	a, ok := adapters[kind]
 	if !ok {
 		return nil, errs.New("E_HOST_UNREACHABLE", "no adapter for host kind", kind,
-			"this build has adapters for: "+strings.Join(Kinds(), ", ")+"; Claude Code (T-23) and Codex cloud (T-61) are later tasks",
+			"this build has adapters for: "+strings.Join(Kinds(), ", ")+"; Codex cloud (T-61) is a later task",
 			"jiv adopt --host git-worktree --locator ../wt-a --intent <id>")
 	}
 	return a, nil
