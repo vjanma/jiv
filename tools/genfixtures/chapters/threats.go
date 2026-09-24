@@ -39,11 +39,10 @@ func threats() []fixture {
 	// replayed-receipt (threat row 4)
 	{
 		c, _, _, cl := baseChain()
-		c.add(receiptStmt(cl, verifierCI, "pass", "2026-12-02T10:15:00Z"), verifierCI)
-		env, _ := c.stamp(receiptStmt(cl, verifierCI, "pass", "2026-12-02T10:15:00Z"), verifierCI)
+		env, _ := c.addEnv(receiptStmt(cl, verifierCI, "pass", "2026-12-02T10:15:00Z"), verifierCI)
 		out = append(out, finish(c, "replayed-receipt",
-			"The same receipt envelope replayed against the ledger is rejected; receipts are content-addressed and carry an anti-replay nonce, so replay is a duplicate, not evidence (threat row 4, FR-403).",
-			[]string{"G-2"}, fail("E_DUPLICATE_NODE"), env))
+			"The same receipt envelope replayed against the ledger is rejected: the replayed node's prev no longer names the head, so a receipt cannot re-enter the chain (threat row 4, G-7/NFR-03); the store additionally refuses the duplicate node id.",
+			[]string{"G-7"}, fail("E_CHAIN_BROKEN"), env))
 	}
 	// tamper-history-splice (threat row 5)
 	{

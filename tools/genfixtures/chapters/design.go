@@ -23,7 +23,7 @@ var extraReqs = map[string][]string{
 	"invalid-unknown-field":       {"ART-XII"},
 	"lease-squatter-blocks":       {"TH-10", "FR-103"},
 	"producer-mismatch":           {"FR-206"},
-	"replayed-receipt":            {"TH-4", "FR-403"},
+	"replayed-receipt":            {"TH-4", "NFR-03"},
 	"seeded-intent-chain":         {"VC-1"},
 	"stale-base":                  {"FR-504"},
 	"tamper-history-splice":       {"TH-5", "NFR-03"},
