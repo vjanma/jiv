@@ -1,8 +1,10 @@
 // Contract tests for the per-run agent token (T-61, C-3 v0). Written before
 // the implementation per Article IX. The token is a library primitive over
 // the existing DSSE/Ed25519 stack: a short-lived, scoped identity for one
-// agent run, minted from the human's configured principal. Verify fails
-// closed on tamper, expiry, and scope.
+// agent run, minted from the human's configured principal. The claim set is
+// exactly the frozen WS3.1 contract (contracts/schemas/token.schema.json,
+// merged to main after these tests were first written — updated here to
+// that shape). Verify fails closed on tamper, expiry, and scope.
 package token_test
 
 import (
@@ -24,13 +26,11 @@ func keystore(t *testing.T) *sign.Keystore {
 }
 
 func mintClaims() token.Claims {
-	now := time.Date(2026, 9, 24, 12, 0, 0, 0, time.UTC)
 	return token.Claims{
 		Principal: "user:vj@example.com",
 		AgentID:   "agent:codex-cloud/run_9dK3",
-		Scope:     []string{"claim", "admit", "refs/jiv/claims/acme/widget-repo/*"},
-		IssuedAt:  now,
-		Expires:   now.Add(15 * time.Minute),
+		Scope:     []token.ScopeEntry{{Verb: "claim", Path: "**"}, {Verb: "admit", Path: "src/**"}},
+		Expiry:    time.Date(2026, 9, 24, 12, 15, 0, 0, time.UTC),
 	}
 }
 
@@ -51,24 +51,24 @@ func TestMintVerifyRoundTrip(t *testing.T) {
 	if env.PayloadType != token.PayloadType {
 		t.Fatalf("envelope payload type = %q, want %q", env.PayloadType, token.PayloadType)
 	}
-	now := want.IssuedAt.Add(time.Minute)
-	got, err := token.Verify(env, ks, now, "claim", "admit")
+	now := want.Expiry.Add(-time.Minute)
+	got, err := token.Verify(env, ks, now, token.ScopeEntry{Verb: "claim", Path: "src/a.go"})
 	if err != nil {
 		t.Fatalf("Verify: %v", err)
 	}
 	if got.Principal != want.Principal || got.AgentID != want.AgentID ||
-		got.IssuedAt != want.IssuedAt || got.Expires != want.Expires ||
-		len(got.Scope) != len(want.Scope) {
+		!got.Expiry.Equal(want.Expiry) || len(got.Scope) != len(want.Scope) {
 		t.Fatalf("Verify = %+v, want %+v", got, want)
 	}
 	for i := range want.Scope {
 		if got.Scope[i] != want.Scope[i] {
-			t.Fatalf("Verify scope[%d] = %q, want %q", i, got.Scope[i], want.Scope[i])
+			t.Fatalf("Verify scope[%d] = %+v, want %+v", i, got.Scope[i], want.Scope[i])
 		}
 	}
 }
 
-// An expired token is refused even with a valid signature.
+// An expired token is refused even with a valid signature: expiry is the
+// verifier's semantic check (token.schema.json).
 func TestVerify_FailsClosedOnExpiry(t *testing.T) {
 	ks := keystore(t)
 	signer, err := ks.SignerFor("user:vj@example.com")
@@ -80,13 +80,14 @@ func TestVerify_FailsClosedOnExpiry(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	after := c.Expires.Add(time.Second)
+	after := c.Expiry.Add(time.Second)
 	if _, err := token.Verify(env, ks, after); !errs.Is(err, "E_TOKEN_EXPIRED") {
 		t.Fatalf("Verify after expiry: %v, want E_TOKEN_EXPIRED", err)
 	}
 }
 
-// A token whose scope does not cover the requested verbs is refused.
+// A token whose scope does not cover the requested grants is refused: a
+// grant the token does not carry is never unioned in.
 func TestVerify_FailsClosedOnScope(t *testing.T) {
 	ks := keystore(t)
 	signer, err := ks.SignerFor("user:vj@example.com")
@@ -98,8 +99,15 @@ func TestVerify_FailsClosedOnScope(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := token.Verify(env, ks, c.IssuedAt.Add(time.Minute), "admit", "ledger:write"); !errs.Is(err, "E_TOKEN_SCOPE") {
-		t.Fatalf("Verify out of scope: %v, want E_TOKEN_SCOPE", err)
+	now := c.Expiry.Add(-time.Minute)
+	// revoke is not granted at all; admit is granted only under src/**.
+	for _, required := range []token.ScopeEntry{
+		{Verb: "revoke", Path: "src/**"},
+		{Verb: "admit", Path: "docs/x.md"},
+	} {
+		if _, err := token.Verify(env, ks, now, required); !errs.Is(err, "E_TOKEN_SCOPE") {
+			t.Fatalf("Verify %+v out of scope: %v, want E_TOKEN_SCOPE", required, err)
+		}
 	}
 }
 
@@ -138,7 +146,8 @@ func TestVerify_FailsClosedOnUnknownSigner(t *testing.T) {
 }
 
 // A signature-valid payload that is not a well-formed claims document is
-// refused (unknown fields are not smuggled through decoding).
+// refused: the frozen claim set is closed, unknown fields are not smuggled
+// through decoding.
 func TestVerify_FailsClosedOnMalformedClaims(t *testing.T) {
 	ks := keystore(t)
 	signer, err := ks.SignerFor("user:vj@example.com")
@@ -146,10 +155,11 @@ func TestVerify_FailsClosedOnMalformedClaims(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Signed directly through the token payload type — the signature is
-	// honest, the claims are not.
+	// honest, the claims are not (argv is not part of the claim set).
 	env, err := sign.SignWithType(signer, token.PayloadType,
-		[]byte(`{"principal":"user:vj@example.com","agent_id":"agent:x","scope":["claim"],
-			"issued_at":"2026-09-24T12:00:00Z","expires":"2026-09-24T12:15:00Z","argv":["rm","-rf"]}`))
+		[]byte(`{"principal":"user:vj@example.com","agent_id":"agent:x",`+
+			`"scope":[{"verb":"claim","path":"**"}],`+
+			`"expiry":"2026-09-24T12:15:00Z","argv":["rm","-rf"]}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -158,8 +168,8 @@ func TestVerify_FailsClosedOnMalformedClaims(t *testing.T) {
 	}
 }
 
-// Structurally invalid claims never mint: empty principal or agent id,
-// inverted lifetime.
+// Structurally invalid claims never mint: identities off the frozen
+// pattern, grants outside the registry, missing expiry.
 func TestMint_RejectsInvalidClaims(t *testing.T) {
 	ks := keystore(t)
 	signer, err := ks.SignerFor("user:vj@example.com")
@@ -171,9 +181,13 @@ func TestMint_RejectsInvalidClaims(t *testing.T) {
 		mut  func(*token.Claims)
 	}{
 		{"no principal", func(c *token.Claims) { c.Principal = "" }},
+		{"principal without a prefix", func(c *token.Claims) { c.Principal = "vj@example.com" }},
 		{"no agent id", func(c *token.Claims) { c.AgentID = "" }},
+		{"agent id without a prefix", func(c *token.Claims) { c.AgentID = "codex-cloud/run_9dK3" }},
 		{"no scope", func(c *token.Claims) { c.Scope = nil }},
-		{"expires before issuance", func(c *token.Claims) { c.Expires = c.IssuedAt.Add(-time.Minute) }},
+		{"grant of the bootstrap command", func(c *token.Claims) { c.Scope[0].Verb = "init" }},
+		{"grant with no path", func(c *token.Claims) { c.Scope[0].Path = "" }},
+		{"no expiry", func(c *token.Claims) { c.Expiry = time.Time{} }},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
