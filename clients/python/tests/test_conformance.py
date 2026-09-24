@@ -98,7 +98,7 @@ class TestTypedErrorsPreserveFR802:
         assert err.what_failed == produced["what_failed"]
         assert err.why == produced["why"]
         assert err.example == produced["example"]
-        assert err.details == produced["details"]
+        assert err.details == produced.get("details")
 
     def test_an_expired_token_surfaces_the_frozen_error_field_for_field(self, journey_server):
         produced = _load("error.token-expired.json")
