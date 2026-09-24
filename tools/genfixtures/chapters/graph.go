@@ -22,7 +22,12 @@ import (
 // Naming. Fixtures are named <area>-<behavior>, kebab-case, where the area
 // is the rule under test: g1..g8 for the graph invariants, sm- for
 // state-machine transitions, dm- for data-model rules. Names are unique
-// across the whole corpus; the generator panics on a collision.
+// across the whole corpus; the generator panics on a collision. One
+// subdirectory exists: nonstatement/ holds the deliberately non-statement
+// payloads (f.Dir routes the write there) — the frozen contract tests walk
+// the corpus top level flat and skip subdirectories, so fixtures carrying
+// no statement to validate stay out of their walk, while the conformance
+// loaders read it recursively.
 
 // Classes. Every chapter fixture carries a type — happy (the law accepts),
 // boundary (the edge of a rule), adversarial (an attack on it) — set via
@@ -666,14 +671,21 @@ func Graph() []fixture {
 			"An envelope whose payload is valid JSON but not the canonical encoding of its statement (HTML-escaped) is rejected: node ids and signatures bind to canonical bytes only (G-7, G-8).",
 			[]string{"G-7", "G-8"}, fail("E_SCHEMA"), c, env)
 	}
-	// dm-non-json-payload
+	// dm-non-json-payload lives in nonstatement/ (f.Dir routes the write):
+	// its payload is deliberately not JSON, so it carries no statement for
+	// the frozen contract tests' flat corpus walk to read (editing
+	// contracts/ would need a freeze tag) while the graph still rejects it.
 	{
 		c := newChain()
 		c.keys[principal] = pubB64(principal)
 		env := envelopeOver([]byte("jiv conformance: this payload is not JSON."), principal)
-		add("adversarial", "dm-non-json-payload",
+		f := finish(c, "dm-non-json-payload",
 			"An envelope whose payload does not parse as JSON is rejected even under a valid signature (G-7, G-8).",
-			[]string{"G-7", "G-8"}, fail("E_SCHEMA"), c, env)
+			[]string{"G-7", "G-8"}, fail("E_SCHEMA"), env)
+		f.Type = "adversarial"
+		f.Requirements = []string{"G-7", "G-8"}
+		f.Dir = "nonstatement"
+		out = append(out, f)
 	}
 	// dm-payload-not-statement
 	{

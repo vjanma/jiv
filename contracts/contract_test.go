@@ -137,9 +137,7 @@ func (f *fixtureFile) statements(t *testing.T) []map[string]any {
 	decode := func(env *dsseEnvelope, what string) {
 		var doc map[string]any
 		if err := json.Unmarshal(env.Payload, &doc); err != nil {
-			// Fixtures may carry deliberately non-JSON payloads (the graph
-			// chapter's G-8 cases): they carry no statement to check here.
-			return
+			t.Fatalf("fixture %s: %s payload: %v", f.Name, what, err)
 		}
 		out = append(out, doc)
 	}

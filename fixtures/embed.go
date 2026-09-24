@@ -7,7 +7,7 @@ package fixtures
 
 import "embed"
 
-//go:embed conformance/*.json policy/*.yaml
+//go:embed conformance/*.json conformance/nonstatement/*.json policy/*.yaml
 var FS embed.FS
 
 // CodexFS embeds the synthetic Codex vendor fixtures consumed by the
