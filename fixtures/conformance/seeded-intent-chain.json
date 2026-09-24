@@ -1,0 +1,56 @@
+{
+  "name": "seeded-intent-chain",
+  "description": "A two-envelope ledger prefix seeded via jiv admin append-envelope, then an input intent chaining onto the seeded head, is accepted; the first real use of the seed path.",
+  "requirements": [
+    "G-7",
+    "G-8",
+    "VC-1"
+  ],
+  "invariants": [
+    "G-7",
+    "G-8"
+  ],
+  "expect": {
+    "ok": true
+  },
+  "keys": {
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "1111111111111111111111111111111111111111"
+  },
+  "ledger": [
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzcmMvKioiXSwiZ29hbCI6InNlZWQgdGhlIGNvbmZvcm1hbmNlIHByZWZpeCIsInByZXYiOm51bGwsInByaW5jaXBhbCI6InVzZXI6Zml4dHVyZUBqaXYuZGV2In0sInByZWRpY2F0ZVR5cGUiOiJodHRwczovL2ppdi5kZXYvaW50ZW50L3YwIiwic3ViamVjdCI6W3siZGlnZXN0Ijp7InNoYTI1NiI6ImIxNjIyNGMyZmFkNWI3ZmJlMWJlODk5YTA1NjhiMmU3ZGMwNzRjNDI5NDNhM2FjMWRkMjMwZTI3MGY4YzI2N2EifSwibmFtZSI6ImdvYWwifV19",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "aChTiI5A7mayKifBevNtvfFe7tEyAGqX0xA0S6OhlMwUes6kItPUzcIGex1ntctXpFPGH+enp3QQLxd/yJHsBA=="
+        }
+      ]
+    },
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzcmMvKioiXSwiZ29hbCI6ImV4dGVuZCB0aGUgc2VlZGVkIGNoYWluIiwicGFyZW50Ijoic2hhMjU2OjEzZmM2ODRiODliZmY2Mzg4OTg0ZTkzNTU1MzdkOGJkYWE5OGRhZjgzNTNjZGM1ZWY0NjJmMmJhNzhjZGEwZTYiLCJwcmV2Ijoic2hhMjU2OjEzZmM2ODRiODliZmY2Mzg4OTg0ZTkzNTU1MzdkOGJkYWE5OGRhZjgzNTNjZGM1ZWY0NjJmMmJhNzhjZGEwZTYiLCJwcmluY2lwYWwiOiJ1c2VyOmZpeHR1cmVAaml2LmRldiJ9LCJwcmVkaWNhdGVUeXBlIjoiaHR0cHM6Ly9qaXYuZGV2L2ludGVudC92MCIsInN1YmplY3QiOlt7ImRpZ2VzdCI6eyJzaGEyNTYiOiJjNzVkZTg0MWM4ODcxNzRiYWFkMTI2MDc3YTE2ZTgzYjIyMDBlN2Q4M2E1NjUzZTFjYTIyNDk1NmE4ZTNhZmVkIn0sIm5hbWUiOiJnb2FsIn1dfQ==",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "iXscLbHWhfOK3mZveWtj1bj7Tj5Iftd2G2WvdrvWgF3a64CEuA/rGGOFfO86Zhnp2wavEHJWxel0YijJTgIDDw=="
+        }
+      ]
+    }
+  ],
+  "input": {
+    "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzcmMvKioiXSwiZ29hbCI6ImludGVuZCBvdmVyIHRoZSBzZWVkZWQgaGVhZCIsInBhcmVudCI6InNoYTI1Njo0Mjk2ZDlhZTZmM2Y2ODVjMWM3YjQ3MDljODJkZTViYWZiZGU3Mzk1N2E2NTM2N2Y2NzUxYTFhYTkyMzI2NDYzIiwicHJldiI6InNoYTI1Njo0Mjk2ZDlhZTZmM2Y2ODVjMWM3YjQ3MDljODJkZTViYWZiZGU3Mzk1N2E2NTM2N2Y2NzUxYTFhYTkyMzI2NDYzIiwicHJpbmNpcGFsIjoidXNlcjpmaXh0dXJlQGppdi5kZXYifSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vaml2LmRldi9pbnRlbnQvdjAiLCJzdWJqZWN0IjpbeyJkaWdlc3QiOnsic2hhMjU2IjoiMDFkOGY4NzZhMWJmZTI2YWNiNjQ4MjczNjQxOThhODhiZWY5ZGJiYjZmMjQzN2U0OWRhMTIxYTNiYmY3ODVkNCJ9LCJuYW1lIjoiZ29hbCJ9XX0=",
+    "payloadType": "application/vnd.in-toto+json",
+    "signatures": [
+      {
+        "keyid": "user:fixture@jiv.dev",
+        "sig": "RGgebUtVwfbfPGtZcCVHdNZbCI834oQVPgMl2YJiEx4ZXF3HdogmyODzK5L5xHd/cUkBJZSahiua2t/cdjGoDg=="
+      }
+    ]
+  }
+}
