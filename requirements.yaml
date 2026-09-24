@@ -1070,7 +1070,7 @@ requirements:
     quote: 'Unauthorized provenance traversal | Per-node authorization on why; audit entry per query; redacted node stubs | FR-703 | Traffic analysis on redacted shapes'
     keyword: imperative
     class: must
-    default_note: 'audit-poisoned-writer pins the audit-trail integrity slice: an untrusted writer cannot fabricate a query record. Per-node redaction of unauthorized traversal ships with WS1.1; its fixture lands with that defense.'
+    default_note: 'audit-poisoned-writer pins the audit-trail integrity slice: an untrusted writer cannot fabricate a query record. Per-node redaction of unauthorized traversal is on main (PR #19) and is exercised by the why-redacted verb fixture.'
     kind: fixture
     fixtures: []
   - id: TH-10
