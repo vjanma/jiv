@@ -31,12 +31,15 @@ import (
 
 	"jiv.dev/jiv/internal/errs"
 	"jiv.dev/jiv/internal/ledger"
+	"jiv.dev/jiv/internal/ledger/migrations"
 )
 
-// Provision creates the tenant schema, the ledger tables (the same schema
-// as the local SQLite ledger — spec Storage table), the append-only
-// guards, and the grants for the application role. It runs over an owner
-// DSN; the store's runtime DSN should be the restricted role.
+// Provision creates the tenant schema, applies the versioned migrations
+// (the same schema as the local SQLite ledger — spec Storage table), the
+// append-only guards, and the grants for the application role (WS6.3). It
+// runs over an owner DSN; the store's runtime DSN should be the restricted
+// role, which cannot run migrations — Open refuses a schema-version
+// mismatch instead.
 func Provision(ctx context.Context, ownerDSN, schema, appRole string) error {
 	if err := validIdent(schema); err != nil {
 		return err
@@ -44,30 +47,51 @@ func Provision(ctx context.Context, ownerDSN, schema, appRole string) error {
 	if err := validIdent(appRole); err != nil {
 		return err
 	}
+	// One connection from the unpinned pool holds the session advisory
+	// lock from before CREATE SCHEMA until the pool closes (WS6.3): a
+	// concurrent Provision of the same tenant waits instead of racing
+	// CREATE SCHEMA's catalog insert (IF NOT EXISTS is not race-safe
+	// under concurrency) or the migration bookkeeping. Within one
+	// process, migrations.UpPostgres serializes separately.
+	// The unpinned pool exists solely for schema creation and the lock:
+	// SET search_path only NAMES the schema, and unqualified names resolve
+	// at statement time — CREATE SCHEMA and the migrations' unqualified
+	// DDL must not run through a pool pinned to a not-yet-existing schema
+	// or they fall through to public (WS6.3).
+	admin, err := openPool(ownerDSN, "")
+	if err != nil {
+		return err
+	}
+	conn, err := admin.Conn(ctx)
+	if err != nil {
+		admin.Close()
+		return errs.Internal(err)
+	}
+	if _, err := conn.ExecContext(ctx, `SELECT pg_advisory_lock(hashtext(?), 1)`, schema); err != nil {
+		conn.Close()
+		admin.Close()
+		return errs.Internal(fmt.Errorf("provision %s: %w", schema, err))
+	}
+	defer conn.Close()
+	defer admin.Close()
+	if _, err := conn.ExecContext(ctx, `CREATE SCHEMA IF NOT EXISTS `+schema); err != nil {
+		return errs.Internal(fmt.Errorf("provision %s: %w", schema, err))
+	}
+
 	db, err := openPool(ownerDSN, schema)
 	if err != nil {
 		return err
 	}
 	defer db.Close()
+
+	// The migrations own the ledger tables now (WS6.3): the 001 baseline
+	// is the pre-migration DDL verbatim and idempotent, so tenants
+	// provisioned before migrations existed take it as a no-op and record
+	// their version in place, every row intact.
+	if err := migrations.UpPostgres(ctx, db); err != nil {
+		return errs.Internal(fmt.Errorf("provision %s: %w", schema, err))
+	}
 	stmts := []string{
-		`CREATE SCHEMA IF NOT EXISTS ` + schema,
-		`CREATE TABLE IF NOT EXISTS ` + schema + `.nodes (
-			seq       BIGSERIAL PRIMARY KEY,
-			id        TEXT NOT NULL UNIQUE,
-			kind      TEXT NOT NULL,
-			prev      TEXT NOT NULL,
-			envelope  BYTEA NOT NULL,
-			statement BYTEA NOT NULL,
-			created   TEXT NOT NULL,
-			chain     TEXT NOT NULL
-		)`,
-		`CREATE INDEX IF NOT EXISTS nodes_kind ON ` + schema + `.nodes(kind, seq)`,
-		`CREATE TABLE IF NOT EXISTS ` + schema + `.head (
-			one   INTEGER PRIMARY KEY CHECK (one = 1),
-			seq   BIGINT NOT NULL,
-			id    TEXT NOT NULL,
-			chain TEXT NOT NULL
-		)`,
 		`CREATE OR REPLACE FUNCTION ` + schema + `.jiv_append_only_guard() RETURNS trigger LANGUAGE plpgsql AS $jivguard$
 		BEGIN
 			RAISE EXCEPTION 'E_APPEND_ONLY: ledger rows are never modified (Article V)';
@@ -77,11 +101,14 @@ func Provision(ctx context.Context, ownerDSN, schema, appRole string) error {
 		guard(schema, "nodes", "delete"),
 		// Role-level append-only: the application role can insert and read
 		// node rows and advance the head pointer, and nothing more. CREATE
-		// on the schema is what lets the graph open its index tables.
+		// on the schema is what lets the graph open its index tables; the
+		// migration bookkeeping table is read-only (SELECT) so the store
+		// can report its schema version (WS6.3).
 		`GRANT USAGE, CREATE ON SCHEMA ` + schema + ` TO ` + appRole,
 		`GRANT SELECT, INSERT ON ` + schema + `.nodes TO ` + appRole,
 		`GRANT SELECT, INSERT, UPDATE ON ` + schema + `.head TO ` + appRole,
 		`GRANT USAGE, SELECT ON SEQUENCE ` + schema + `.nodes_seq_seq TO ` + appRole,
+		`GRANT SELECT ON ` + schema + `.` + migrations.VersionTable + ` TO ` + appRole,
 	}
 	for _, q := range stmts {
 		if _, err := db.ExecContext(ctx, q); err != nil {
@@ -103,8 +130,9 @@ type store struct {
 }
 
 // Open opens the ledger in the tenant schema over the application-role
-// DSN, verifies the whole chain, and refuses an unprovisioned or corrupt
-// ledger with E_NOT_PROVISIONED / E_CORRUPT (NFR-02).
+// DSN, verifies the whole chain, and refuses an unprovisioned, corrupt,
+// or schema-version-mismatched ledger with E_NOT_PROVISIONED /
+// E_SCHEMA_MISMATCH / E_CORRUPT (NFR-02, WS6.3).
 func Open(ctx context.Context, dsn, schema string) (ledger.Store, error) {
 	if err := validIdent(schema); err != nil {
 		return nil, err
@@ -128,6 +156,18 @@ func Open(ctx context.Context, dsn, schema string) (ledger.Store, error) {
 				"the shared ledger must be provisioned before the store opens (spec Storage table)",
 				"run pg.Provision as the table owner, or the container's provisioning step")
 		}
+	}
+	// Refuse a schema-version mismatch before reading anything (WS6.3):
+	// the application role cannot run migrations, so an older or newer
+	// layout is Provision's problem, not this store's.
+	v, err := s.SchemaVersion(ctx)
+	if err != nil {
+		db.Close()
+		return nil, err
+	}
+	if err := ledger.RequireSchemaVersion(v, migrations.Current); err != nil {
+		db.Close()
+		return nil, err
 	}
 	if err := s.Verify(ctx); err != nil {
 		db.Close()
@@ -186,6 +226,37 @@ func validIdent(name string) error {
 var identRE = regexp.MustCompile(`^[a-z_][a-z0-9_]*$`)
 
 const selectCols = `SELECT seq, id, kind, prev, envelope, statement, created, chain FROM nodes`
+
+// SchemaVersion returns the applied migration version (WS6.3): 0 for a
+// tenant whose migrations have never run, the recorded version otherwise.
+// The bookkeeping table lives in the tenant schema (the SQLite main
+// database carries its own).
+func (s *store) SchemaVersion(ctx context.Context) (int64, error) {
+	var n int
+	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(1) FROM information_schema.tables WHERE table_schema = ? AND table_name = ?`,
+		s.schema, migrations.VersionTable).Scan(&n); err != nil {
+		return 0, errs.Internal(err)
+	}
+	if n == 0 {
+		return 0, nil
+	}
+	v, err := migrations.AppliedVersion(ctx, s.db)
+	if err != nil {
+		return 0, errs.Internal(err)
+	}
+	return v, nil
+}
+
+// CheckSchemaVersion refuses a mismatched schema version with
+// E_SCHEMA_MISMATCH — the refusal primitive WS6.6's local→shared push
+// compares with.
+func (s *store) CheckSchemaVersion(ctx context.Context, want int64) error {
+	v, err := s.SchemaVersion(ctx)
+	if err != nil {
+		return err
+	}
+	return ledger.RequireSchemaVersion(v, want)
+}
 
 // Head returns the tip; Seq 0 and empty ID for an empty ledger.
 func (s *store) Head(ctx context.Context) (ledger.Head, error) {

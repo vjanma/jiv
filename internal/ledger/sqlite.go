@@ -17,6 +17,7 @@ import (
 	_ "modernc.org/sqlite"
 
 	"jiv.dev/jiv/internal/errs"
+	"jiv.dev/jiv/internal/ledger/migrations"
 )
 
 // sqliteStore is one open local ledger.
@@ -24,34 +25,10 @@ type sqliteStore struct {
 	db *sql.DB
 }
 
-const schemaSQL = `
-CREATE TABLE IF NOT EXISTS nodes (
-  seq       INTEGER PRIMARY KEY AUTOINCREMENT,
-  id        TEXT NOT NULL UNIQUE,
-  kind      TEXT NOT NULL,
-  prev      TEXT NOT NULL,
-  envelope  BLOB NOT NULL,
-  statement BLOB NOT NULL,
-  created   TEXT NOT NULL,
-  chain     TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS nodes_kind ON nodes(kind, seq);
-CREATE TABLE IF NOT EXISTS head (
-  one   INTEGER PRIMARY KEY CHECK (one = 1),
-  seq   INTEGER NOT NULL,
-  id    TEXT NOT NULL,
-  chain TEXT NOT NULL
-);
-CREATE TRIGGER IF NOT EXISTS nodes_no_update BEFORE UPDATE ON nodes BEGIN
-  SELECT RAISE(ABORT, 'E_APPEND_ONLY: ledger rows are never modified (Article V)');
-END;
-CREATE TRIGGER IF NOT EXISTS nodes_no_delete BEFORE DELETE ON nodes BEGIN
-  SELECT RAISE(ABORT, 'E_APPEND_ONLY: ledger rows are never deleted; tombstones are new rows (Article V)');
-END;
-`
-
-// Open opens or creates the ledger at path, applies the schema, and
-// verifies the whole chain. A corrupt ledger is refused with E_CORRUPT.
+// Open opens or creates the ledger at path, applies pending migrations,
+// and verifies the whole chain. A corrupt ledger is refused with
+// E_CORRUPT; a ledger whose recorded schema version is not this binary's
+// is refused with E_SCHEMA_MISMATCH (WS6.3).
 func Open(path string) (Store, error) {
 	if path != ":memory:" {
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
@@ -69,9 +46,22 @@ func Open(path string) (Store, error) {
 	if path == ":memory:" {
 		db.SetMaxOpenConns(1)
 	}
-	if _, err := db.Exec(schemaSQL); err != nil {
+	// Apply pending migrations (WS6.3). The 001 baseline is the
+	// pre-migration schema verbatim and idempotent, so ledgers created
+	// before migrations existed take it as a no-op and record their
+	// version in place, every row intact.
+	if err := migrations.UpSQLite(context.Background(), db); err != nil {
 		db.Close()
 		return nil, errs.Internal(fmt.Errorf("ledger schema: %w", err))
+	}
+	v, err := migrations.AppliedVersion(context.Background(), db)
+	if err != nil {
+		db.Close()
+		return nil, errs.Internal(err)
+	}
+	if err := RequireSchemaVersion(v, migrations.Current); err != nil {
+		db.Close()
+		return nil, err
 	}
 	s := &sqliteStore{db: db}
 	if err := s.Verify(context.Background()); err != nil {
@@ -99,7 +89,7 @@ func (s *sqliteStore) Exec(sqlText string) error {
 
 // GuardAppendOnly installs the SQLite no-update/no-delete triggers for
 // index tables owned by other packages (the graph's index tables; Article
-// V). The ledger's own tables are guarded in schemaSQL.
+// V). The ledger's own tables are guarded by the 001 baseline migration.
 func (s *sqliteStore) GuardAppendOnly(tables ...string) error {
 	for _, table := range tables {
 		if err := validIdent(table); err != nil {
@@ -131,6 +121,36 @@ func validIdent(name string) error {
 var identRE = regexp.MustCompile(`^[a-z_][a-z0-9_]*$`)
 
 const selectCols = `SELECT seq, id, kind, prev, envelope, statement, created, chain FROM nodes`
+
+// SchemaVersion returns the applied migration version (WS6.3): 0 for a
+// ledger whose migrations have never run, the recorded version otherwise.
+// The bookkeeping table lives in the SQLite main database (the pg tenant
+// schema carries its own).
+func (s *sqliteStore) SchemaVersion(ctx context.Context) (int64, error) {
+	var n int
+	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(1) FROM sqlite_master WHERE type = 'table' AND name = ?`, migrations.VersionTable).Scan(&n); err != nil {
+		return 0, errs.Internal(err)
+	}
+	if n == 0 {
+		return 0, nil
+	}
+	v, err := migrations.AppliedVersion(ctx, s.db)
+	if err != nil {
+		return 0, errs.Internal(err)
+	}
+	return v, nil
+}
+
+// CheckSchemaVersion refuses a mismatched schema version with
+// E_SCHEMA_MISMATCH — the refusal primitive WS6.6's local→shared push
+// compares with.
+func (s *sqliteStore) CheckSchemaVersion(ctx context.Context, want int64) error {
+	v, err := s.SchemaVersion(ctx)
+	if err != nil {
+		return err
+	}
+	return RequireSchemaVersion(v, want)
+}
 
 // Head returns the tip; Seq 0 and empty ID for an empty ledger.
 func (s *sqliteStore) Head(ctx context.Context) (Head, error) {
