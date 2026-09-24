@@ -1,0 +1,8 @@
+{
+  "code": "E_NOT_IMPLEMENTED",
+  "message": "compare is not implemented in this build",
+  "what_failed": "the compare verb (spec task T-51) has no implementation yet",
+  "why": "every verb of the action registry is registered and routable, but compare's implementation is pending; the ledger refuses rather than answering partially (fail closed)",
+  "example": "jiv compare --claim sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+  "details": { "task": "T-51" }
+}

@@ -1,0 +1,17 @@
+{
+  "intent": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "goal": "Fix the payment retry loop",
+  "footprint": ["payments/retry.go"],
+  "external": [],
+  "principal": "user:vj",
+  "state": "active",
+  "created": "2026-09-24T00:00:00Z",
+  "advice": {
+    "overlapping": [],
+    "history": [],
+    "tier": "standard",
+    "policy": { "name": "default", "version": 0 },
+    "leases": []
+  },
+  "leases": []
+}
