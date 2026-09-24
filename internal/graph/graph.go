@@ -77,7 +77,7 @@ type Options struct {
 
 // Graph is a ledger with graph semantics.
 type Graph struct {
-	store *ledger.Store
+	store ledger.Store
 	keys  sign.KeyResolver
 	now   func() time.Time
 	dur   func(ctx context.Context) (digest.Digest, bool, error)
@@ -106,13 +106,16 @@ CREATE TABLE IF NOT EXISTS identities (
   node_id TEXT NOT NULL, role TEXT NOT NULL, identity TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS identities_node ON identities(node_id);
-CREATE TRIGGER IF NOT EXISTS edges_no_delete BEFORE DELETE ON edges BEGIN SELECT RAISE(ABORT, 'E_APPEND_ONLY'); END;
-CREATE TRIGGER IF NOT EXISTS edges_no_update BEFORE UPDATE ON edges BEGIN SELECT RAISE(ABORT, 'E_APPEND_ONLY'); END;
 `
 
-// Open wraps a ledger store with graph indexes.
-func Open(store *ledger.Store, opts Options) (*Graph, error) {
+// Open wraps a ledger store with graph indexes (T-40: any ledger.Store
+// backend). The index DDL and the append-only guards are backend-neutral
+// portable SQL; each Store applies them in its own dialect.
+func Open(store ledger.Store, opts Options) (*Graph, error) {
 	if err := store.Exec(indexSQL); err != nil {
+		return nil, err
+	}
+	if err := store.GuardAppendOnly("edges", "node_paths", "memo", "policies", "identities"); err != nil {
 		return nil, err
 	}
 	g := &Graph{store: store, keys: opts.Keys, now: opts.Now, dur: opts.DurableTree}
@@ -126,7 +129,7 @@ func Open(store *ledger.Store, opts Options) (*Graph, error) {
 }
 
 // Store returns the underlying ledger.
-func (g *Graph) Store() *ledger.Store { return g.store }
+func (g *Graph) Store() ledger.Store { return g.store }
 
 // Now returns the graph clock.
 func (g *Graph) Now() time.Time { return g.now() }

@@ -36,7 +36,7 @@ type Repo struct {
 	Root   string
 	JivDir string
 	Git    *gitstore.Repo
-	Ledger *ledger.Store
+	Ledger ledger.Store
 	Graph  *graph.Graph
 	Keys   *sign.Keystore
 	Config Config
