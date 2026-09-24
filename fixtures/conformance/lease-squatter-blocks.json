@@ -1,0 +1,66 @@
+{
+  "name": "lease-squatter-blocks",
+  "description": "A second lease on a lease-protected path while a squatter's lease is active is rejected with E_LEASE_HELD naming holder and expiry; contention fails closed instead of silently displacing the holder (threat row 10, FR-103).",
+  "requirements": [
+    "G-7",
+    "TH-10",
+    "FR-103"
+  ],
+  "invariants": [
+    "G-7"
+  ],
+  "expect": {
+    "error": "E_LEASE_HELD",
+    "ok": false
+  },
+  "keys": {
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "1111111111111111111111111111111111111111"
+  },
+  "ledger": [
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzY2hlbWEuanNvbiJdLCJnb2FsIjoic2NoZW1hIG1pZ3JhdGlvbiIsInByZXYiOm51bGwsInByaW5jaXBhbCI6InVzZXI6Zml4dHVyZUBqaXYuZGV2In0sInByZWRpY2F0ZVR5cGUiOiJodHRwczovL2ppdi5kZXYvaW50ZW50L3YwIiwic3ViamVjdCI6W3siZGlnZXN0Ijp7InNoYTI1NiI6ImYyZTBkODA1OTI4NzhkZTE0MDA0NjBlNjFmODJjM2FjYTg4ODc3NjU2YjNhOGUyZjhjMDNjOTY0MTE5ZmU4YTMifSwibmFtZSI6ImdvYWwifV19",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "T7YTuRZTE6OA798GBxiBEnjnjiYHt03lzNsEHoDoDvp+ehPLEsjmzXe96Ic8eCwxE1U/j7UatwGk774pc79OAw=="
+        }
+      ]
+    },
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiZXhwaXJlcyI6IjIwMjYtMDktMDNUMTQ6MDA6MDBaIiwiZ3JhbnRlZCI6IjIwMjYtMDktMDNUMTA6MDU6MDBaIiwiaG9sZGVyIjoic2hhMjU2OjA0M2FhYmU0NmEzMjhhZTEwMDJmMGQ3Mjk5N2E5MzMwYWU1YWRhZTZiM2Y5NTYwYzg3YzFiOTAwYTA2YjQ3ODEiLCJwYXRoIjoic2NoZW1hLmpzb24iLCJwYXRoX2NsYXNzIjoiKiovc2NoZW1hLmpzb24iLCJwcmV2Ijoic2hhMjU2OjA0M2FhYmU0NmEzMjhhZTEwMDJmMGQ3Mjk5N2E5MzMwYWU1YWRhZTZiM2Y5NTYwYzg3YzFiOTAwYTA2YjQ3ODEifSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vaml2LmRldi9sZWFzZS92MCIsInN1YmplY3QiOlt7ImRpZ2VzdCI6eyJzaGEyNTYiOiI5ZmNkZTMyNmQxMjdmNzQxOTRmNzBlNTYzYmRmMmMxMThjNTFiNzE5YzMwOGYwMTViOGViMDIwNGE5YTU1MmZiIn0sIm5hbWUiOiJwYXRoIn1dfQ==",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "hXoWvqL5K9lHsHeAxGZYc9AClXZrTJ/YfKuKN2vtLQWl0vbJntwLG2DolbKJNrw1oVoTqljs+NJe5ozIl8bmBw=="
+        }
+      ]
+    },
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzY2hlbWEuanNvbiJdLCJnb2FsIjoiY29udGVuZGluZyB3b3JrIiwicHJldiI6InNoYTI1NjoyMTIzNmViYTY2NDQ1NTdmNmY0MWViYjQ0NzRlMWQ0MzM5OWMxNjBmZDBlYmZkMThjZTFhN2QwNzMxMDhkOWMzIiwicHJpbmNpcGFsIjoidXNlcjpmaXh0dXJlQGppdi5kZXYifSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vaml2LmRldi9pbnRlbnQvdjAiLCJzdWJqZWN0IjpbeyJkaWdlc3QiOnsic2hhMjU2IjoiZjNkOTJlMmVlY2M1NmE2MzkzNzEzYzc3YjIzMTYxZWNlNWM0ZTZlYTBlNjgzM2JjMDkwOWZkZjFhNzI1NTFhNCJ9LCJuYW1lIjoiZ29hbCJ9XX0=",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "MCSBZ9quxKVegMRmLGQIa/9oRaY7CdswcNGGaEqoUMbL0NmOZCKS2CndILwQsN/PMVNtFV600HTg1HvK/+jqDQ=="
+        }
+      ]
+    }
+  ],
+  "input": {
+    "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiZXhwaXJlcyI6IjIwMjYtMDktMDNUMTQ6MDA6MDBaIiwiZ3JhbnRlZCI6IjIwMjYtMDktMDNUMTA6MDU6MDBaIiwiaG9sZGVyIjoic2hhMjU2OmU1NGJlMWI1YzEwYjkyYzNmNTdkMzJlNTc2MDFhOTE2ZWMxNGIxOGYzNWVkNmIyYjA1ZTk1YTk1NWEzZTYxMWIiLCJwYXRoIjoic2NoZW1hLmpzb24iLCJwYXRoX2NsYXNzIjoiKiovc2NoZW1hLmpzb24iLCJwcmV2Ijoic2hhMjU2OmU1NGJlMWI1YzEwYjkyYzNmNTdkMzJlNTc2MDFhOTE2ZWMxNGIxOGYzNWVkNmIyYjA1ZTk1YTk1NWEzZTYxMWIifSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vaml2LmRldi9sZWFzZS92MCIsInN1YmplY3QiOlt7ImRpZ2VzdCI6eyJzaGEyNTYiOiI5ZmNkZTMyNmQxMjdmNzQxOTRmNzBlNTYzYmRmMmMxMThjNTFiNzE5YzMwOGYwMTViOGViMDIwNGE5YTU1MmZiIn0sIm5hbWUiOiJwYXRoIn1dfQ==",
+    "payloadType": "application/vnd.in-toto+json",
+    "signatures": [
+      {
+        "keyid": "user:fixture@jiv.dev",
+        "sig": "A0uKN8s9/9VYJWrDdYm7+OYvSOHzCRauBYH6igHG4markZ9rMHbi1fo8DNn7/L7D4z6gyjICE4tnoU/zgAgsBA=="
+      }
+    ]
+  }
+}

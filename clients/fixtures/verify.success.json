@@ -1,0 +1,30 @@
+{
+  "policy": { "name": "default", "version": 0 },
+  "per_claim": [
+    {
+      "claim": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "tier": "standard",
+      "required": ["unit-tests"],
+      "receipts": [
+        {
+          "receipt": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "check": "unit-tests",
+          "check_version": "1",
+          "verifier": "ci-wrapper:run-123",
+          "final_state": "pass",
+          "status": "pass",
+          "policy": { "name": "default", "version": 0 },
+          "memo_key": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+          "executions": 1,
+          "reused": true,
+          "evidence": ["e2b205de74f3d4f2"],
+          "issued": "2026-09-24T01:00:00Z",
+          "expires": "2026-09-25T01:00:00Z"
+        }
+      ],
+      "memo_hits": 1,
+      "gaps": [],
+      "state": "verified"
+    }
+  ]
+}

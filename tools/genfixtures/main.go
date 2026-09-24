@@ -31,7 +31,9 @@ func main() {
 		panic(err)
 	}
 	names := map[string]bool{}
-	for _, f := range append(chapters.Design(), chapters.Graph()...) {
+	corpus := append(chapters.Design(), chapters.Why()...)
+	corpus = append(corpus, chapters.Graph()...)
+	for _, f := range corpus {
 		if names[f.Name] {
 			panic("duplicate fixture name " + f.Name)
 		}

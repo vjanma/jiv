@@ -61,6 +61,9 @@ type ReceiptOut struct {
 	Evidence   []string  `json:"evidence"`
 	Issued     string    `json:"issued"`
 	Expires    string    `json:"expires"`
+	// Redacted marks a position the caller may not see (FR-703); it is
+	// never set outside the why walk and never renders as a field.
+	Redacted bool `json:"-"`
 }
 
 // GapOut names a required check with no usable receipt and why.

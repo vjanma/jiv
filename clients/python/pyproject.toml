@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jiv-client"
+version = "0.0.0"
+description = "Python HTTP client for the jiv claim ledger, generated from contracts/http/openapi.yaml (WS9.2)"
+requires-python = ">=3.11"
+dependencies = [
+    "httpx>=0.23.1,<0.29",
+    "attrs>=22.2.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.0.3",
+    "PyYAML==6.0.3",
+    "openapi-python-client==0.29.1",
+]
+
+[tool.setuptools.packages.find]
+include = ["jiv", "jiv.*", "jiv_client", "jiv_client.*"]
+
+[tool.setuptools.package-data]
+jiv_client = ["py.typed"]

@@ -235,6 +235,11 @@ func hasUnknownField(pred map[string]any) bool {
 // inputs still wait for the chapter PRs' verb translation.
 func classify(f *Fixture, reqs *requirements.File) (bool, string) {
 	seeded := len(f.Ledger) > 0
+	// "verb" = conformance.TypeVerb; the runner keeps its own fixture mirror
+	// and does not import the conformance package.
+	if f.Type == "verb" {
+		return false, "verb-level fixtures are judged in-process (conformance.RunAll through the verb checker); the binary runner's verb translation lands with the chapter PRs"
+	}
 	kind, err := inputPredicateType(f.Input)
 	if err != nil {
 		return false, "unreadable input envelope: " + err.Error()

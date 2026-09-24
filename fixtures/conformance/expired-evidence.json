@@ -4,7 +4,8 @@
   "requirements": [
     "G-2",
     "FR-408",
-    "ART-III"
+    "ART-III",
+    "EC-8"
   ],
   "invariants": [
     "G-2"

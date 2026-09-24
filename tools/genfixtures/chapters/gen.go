@@ -168,12 +168,17 @@ func (c *chain) stamp(stmt M, signer string) (M, string) {
 	return envelopeOver(canon(stmt), signer), id
 }
 
-func (c *chain) add(stmt M, signer string) string {
+func (c *chain) addEnv(stmt M, signer string) (M, string) {
 	env, id := c.stamp(stmt, signer)
 	c.ledger = append(c.ledger, env)
 	c.stmts[id] = stmt
 	c.signedBy[id] = signer
 	c.head = id
+	return env, id
+}
+
+func (c *chain) add(stmt M, signer string) string {
+	_, id := c.addEnv(stmt, signer)
 	return id
 }
 
@@ -401,7 +406,10 @@ type fixture struct {
 	Now          string   `json:"now"`
 	DurableTree  M        `json:"durable_tree,omitempty"`
 	Ledger       []M      `json:"ledger"`
-	Input        M        `json:"input"`
+	Input        M        `json:"input,omitempty"`
+	// Invocation is the verb-fixture field (type "verb"): a caller identity
+	// plus a verb input, judged in-process — never a ledger envelope.
+	Invocation M        `json:"invocation,omitempty"`
 
 	fileSet M
 }

@@ -1,0 +1,34 @@
+{
+  "name": "tampered-policy-signer",
+  "description": "A policy node whose document is signed by an identity other than its declared signed_by is rejected; a producer cannot mint the policy that would classify its own test-path edits into a lenient tier (threat row 2's policy-integrity precondition; tier classification itself is admit-verb policy behavior).",
+  "requirements": [
+    "G-7",
+    "TH-2"
+  ],
+  "invariants": [
+    "G-7"
+  ],
+  "expect": {
+    "error": "E_BAD_SIGNATURE",
+    "ok": false
+  },
+  "keys": {
+    "agent:fixture/producer-a": "zZ26Gb5VYTaTqGlzHXnSOIh43BizcxhPzZsQZzGkMAs="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "1111111111111111111111111111111111111111"
+  },
+  "ledger": null,
+  "input": {
+    "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwicG9saWN5Ijp7ImV4cGlyeSI6eyJhZHZpY2VfbG9va2JhY2siOiIxODBkIiwiY2xhaW1fdHJlZV90dGwiOiIzMGQiLCJldmlkZW5jZV90dGwiOiI5MGQifSwibmFtZSI6ImRlZmF1bHQiLCJyZXRyeSI6eyJtYXhfaW5jb25jbHVzaXZlIjoyfSwic2lnbmVkX2J5Ijoicm9sZTpzZWN1cml0eS1vd25lciIsInRpZXJzIjpbeyJuYW1lIjoic3RhbmRhcmQiLCJyZXF1aXJlX2NoZWNrIjpbeyJjaGVjayI6ImNpIiwidGllcl9jb3N0IjoyfV0sInJlcXVpcmVfZGlzdGluY3RfdmVyaWZpZXIiOnsiZGltZW5zaW9uIjoiaWRlbnRpdHkifX1dLCJ2ZXJzaW9uIjowfSwicHJldiI6bnVsbH0sInByZWRpY2F0ZVR5cGUiOiJodHRwczovL2ppdi5kZXYvcG9saWN5L3YwIiwic3ViamVjdCI6W3siZGlnZXN0Ijp7InNoYTI1NiI6IjgzNjIyNjZiMGI0ZWM3MWIzM2Q2OGE4ZDcyODQxYmY3M2EyMWQyMmU4ZjUyMTMxOThlZWY1ZTZlMTQzY2Q3ZmEifSwibmFtZSI6InBvbGljeSJ9XX0=",
+    "payloadType": "application/vnd.in-toto+json",
+    "signatures": [
+      {
+        "keyid": "agent:fixture/producer-a",
+        "sig": "dFDVldOy1xK5i6H9Mkymx0AcK+e6a2WAAstWHoDbyM5mOhpn8YYDsWeMYQ125M7WyN5eOTcAPh2KWCIDrBibBA=="
+      }
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+# Pinned test + regeneration toolchain for clients/python — the committed
+# lockfile. Versions captured from the verified environment (2026-09-24).
+attrs==26.1.0
+httpx==0.28.1
+openapi-python-client==0.29.1
+PyYAML==6.0.3
+pytest==9.0.3

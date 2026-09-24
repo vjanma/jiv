@@ -1,0 +1,7 @@
+{
+  "code": "E_TOKEN_EXPIRED",
+  "message": "the per-run token's expiry has passed",
+  "what_failed": "the token for agent:claude-code/run-42 expired at 2026-09-24T00:00:00Z; the write was refused and nothing was recorded",
+  "why": "token validity never grows by activity: the ledger's clock governs every write, and an expired token is refused (contracts/identity/tokens.md section 4)",
+  "example": "jiv auth login"
+}
