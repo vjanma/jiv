@@ -4,7 +4,8 @@
   "requirements": [
     "G-1",
     "G-7",
-    "G-8"
+    "G-8",
+    "NFR-04"
   ],
   "invariants": [
     "G-1",
