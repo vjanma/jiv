@@ -25,8 +25,14 @@ func writeExecutable(t *testing.T, dir, name, script string) string {
 	return p
 }
 
-// stubBinary accepts nothing: every invocation exits 1 with no output.
+// stubBinary accepts no fixtures: init succeeds (the harness contract — the
+// runner needs a workspace to drive the binary in) and every verb exits 1
+// with E_NOT_IMPLEMENTED.
 const stubBinary = `#!/bin/sh
+case "$1" in
+	init) echo '{}'; exit 0 ;;
+esac
+printf '{"code":"E_NOT_IMPLEMENTED"}'
 exit 1
 `
 

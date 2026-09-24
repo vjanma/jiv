@@ -1,6 +1,12 @@
 {
   "name": "valid-intent",
   "description": "A well-formed intent signed by its principal is accepted as the genesis node.",
+  "requirements": [
+    "G-7",
+    "G-8",
+    "FR-101",
+    "VC-1"
+  ],
   "invariants": [
     "G-7",
     "G-8"

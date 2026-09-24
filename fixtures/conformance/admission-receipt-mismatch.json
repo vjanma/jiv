@@ -1,6 +1,9 @@
 {
   "name": "admission-receipt-mismatch",
   "description": "An admission whose satisfied_by names a receipt attesting a different claim is rejected (G-3).",
+  "requirements": [
+    "G-3"
+  ],
   "invariants": [
     "G-3"
   ],

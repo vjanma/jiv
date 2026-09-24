@@ -1,6 +1,9 @@
 {
   "name": "cyclic-supersedes",
   "description": "A supersedes edge to a node not yet in the ledger is rejected; acyclicity over supersedes, child_of, resumes and reverts follows (G-6).",
+  "requirements": [
+    "G-6"
+  ],
   "invariants": [
     "G-6"
   ],

@@ -1,6 +1,10 @@
 {
   "name": "tampered-unsigned",
   "description": "An envelope with no signatures is rejected (Article VII).",
+  "requirements": [
+    "G-7",
+    "ART-VII"
+  ],
   "invariants": [
     "G-7"
   ],

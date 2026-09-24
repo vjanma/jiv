@@ -1,6 +1,9 @@
 {
   "name": "valid-siblings",
   "description": "A claim naming a sibling that serves the same intent is accepted (G-5).",
+  "requirements": [
+    "G-5"
+  ],
   "invariants": [
     "G-5"
   ],

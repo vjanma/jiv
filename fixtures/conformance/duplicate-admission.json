@@ -1,6 +1,9 @@
 {
   "name": "duplicate-admission",
   "description": "A second admission for an already admitted claim is rejected (G-4).",
+  "requirements": [
+    "G-4"
+  ],
   "invariants": [
     "G-4"
   ],

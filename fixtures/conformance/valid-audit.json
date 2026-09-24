@@ -1,6 +1,10 @@
 {
   "name": "valid-audit",
   "description": "An audit entry for a why query is accepted (FR-703).",
+  "requirements": [
+    "G-8",
+    "FR-703"
+  ],
   "invariants": [
     "G-8"
   ],

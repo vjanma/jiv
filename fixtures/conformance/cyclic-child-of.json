@@ -1,6 +1,9 @@
 {
   "name": "cyclic-child-of",
   "description": "An intent whose parent does not exist is rejected (G-6).",
+  "requirements": [
+    "G-6"
+  ],
   "invariants": [
     "G-6"
   ],

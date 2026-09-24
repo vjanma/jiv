@@ -1,6 +1,10 @@
 {
   "name": "intent-closed",
   "description": "A claim against an explicitly closed intent is rejected (FR-105).",
+  "requirements": [
+    "G-1",
+    "FR-105"
+  ],
   "invariants": [
     "G-1"
   ],
