@@ -273,27 +273,49 @@ func claimStmt(intentID, attemptID string, prod M, base, cand string, siblings [
 }
 
 func receiptStmt(claimID, verifier, state, expires string) M {
+	return receiptExecsStmt(claimID, verifier, []M{stdExec(state)}, expires)
+}
+
+// receiptExecsStmt is a receipt with a caller-supplied execution list; the
+// final state is the last execution's.
+func receiptExecsStmt(claimID, verifier string, execs []M, expires string) M {
 	inputs := []M{{"name": "candidate", "digest": treeDigest(candTree)}}
 	memo := sha256Hex("ci" + "1" + string(canon(inputs)))
 	return statement("receipt",
 		[]M{{"name": "claim", "digest": idDigestSet(claimID)}},
 		M{
-			"verifier": M{"id": verifier, "kind": "ci"},
-			"check":    M{"id": "ci", "version": "1", "tier": 2, "inputs": inputs},
-			"memo_key": memo,
-			"policy":   M{"name": "default", "version": 0},
-			"executions": []M{{
-				"exec_id":  "exec-1",
-				"started":  t3,
-				"ended":    t3,
-				"state":    state,
-				"evidence": []M{{"kind": "sha256", "value": sha256Hex("log"), "media_type": "text/plain"}},
-			}},
-			"final_state": state,
+			"verifier":    M{"id": verifier, "kind": "ci"},
+			"check":       M{"id": "ci", "version": "1", "tier": 2, "inputs": inputs},
+			"memo_key":    memo,
+			"policy":      M{"name": "default", "version": 0},
+			"executions":  execs,
+			"final_state": execs[len(execs)-1]["state"],
 			"issued":      t3,
 			"expires":     expires,
 			"nonce":       sha256Hex("nonce-" + claimID)[:32],
 		})
+}
+
+// stdExec is the single execution receiptStmt's fixtures carry.
+func stdExec(state string) M {
+	return M{
+		"exec_id":  "exec-1",
+		"started":  t3,
+		"ended":    t3,
+		"state":    state,
+		"evidence": []M{{"kind": "sha256", "value": sha256Hex("log"), "media_type": "text/plain"}},
+	}
+}
+
+// ciExec is one CI-wrapper execution with its own identity (T-32).
+func ciExec(state, execID string) M {
+	return M{
+		"exec_id":  execID,
+		"started":  t3,
+		"ended":    t3,
+		"state":    state,
+		"evidence": []M{{"kind": "sha256", "value": sha256Hex("ci-result-" + execID), "media_type": "text/plain"}},
+	}
 }
 
 func admissionStmt(claimID string, receipts []string, produced bool) M {

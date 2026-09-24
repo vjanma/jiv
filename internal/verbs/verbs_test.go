@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -382,5 +383,380 @@ func TestClaimRefSweptAfterTTL(t *testing.T) {
 	// The claim record itself is retained (FR-507): why still answers from the ledger.
 	if why := h.must("why", WhyIn{Target: C}); why["record"] != "chain" {
 		t.Fatalf("%v", why)
+	}
+}
+
+// ---- T-32: CI wrapper verifier ----
+
+// ciDouble installs a recorded CI run double for check ci: .jiv/ci/ci.json
+// points at a script that replays one recorded result document per
+// invocation, in order, and never touches a forge. It returns the double's
+// counter file, whose value is how many times "CI" ran.
+func ciDouble(t *testing.T, dir string, recorded ...string) string {
+	t.Helper()
+	ciDir := filepath.Join(dir, ".jiv", "ci")
+	if err := os.MkdirAll(ciDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	caseDir := filepath.Join(t.TempDir(), "ci-case")
+	if err := os.MkdirAll(caseDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	var docs strings.Builder
+	for _, doc := range recorded {
+		docs.WriteString(doc + "\n")
+	}
+	if err := os.WriteFile(filepath.Join(caseDir, "recorded.txt"), []byte(docs.String()), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	script := `#!/bin/sh
+# Recorded CI run double: replays recorded result documents in order.
+case_dir="` + caseDir + `"
+n=$(cat "$case_dir/count" 2>/dev/null || echo 0)
+n=$((n+1))
+echo "$n" > "$case_dir/count"
+doc=$(sed -n "$n p" "$case_dir/recorded.txt")
+[ -n "$doc" ] && printf '%s\n' "$doc"
+`
+	if err := os.WriteFile(filepath.Join(ciDir, "double.sh"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(ciDir, "ci.json"), []byte(`{"invoke": "sh .jiv/ci/double.sh"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return filepath.Join(caseDir, "count")
+}
+
+func ciRuns(t *testing.T, counter string) int {
+	t.Helper()
+	b, err := os.ReadFile(counter)
+	if err != nil {
+		t.Fatal(err)
+	}
+	n, err := strconv.Atoi(strings.TrimSpace(string(b)))
+	if err != nil {
+		t.Fatalf("counter %q: %v", b, err)
+	}
+	return n
+}
+
+// ciConfigInstalls writes a raw wrapper config (for fail-closed cases).
+func ciConfigInstalls(t *testing.T, dir, config string) {
+	t.Helper()
+	ciDir := filepath.Join(dir, ".jiv", "ci")
+	if err := os.MkdirAll(ciDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(ciDir, "ci.json"), []byte(config), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// claimForCI walks intend → adopt → edit → claim and returns the claim id.
+func claimForCI(t *testing.T, h *harness, wt, content string) string {
+	t.Helper()
+	I := h.must("intend", IntendIn{Goal: "verify through existing CI", Footprint: []string{"src/**"}})["intent"].(string)
+	A := h.must("adopt", AdoptIn{Locator: wt, Intent: I})["attempt"].(string)
+	if err := os.WriteFile(filepath.Join(wt, "src/parser/reader.py"), []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return h.must("claim", ClaimIn{Attempt: A, Stamp: true})["claim"].(string)
+}
+
+// firstReceipt returns per_claim[0] and its first receipt (test sugar).
+func firstReceipt(t *testing.T, out map[string]any) (map[string]any, map[string]any) {
+	t.Helper()
+	per := out["per_claim"].([]any)[0].(map[string]any)
+	rcs := per["receipts"].([]any)
+	if len(rcs) == 0 {
+		t.Fatalf("no receipts: %v", per)
+	}
+	return per, rcs[0].(map[string]any)
+}
+
+// receiptExecIDs reads a receipt node's ordered execution ids from the ledger.
+func receiptExecIDs(t *testing.T, h *harness, receiptID string) []string {
+	t.Helper()
+	n, err := h.repo.Graph.Get(context.Background(), receiptID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ids []string
+	for _, e := range n.Pred()["executions"].([]any) {
+		ids = append(ids, e.(map[string]any)["exec_id"].(string))
+	}
+	return ids
+}
+
+// TestCIWrapperVerifyThroughRecordedRun: with .jiv/ci/ci.json present, verify
+// invokes the repository's existing CI for the candidate tree through the
+// wrapper (never the shell verifier), parses the machine-readable result,
+// and emits a receipt signed by the wrapper's identity with the raw CI
+// output stored as plaintext evidence (D-27). A second verify memoizes: CI
+// runs once per input digest set (FR-402).
+func TestCIWrapperVerifyThroughRecordedRun(t *testing.T) {
+	h := newHarness(t)
+	wt := filepath.Join(filepath.Dir(h.dir), "wt-ci")
+	counter := ciDouble(t, h.dir, `{"status": "completed", "conclusion": "success", "url": "https://ci.example.com/runs/987"}`)
+	C := claimForCI(t, h, wt, "def read(path):\n    return list(open(path))\n")
+
+	per, rc := firstReceipt(t, h.must("verify", VerifyIn{Claims: []string{C}}))
+	if rc["verifier"] != "verifier:ci/ci" {
+		t.Fatalf("the CI wrapper did not run the check: %v", rc)
+	}
+	if rc["final_state"] != "pass" {
+		t.Fatalf("final_state %v", rc["final_state"])
+	}
+	if rc["executions"].(float64) != 1 || ciRuns(t, counter) != 1 {
+		t.Fatalf("one invocation expected: %v executions, CI ran %d times", rc["executions"], ciRuns(t, counter))
+	}
+	if !strings.HasPrefix(per["state"].(string), "verified under policy default@0") {
+		t.Fatalf("state %v", per["state"])
+	}
+
+	// The recorded machine-readable output is the receipt's evidence blob,
+	// stored plaintext under .jiv/evidence with mode 0600 (D-27).
+	value := strings.TrimPrefix(rc["evidence"].([]any)[0].(string), "sha256:")
+	path := filepath.Join(h.dir, ".jiv", "evidence", value)
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), `"conclusion": "success"`) || !strings.Contains(string(b), "tree=") {
+		t.Fatalf("evidence lacks the recorded CI output: %s", b)
+	}
+	if info, err := os.Stat(path); err != nil || info.Mode().Perm() != 0o600 {
+		t.Fatalf("evidence mode %v (D-27 wants 0600)", info.Mode())
+	}
+
+	// A second verify reuses the receipt: CI runs once for the input digest set.
+	v2 := h.must("verify", VerifyIn{Claims: []string{C}})
+	per2 := v2["per_claim"].([]any)[0].(map[string]any)
+	if per2["memo_hits"].(float64) != 1 || ciRuns(t, counter) != 1 {
+		t.Fatalf("memo hit expected without a second CI run: %v / %d runs", per2["memo_hits"], ciRuns(t, counter))
+	}
+}
+
+// TestCIWrapperRetryFollowsFR405: a CI-reported inconclusive run (timed_out)
+// is recorded honestly, retried with a fresh execution identity, and only a
+// complete pass replaces it; once pass, CI is not invoked again.
+func TestCIWrapperRetryFollowsFR405(t *testing.T) {
+	h := newHarness(t)
+	wt := filepath.Join(filepath.Dir(h.dir), "wt-retry")
+	counter := ciDouble(t, h.dir, `{"conclusion": "timed_out"}`, `{"conclusion": "success"}`, `{"conclusion": "success"}`)
+	C := claimForCI(t, h, wt, "def read(path):\n    return [l for l in open(path)]\n")
+
+	per, rc := firstReceipt(t, h.must("verify", VerifyIn{Claims: []string{C}}))
+	if rc["final_state"] != "timeout" {
+		t.Fatalf("inconclusive run not recorded: %v", rc["final_state"])
+	}
+	if gaps := per["gaps"].([]any); len(gaps) != 1 ||
+		!strings.Contains(gaps[0].(map[string]any)["reason"].(string), "FR-405") {
+		t.Fatalf("gap must name the retry rule: %v", per["gaps"])
+	}
+	firstIDs := receiptExecIDs(t, h, rc["receipt"].(string))
+
+	per2, rc2 := firstReceipt(t, h.must("verify", VerifyIn{Claims: []string{C}}))
+	if rc2["final_state"] != "pass" {
+		t.Fatalf("retry did not pass: %v", rc2)
+	}
+	if rc2["executions"].(float64) != 2 || ciRuns(t, counter) != 2 {
+		t.Fatalf("two executions expected: %v, CI ran %d times", rc2["executions"], ciRuns(t, counter))
+	}
+	ids := receiptExecIDs(t, h, rc2["receipt"].(string))
+	if len(ids) != 2 || ids[0] != firstIDs[0] || ids[0] == ids[1] {
+		t.Fatalf("retry must carry a fresh execution identity: %v then %v", firstIDs, ids)
+	}
+	if !strings.HasPrefix(per2["state"].(string), "verified under policy default@0") {
+		t.Fatalf("state %v", per2["state"])
+	}
+
+	// The pass receipt settles the check; no third CI invocation.
+	v3 := h.must("verify", VerifyIn{Claims: []string{C}})
+	per3 := v3["per_claim"].([]any)[0].(map[string]any)
+	if per3["memo_hits"].(float64) != 1 || ciRuns(t, counter) != 2 {
+		t.Fatalf("a settled check must not invoke CI again: %v / %d runs", per3["memo_hits"], ciRuns(t, counter))
+	}
+}
+
+// TestCIWrapperRetryBudgetExhausted: FR-405's N (policy default 2) bounds
+// retries — the initial run plus two retries — then verify refuses to invoke
+// CI again for that input digest set.
+func TestCIWrapperRetryBudgetExhausted(t *testing.T) {
+	h := newHarness(t)
+	wt := filepath.Join(filepath.Dir(h.dir), "wt-budget")
+	counter := ciDouble(t, h.dir,
+		`{"conclusion": "timed_out"}`, `{"conclusion": "timed_out"}`,
+		`{"conclusion": "timed_out"}`, `{"conclusion": "timed_out"}`)
+	C := claimForCI(t, h, wt, "def read(path):\n    return sorted(open(path))\n")
+
+	for i := 1; i <= 3; i++ {
+		out := h.must("verify", VerifyIn{Claims: []string{C}})
+		if rs := out["per_claim"].([]any)[0].(map[string]any)["receipts"].([]any); len(rs) != 1 {
+			t.Fatalf("run %d: receipts %v", i, rs)
+		}
+	}
+	if runs := ciRuns(t, counter); runs != 3 {
+		t.Fatalf("initial run plus two retries expected, CI ran %d times", runs)
+	}
+
+	// The retry budget is spent: verify refuses before invoking CI.
+	out := h.must("verify", VerifyIn{Claims: []string{C}})
+	per := out["per_claim"].([]any)[0].(map[string]any)
+	if rs := per["receipts"].([]any); len(rs) != 0 {
+		t.Fatalf("budget spent but a receipt was written: %v", rs)
+	}
+	gaps := per["gaps"].([]any)
+	if len(gaps) != 1 || !strings.Contains(gaps[0].(map[string]any)["reason"].(string), "retry budget exhausted") {
+		t.Fatalf("budget gap expected: %v", gaps)
+	}
+	if runs := ciRuns(t, counter); runs != 3 {
+		t.Fatalf("CI was invoked after the retry budget was spent: %d runs", runs)
+	}
+}
+
+// TestCIWrapperFailClosed: the wrapper never fabricates a pass. A CI
+// check-failure is permanent for the input digest set; unparseable output, a
+// failed invocation, and unknown conclusions are inconclusive
+// (infrastructure-error); cancelled is retried, never promoted.
+func TestCIWrapperFailClosed(t *testing.T) {
+	t.Run("check-failure is permanent for the input digest set", func(t *testing.T) {
+		h := newHarness(t)
+		wt := filepath.Join(filepath.Dir(h.dir), "wt-f1")
+		counter := ciDouble(t, h.dir, `{"conclusion": "failure"}`)
+		C := claimForCI(t, h, wt, "def read(path):\n    return []\n")
+		per, rc := firstReceipt(t, h.must("verify", VerifyIn{Claims: []string{C}}))
+		if rc["final_state"] != "check-failure" {
+			t.Fatalf("final_state %v", rc["final_state"])
+		}
+		if !strings.HasPrefix(per["state"].(string), "denied under policy default@0") {
+			t.Fatalf("state %v", per["state"])
+		}
+		v2 := h.must("verify", VerifyIn{Claims: []string{C}})
+		per2 := v2["per_claim"].([]any)[0].(map[string]any)
+		if per2["memo_hits"].(float64) != 1 || ciRuns(t, counter) != 1 {
+			t.Fatalf("a permanent failure must not invoke CI again (FR-405): %v / %d runs", per2["memo_hits"], ciRuns(t, counter))
+		}
+	})
+	t.Run("unparseable CI output is inconclusive, never pass", func(t *testing.T) {
+		h := newHarness(t)
+		wt := filepath.Join(filepath.Dir(h.dir), "wt-f2")
+		counter := ciDouble(t, h.dir, "the CI daemon exploded\n")
+		C := claimForCI(t, h, wt, "def read(path):\n    return dict()\n")
+		per, rc := firstReceipt(t, h.must("verify", VerifyIn{Claims: []string{C}}))
+		if rc["final_state"] != "infrastructure-error" {
+			t.Fatalf("garbage output must be inconclusive: %v", rc["final_state"])
+		}
+		if len(per["gaps"].([]any)) != 1 {
+			t.Fatalf("gap expected: %v", per["gaps"])
+		}
+		if ciRuns(t, counter) != 1 {
+			t.Fatal("one invocation expected")
+		}
+		// The garbage itself is the evidence.
+		value := strings.TrimPrefix(rc["evidence"].([]any)[0].(string), "sha256:")
+		b, err := os.ReadFile(filepath.Join(h.dir, ".jiv", "evidence", value))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(b), "exploded") {
+			t.Fatalf("evidence lacks the raw output: %s", b)
+		}
+	})
+	t.Run("failed invoke command is infrastructure-error", func(t *testing.T) {
+		h := newHarness(t)
+		wt := filepath.Join(filepath.Dir(h.dir), "wt-f3")
+		ciConfigInstalls(t, h.dir, `{"invoke": "echo triggering the run >&2; exit 7"}`)
+		C := claimForCI(t, h, wt, "def read(path):\n    return {}\n")
+		_, rc := firstReceipt(t, h.must("verify", VerifyIn{Claims: []string{C}}))
+		if rc["final_state"] != "infrastructure-error" {
+			t.Fatalf("failed invocation must be inconclusive: %v", rc["final_state"])
+		}
+	})
+	t.Run("unknown conclusion never becomes pass", func(t *testing.T) {
+		h := newHarness(t)
+		wt := filepath.Join(filepath.Dir(h.dir), "wt-f4")
+		ciDouble(t, h.dir, `{"conclusion": "startup_failure"}`)
+		C := claimForCI(t, h, wt, "def read(path):\n    return 1\n")
+		_, rc := firstReceipt(t, h.must("verify", VerifyIn{Claims: []string{C}}))
+		if rc["final_state"] != "infrastructure-error" {
+			t.Fatalf("unknown conclusion must be inconclusive: %v", rc["final_state"])
+		}
+	})
+	t.Run("cancelled is retried, never promoted", func(t *testing.T) {
+		h := newHarness(t)
+		wt := filepath.Join(filepath.Dir(h.dir), "wt-f5")
+		ciDouble(t, h.dir, `{"conclusion": "cancelled"}`, `{"conclusion": "success"}`)
+		C := claimForCI(t, h, wt, "def read(path):\n    return 2\n")
+		_, rc := firstReceipt(t, h.must("verify", VerifyIn{Claims: []string{C}}))
+		if rc["final_state"] != "cancelled" {
+			t.Fatalf("cancelled not recorded: %v", rc["final_state"])
+		}
+		per2, rc2 := firstReceipt(t, h.must("verify", VerifyIn{Claims: []string{C}}))
+		if rc2["final_state"] != "pass" || rc2["executions"].(float64) != 2 {
+			t.Fatalf("a complete pass must replace cancelled: %v", rc2)
+		}
+		if !strings.HasPrefix(per2["state"].(string), "verified under policy default@0") {
+			t.Fatalf("state %v", per2["state"])
+		}
+	})
+}
+
+// TestCIWrapperConfigFailClosed: a broken wrapper declaration is a named
+// error, and a repository with no wrapper keeps the shell verifier.
+func TestCIWrapperConfigFailClosed(t *testing.T) {
+	t.Run("unknown field rejected", func(t *testing.T) {
+		h := newHarness(t)
+		wt := filepath.Join(filepath.Dir(h.dir), "wt-c1")
+		ciConfigInstalls(t, h.dir, `{"invoke": "true", "trigger": "true"}`)
+		C := claimForCI(t, h, wt, "def read(path):\n    return 1\n")
+		if _, err := h.run("verify", VerifyIn{Claims: []string{C}}); !errs.Is(err, "E_CI_CONFIG") {
+			t.Fatalf("want E_CI_CONFIG, got %v", err)
+		}
+	})
+	t.Run("empty invoke rejected", func(t *testing.T) {
+		h := newHarness(t)
+		wt := filepath.Join(filepath.Dir(h.dir), "wt-c2")
+		ciConfigInstalls(t, h.dir, `{"invoke": "   "}`)
+		C := claimForCI(t, h, wt, "def read(path):\n    return 1\n")
+		if _, err := h.run("verify", VerifyIn{Claims: []string{C}}); !errs.Is(err, "E_CI_CONFIG") {
+			t.Fatalf("want E_CI_CONFIG, got %v", err)
+		}
+	})
+	t.Run("no wrapper keeps the shell verifier", func(t *testing.T) {
+		h := newHarness(t)
+		wt := filepath.Join(filepath.Dir(h.dir), "wt-c3")
+		C := claimForCI(t, h, wt, "def read(path):\n    return list(open(path))\n")
+		_, rc := firstReceipt(t, h.must("verify", VerifyIn{Claims: []string{C}}))
+		if rc["verifier"] != "verifier:shell/ci" {
+			t.Fatalf("shell verifier expected: %v", rc["verifier"])
+		}
+	})
+}
+
+// TestParseCIResult: the recorded result-document vocabulary (the shape `gh
+// run view <id> --json conclusion` prints). Anything the wrapper cannot
+// understand is inconclusive — never pass (Article VII).
+func TestParseCIResult(t *testing.T) {
+	cases := []struct{ name, out, want string }{
+		{"gh run view --json, compact", "{\"conclusion\":\"success\"}\n", "pass"},
+		{"gh run view --json, pretty", "{\n  \"status\": \"completed\",\n  \"conclusion\": \"success\"\n}\n", "pass"},
+		{"failure", "{\"conclusion\":\"failure\"}", "check-failure"},
+		{"timed_out", "{\"conclusion\":\"timed_out\"}", "timeout"},
+		{"cancelled", "{\"conclusion\":\"cancelled\"}", "cancelled"},
+		{"startup_failure", "{\"conclusion\":\"startup_failure\"}", "infrastructure-error"},
+		{"skipped", "{\"conclusion\":\"skipped\"}", "infrastructure-error"},
+		{"unknown conclusion", "{\"conclusion\":\"mystery\"}", "infrastructure-error"},
+		{"null conclusion", "{\"conclusion\":null}", "infrastructure-error"},
+		{"progress lines then the result", "watching run 987\nstatus: in progress\n{\"conclusion\":\"failure\"}\n", "check-failure"},
+		{"no json", "it depends\n", "infrastructure-error"},
+		{"empty", "", "infrastructure-error"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := parseCIResult([]byte(tc.out)); got != tc.want {
+				t.Errorf("parseCIResult(%q) = %s, want %s", tc.out, got, tc.want)
+			}
+		})
 	}
 }
