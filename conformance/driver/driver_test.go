@@ -1,0 +1,357 @@
+package driver
+
+import (
+	"encoding/base64"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// Paths to the real corpus, relative to this package.
+const (
+	corpusDir        = "../../fixtures/conformance"
+	requirementsPath = "../../requirements.yaml"
+)
+
+// writeExecutable writes an executable script and returns its path.
+func writeExecutable(t *testing.T, dir, name, script string) string {
+	t.Helper()
+	p := filepath.Join(dir, name)
+	if err := os.WriteFile(p, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+// stubBinary accepts nothing: every invocation exits 1 with no output.
+const stubBinary = `#!/bin/sh
+exit 1
+`
+
+// fakeBinary emulates the jiv CLI contract for the genesis flow: init and
+// version succeed, intend echoes a record (or returns E_SCHEMA when the
+// input carries the marker field "bad"), admin is unknown.
+const fakeBinary = `#!/bin/sh
+case "$1" in
+	init) echo '{}'; exit 0 ;;
+	version) echo '{"jiv":"v0","spec":"draft 0.2","build":"fake"}'; exit 0 ;;
+	intend)
+		input=$(cat)
+		case "$input" in
+			*bad*) printf '{"code":"E_SCHEMA","message":"x"}'; exit 1 ;;
+			*) printf '{"intent":"sha256:abc","created":"2026-09-03T12:00:00Z"}'; exit 0 ;;
+		esac
+		;;
+esac
+printf '{"code":"E_UNKNOWN_VERB"}'
+exit 1
+`
+
+// minimalRequirementsYAML is the smallest valid requirements file for the
+// driver tests.
+const minimalRequirementsYAML = `requirements:
+  - id: G-7
+    family: invariant
+    chapter: design
+    locator: "Part III § design · G-7"
+    quote: "The prev chain of each ledger is unbroken and each node's stored digest equals the digest of its canonical bytes (NFR-03)."
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: VC-1
+    family: verb-contract
+    chapter: contracts
+    locator: "Part III § contracts · intend"
+    quote: "jiv intend | goal, footprint[], external[]?, parent?, constraints? | {intent, advice: {overlapping[], history[], tier, leases[]}} | E_FOOTPRINT_EMPTY, E_PARENT_CLOSED"
+    keyword: imperative
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-504
+    family: functional
+    chapter: requirements
+    locator: "Part II § requirements · FR-504"
+    quote: "If the durable line's tree digest differs from the claim's base tree digest at evaluation time, then the system shall mark the claim stale."
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+    expected_failure:
+      reason: "binary returns E_STALE; C-5 default is the conformant verdict"
+      task: "T-21"
+waivers: []
+`
+
+// genesisFixture writes a ledger:null genesis intent fixture. The payload is
+// a base64 in-toto statement (the real fixture shape); its signature is
+// irrelevant to the genesis flow, which the binary under test re-signs.
+func genesisFixture(t *testing.T, dir, name string, reqs []string, expect, predicate string) {
+	t.Helper()
+	stmt := map[string]any{
+		"_type":         "https://in-toto.io/Statement/v1",
+		"predicateType": "https://jiv.dev/intent/v0",
+		"predicate":     json.RawMessage(predicate),
+	}
+	payload, err := json.Marshal(stmt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fx := map[string]any{
+		"name":         name,
+		"description":  "driver test fixture",
+		"requirements": reqs,
+		"expect":       json.RawMessage(expect),
+		"keys":         map[string]string{"user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="},
+		"now":          "2026-09-03T12:00:00Z",
+		"ledger":       nil,
+		"input": map[string]any{
+			"payloadType": "application/vnd.in-toto+json",
+			"payload":     base64.StdEncoding.EncodeToString(payload),
+			"signatures":  []any{},
+		},
+	}
+	b, err := json.Marshal(fx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, name+".json"), b, 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// fmtEnvelope builds a DSSE envelope JSON object around a statement payload,
+// base64-encoding the payload as real fixtures do.
+func fmtEnvelope(payload []byte) string {
+	env := map[string]any{
+		"payloadType": "application/vnd.in-toto+json",
+		"payload":     base64.StdEncoding.EncodeToString(payload),
+		"signatures":  []any{},
+	}
+	b, err := json.Marshal(env)
+	if err != nil {
+		panic(err)
+	}
+	return string(b)
+}
+
+func writeRequirements(t *testing.T, dir string) string {
+	t.Helper()
+	p := filepath.Join(dir, "requirements.yaml")
+	if err := os.WriteFile(p, []byte(minimalRequirementsYAML), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+// TestTeethAgainstStubBinary is AC-2: against a stub binary that accepts
+// nothing, no fixture passes, and the stub is genuinely attempted (an
+// all-excluded run would make the assertion vacuous).
+func TestTeethAgainstStubBinary(t *testing.T) {
+	dir := t.TempDir()
+	stub := writeExecutable(t, dir, "jiv-stub", stubBinary)
+	rep, err := Run(Options{Bin: stub, FixturesDir: corpusDir, RequirementsPath: requirementsPath})
+	if err != nil {
+		t.Fatalf("harness error: %v", err)
+	}
+	if rep.Summary.Pass != 0 {
+		t.Fatalf("stub passed %d fixtures; the runner is not discriminating", rep.Summary.Pass)
+	}
+	if rep.Summary.Fail == 0 {
+		t.Fatalf("stub attempted no fixtures; corpus is entirely excluded, teeth are vacuous")
+	}
+	for _, row := range rep.Requirements {
+		for _, fx := range row.Fixtures {
+			if fx.Verdict == VerdictPass {
+				t.Errorf("fixture %s passed against the stub", fx.Name)
+			}
+		}
+	}
+}
+
+// TestCorpusMapsRequirements: every fixture in the corpus maps at least one
+// requirement id, and every mapped id exists in requirements.yaml.
+func TestCorpusMapsRequirements(t *testing.T) {
+	reqs, errs := LoadRequirements(requirementsPath)
+	if len(errs) > 0 {
+		t.Fatalf("requirements.yaml invalid: %v", errs)
+	}
+	fixtures, err := LoadFixtures(corpusDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(fixtures) == 0 {
+		t.Fatal("no fixtures loaded")
+	}
+	for _, f := range fixtures {
+		if len(f.Requirements) == 0 {
+			t.Errorf("fixture %s maps no requirement id", f.Name)
+			continue
+		}
+		for _, id := range f.Requirements {
+			if _, ok := reqs.ByID(id); !ok {
+				t.Errorf("fixture %s maps unknown requirement id %s", f.Name, id)
+			}
+		}
+	}
+}
+
+// TestDriverGenesisFlowAgainstFakeBinary proves the loop end to end on a
+// controlled binary: scaffold, key install, translate, run, judge, report.
+func TestDriverGenesisFlowAgainstFakeBinary(t *testing.T) {
+	dir := t.TempDir()
+	bin := writeExecutable(t, dir, "jiv-fake", fakeBinary)
+	fxDir := filepath.Join(dir, "fixtures")
+	if err := os.MkdirAll(fxDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	genesisFixture(t, fxDir, "fake-genesis-valid",
+		[]string{"G-7"}, `{"ok": true}`, `{"goal":"g","footprint":["src/**"],"external":[],"principal":"user:fixture@jiv.dev","created":"2026-09-03T10:00:00Z","prev":null}`)
+	genesisFixture(t, fxDir, "fake-genesis-schema",
+		[]string{"VC-1"}, `{"ok": false, "error": "E_SCHEMA"}`, `{"goal":"g","footprint":["src/**"],"external":[],"principal":"user:fixture@jiv.dev","created":"2026-09-03T10:00:00Z","prev":null,"bad":1}`)
+	reqs := writeRequirements(t, dir)
+
+	rep, err := Run(Options{Bin: bin, FixturesDir: fxDir, RequirementsPath: reqs})
+	if err != nil {
+		t.Fatalf("harness error: %v", err)
+	}
+	if rep.Summary.Pass != 2 || rep.Summary.Fail != 0 {
+		t.Fatalf("want 2 pass / 0 fail, got %+v", rep.Summary)
+	}
+	if rep.BinaryVersion["jiv"] != "v0" {
+		t.Errorf("binary_version not captured: %v", rep.BinaryVersion)
+	}
+	if rep.ExitCode() != 0 {
+		t.Errorf("ExitCode() = %d, want 0", rep.ExitCode())
+	}
+}
+
+// TestExpectedFailureClass: a failing fixture whose requirement declares an
+// expected_failure reports expected_failure, not fail, and does not fail the
+// run.
+func TestExpectedFailureClass(t *testing.T) {
+	dir := t.TempDir()
+	// The fake binary succeeds on valid input; a fixture expecting rejection
+	// therefore fails — and its requirement declares that failure expected.
+	bin := writeExecutable(t, dir, "jiv-fake", fakeBinary)
+	fxDir := filepath.Join(dir, "fixtures")
+	if err := os.MkdirAll(fxDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	genesisFixture(t, fxDir, "fake-genesis-rebased",
+		[]string{"FR-504"}, `{"ok": false, "error": "E_STALE"}`, `{"goal":"g","footprint":["src/**"],"external":[],"principal":"user:fixture@jiv.dev","created":"2026-09-03T10:00:00Z","prev":null}`)
+	reqs := writeRequirements(t, dir)
+
+	rep, err := Run(Options{Bin: bin, FixturesDir: fxDir, RequirementsPath: reqs})
+	if err != nil {
+		t.Fatalf("harness error: %v", err)
+	}
+	if rep.Summary.ExpectedFailure != 1 || rep.Summary.Fail != 0 {
+		t.Fatalf("want 1 expected_failure / 0 fail, got %+v", rep.Summary)
+	}
+	if rep.ExitCode() != 0 {
+		t.Errorf("expected failures must not fail the run; ExitCode() = %d", rep.ExitCode())
+	}
+}
+
+// TestJudgeRules covers the verdict table for exit codes and stdout JSON.
+func TestJudgeRules(t *testing.T) {
+	cases := []struct {
+		name   string
+		expect Expect
+		flow   FlowResult
+		want   bool
+	}{
+		{"ok accepted", Expect{OK: true}, FlowResult{ExitCode: 0, Stdout: []byte(`{"intent":"sha256:x"}`)}, true},
+		{"ok but error exit", Expect{OK: true}, FlowResult{ExitCode: 1, Stdout: []byte(`{"code":"E_SCHEMA"}`)}, false},
+		{"ok but stdout not json", Expect{OK: true}, FlowResult{ExitCode: 0, Stdout: []byte(`garbage`)}, false},
+		{"expected code matches", Expect{OK: false, Error: "E_SCHEMA"}, FlowResult{ExitCode: 1, Stdout: []byte(`{"code":"E_SCHEMA"}`)}, true},
+		{"expected code mismatch", Expect{OK: false, Error: "E_SCHEMA"}, FlowResult{ExitCode: 1, Stdout: []byte(`{"code":"E_FOO"}`)}, false},
+		{"expected error but accepted", Expect{OK: false, Error: "E_SCHEMA"}, FlowResult{ExitCode: 0, Stdout: []byte(`{"intent":"sha256:x"}`)}, false},
+		{"deny exit with matching code", Expect{OK: false, Error: "E_ROUTE"}, FlowResult{ExitCode: 3, Stdout: []byte(`{"code":"E_ROUTE"}`)}, true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			verdict, _ := judge(&Fixture{Expect: tc.expect}, tc.flow)
+			got := verdict == VerdictPass
+			if got != tc.want {
+				t.Errorf("judge = %s, want pass=%v", verdict, tc.want)
+			}
+		})
+	}
+}
+
+// TestTranslateGenesisStripsRunnerFields: the translated verb input must not
+// carry principal/created/prev (the binary owns those), and must keep
+// everything else — including fields a conforming binary must reject.
+func TestTranslateGenesisStripsRunnerFields(t *testing.T) {
+	predicate := map[string]any{
+		"goal":      "g",
+		"footprint": []string{"src/**"},
+		"external":  []string{},
+		"principal": "user:fixture@jiv.dev",
+		"created":   "2026-09-03T10:00:00Z",
+		"prev":      nil,
+		"bog":       1, // unknown field: the verb must see it to reject it
+	}
+	stmt := map[string]any{
+		"_type":         "https://in-toto.io/Statement/v1",
+		"predicateType": "https://jiv.dev/intent/v0",
+		"predicate":     predicate,
+	}
+	payload, err := json.Marshal(stmt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := &Fixture{Now: "2026-09-03T12:00:00Z", Input: json.RawMessage(fmtEnvelope(payload))}
+
+	verb, stdin, principal, err := translateGenesis(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if verb != "intend" {
+		t.Errorf("verb = %s, want intend", verb)
+	}
+	if principal != "user:fixture@jiv.dev" {
+		t.Errorf("principal = %s", principal)
+	}
+	var in map[string]any
+	if err := json.Unmarshal(stdin, &in); err != nil {
+		t.Fatalf("translated input is not JSON: %v", err)
+	}
+	for _, banned := range []string{"principal", "created", "prev"} {
+		if _, ok := in[banned]; ok {
+			t.Errorf("translated input carries runner-owned field %q", banned)
+		}
+	}
+	if _, ok := in["bog"]; !ok {
+		t.Errorf("unknown payload field was dropped; the verb must see it to reject it")
+	}
+	if _, ok := in["goal"]; !ok {
+		t.Errorf("goal lost in translation")
+	}
+}
+
+// TestUnmappedRequirementIdIsHarnessError: a fixture mapping an id that does
+// not exist in requirements.yaml is a data error (exit 2), never a verdict.
+func TestUnmappedRequirementIdIsHarnessError(t *testing.T) {
+	dir := t.TempDir()
+	bin := writeExecutable(t, dir, "jiv-fake", fakeBinary)
+	fxDir := filepath.Join(dir, "fixtures")
+	if err := os.MkdirAll(fxDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	genesisFixture(t, fxDir, "fake-genesis-typo",
+		[]string{"FR-999"}, `{"ok": true}`, `{"goal":"g","footprint":["src/**"],"external":[],"principal":"user:fixture@jiv.dev","created":"2026-09-03T10:00:00Z","prev":null}`)
+	reqs := writeRequirements(t, dir)
+
+	_, err := Run(Options{Bin: bin, FixturesDir: fxDir, RequirementsPath: reqs})
+	if err == nil {
+		t.Fatal("unknown requirement id must be a harness error")
+	}
+	if !strings.Contains(err.Error(), "FR-999") {
+		t.Errorf("error should name the unmapped id: %v", err)
+	}
+}
