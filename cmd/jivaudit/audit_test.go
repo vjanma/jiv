@@ -2,7 +2,9 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -298,4 +300,211 @@ func TestRunCoverageGreenOnCommittedInputs(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("coverage gate exited %d:\n%s", code, out.String())
 	}
+}
+
+// ---- WS10.3 baseline regeneration ----
+//
+// The baseline (conformance/coverage-baseline.txt) changes only through its
+// regeneration path — jivaudit -emit — never by hand. The emitter computes
+// the current hole set (fixture-kind must/should ids with no fixture
+// reference) and writes it in requirements order; the shrink-only rule is
+// enforced by refusing to add an id that the committed baseline does not
+// already carry.
+
+// emitRequirementsYAML: two must fixture-kind requirements, one may, one
+// metric-kind — enough to distinguish holes from non-holes.
+const emitRequirementsYAML = `requirements:
+  - id: FR-101
+    family: functional
+    chapter: requirements
+    locator: "Part II § requirements · FR-101"
+    quote: "q"
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-102
+    family: functional
+    chapter: requirements
+    locator: "Part II § requirements · FR-102"
+    quote: "q"
+    keyword: shall
+    class: must
+    kind: fixture
+    fixtures: []
+  - id: FR-407
+    family: functional
+    chapter: requirements
+    locator: "Part II § requirements · FR-407"
+    quote: "q"
+    keyword: shall
+    class: may
+    kind: fixture
+    fixtures: []
+  - id: NFR-01
+    family: nfr
+    chapter: nfr
+    locator: "Part II § nfr · NFR-01"
+    quote: "q"
+    keyword: imperative
+    class: must
+    kind: metric
+    fixtures: []
+waivers: []
+`
+
+// writeEmitFixture writes a minimal fixture file mapping to reqs. The
+// emitter reads only the requirements mapping, so the envelope is a stub.
+func writeEmitFixture(t *testing.T, dir, name string, reqs []string) {
+	t.Helper()
+	b, err := json.Marshal(map[string]any{
+		"name":         name,
+		"description":  "emit-baseline test fixture",
+		"requirements": reqs,
+		"invariants":   []string{},
+		"expect":       map[string]any{"ok": true},
+		"keys":         map[string]string{},
+		"now":          "2026-09-03T12:00:00Z",
+		"ledger":       nil,
+		"input":        map[string]any{},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, name+".json"), b, 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// writeEmitCase lays out one emit-baseline test: a requirements file, a
+// fixture corpus, and the committed baseline text ("" = no file). Returns
+// the paths and a corpus writer bound to the temp dir.
+func writeEmitCase(t *testing.T, baselineIDs ...string) (reqsPath, fixturesDir, baselinePath string) {
+	t.Helper()
+	dir := t.TempDir()
+	reqsPath = filepath.Join(dir, "requirements.yaml")
+	if err := os.WriteFile(reqsPath, []byte(emitRequirementsYAML), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	fixturesDir = filepath.Join(dir, "fixtures")
+	if err := os.MkdirAll(fixturesDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	baselinePath = filepath.Join(dir, "baseline.txt")
+	if len(baselineIDs) > 0 {
+		if err := os.WriteFile(baselinePath, []byte(strings.Join(baselineIDs, "\n")+"\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return reqsPath, fixturesDir, baselinePath
+}
+
+// TestEmitBaselineWritesComputedHoles: with no committed baseline, emit
+// bootstraps the computed hole set — uncovered fixture-kind must/should ids
+// in requirements order, under a generated-file header. Covered, may-class,
+// and metric-kind requirements are not holes.
+func TestEmitBaselineWritesComputedHoles(t *testing.T) {
+	reqsPath, fixturesDir, baselinePath := writeEmitCase(t)
+	writeEmitFixture(t, fixturesDir, "a.json", []string{"FR-101"})
+
+	var out bytes.Buffer
+	emitPath := filepath.Join(t.TempDir(), "emitted.txt")
+	if code := EmitBaseline(reqsPath, fixturesDir, baselinePath, emitPath, &out); code != 0 {
+		t.Fatalf("emit exited %d:\n%s", code, out.String())
+	}
+	b, err := os.ReadFile(emitPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(b)
+	if !strings.Contains(text, "GENERATED") {
+		t.Errorf("emitted baseline lacks the generated-file header:\n%s", text)
+	}
+	for _, want := range []string{"FR-102"} {
+		if !containsID(text, want) {
+			t.Errorf("emitted baseline missing hole %s:\n%s", want, text)
+		}
+	}
+	for _, not := range []string{"FR-101", "FR-407", "NFR-01"} {
+		if containsID(text, not) {
+			t.Errorf("emitted baseline wrongly carries %s:\n%s", not, text)
+		}
+	}
+}
+
+// TestEmitBaselineRefusesNewHoles: a current hole the committed baseline
+// does not carry is a fixture-mapping obligation, not something to
+// grandfather — emit refuses (exit 1), names the id, and writes nothing.
+func TestEmitBaselineRefusesNewHoles(t *testing.T) {
+	reqsPath, fixturesDir, baselinePath := writeEmitCase(t, "FR-101")
+	// FR-102 is uncovered and not in the committed baseline.
+	emitPath := filepath.Join(t.TempDir(), "emitted.txt")
+	var out bytes.Buffer
+	if code := EmitBaseline(reqsPath, fixturesDir, baselinePath, emitPath, &out); code != 1 {
+		t.Fatalf("emit exited %d, want 1:\n%s", code, out.String())
+	}
+	if !strings.Contains(out.String(), "FR-102") || !strings.Contains(out.String(), "only shrinks") {
+		t.Errorf("refusal must name the new hole and the shrink rule, got:\n%s", out.String())
+	}
+	if _, err := os.Stat(emitPath); err == nil {
+		t.Error("refused emit must not write the target file")
+	}
+}
+
+// TestEmitBaselineShrinks: an id that gained a fixture is removed — the
+// baseline only shrinks, and the emitter performs the shrink.
+func TestEmitBaselineShrinks(t *testing.T) {
+	reqsPath, fixturesDir, baselinePath := writeEmitCase(t, "FR-101", "FR-102")
+	writeEmitFixture(t, fixturesDir, "a.json", []string{"FR-101"})
+
+	var out bytes.Buffer
+	emitPath := filepath.Join(t.TempDir(), "emitted.txt")
+	if code := EmitBaseline(reqsPath, fixturesDir, baselinePath, emitPath, &out); code != 0 {
+		t.Fatalf("emit exited %d:\n%s", code, out.String())
+	}
+	b, err := os.ReadFile(emitPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if containsID(string(b), "FR-101") {
+		t.Errorf("covered id FR-101 must be removed, got:\n%s", b)
+	}
+	if !containsID(string(b), "FR-102") {
+		t.Errorf("still-uncovered FR-102 must remain, got:\n%s", b)
+	}
+}
+
+// TestEmitBaselineMatchesCommittedFile: the emitter reproduces the committed
+// baseline byte-for-byte from the real corpus — the premise the CI
+// staleness guard relies on (regenerate + diff is a no-op when nothing
+// changed), and the proof the committed file came from the tool, not a hand
+// edit.
+func TestEmitBaselineMatchesCommittedFile(t *testing.T) {
+	emitPath := filepath.Join(t.TempDir(), "emitted.txt")
+	var out bytes.Buffer
+	if code := EmitBaseline(requirementsPath, "../../fixtures/conformance", "../../conformance/coverage-baseline.txt", emitPath, &out); code != 0 {
+		t.Fatalf("emit exited %d:\n%s", code, out.String())
+	}
+	committed, err := os.ReadFile("../../conformance/coverage-baseline.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	emitted, err := os.ReadFile(emitPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(committed, emitted) {
+		t.Fatalf("committed baseline is not the emitter's output — regenerate with: go run ./cmd/jivaudit -emit conformance/coverage-baseline.txt\n--- committed ---\n%s\n--- emitted ---\n%s", committed, emitted)
+	}
+}
+
+// containsID reports whether the baseline text carries the id as its own
+// line.
+func containsID(text, id string) bool {
+	for _, line := range strings.Split(text, "\n") {
+		if strings.TrimSpace(line) == id {
+			return true
+		}
+	}
+	return false
 }
