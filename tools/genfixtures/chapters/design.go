@@ -165,6 +165,19 @@ func designFixtures() []fixture {
 		env, _ := c.stamp(receiptStmt(cl, verifierCI, "pass", "2026-12-02T10:15:00Z"), verifierCI)
 		out = append(out, finish(c, "valid-receipt", "A receipt from a verifier distinct from the producer, attesting an existing claim, is accepted (G-2).", []string{"G-2", "G-7"}, ok("pass"), env))
 	}
+	// receipt-ci-wrapper (T-32): the repository's existing CI ran the check.
+	{
+		c, _, _, cl := baseChain()
+		env, _ := c.stamp(receiptExecsStmt(cl, "verifier:ci/ci", []M{ciExec("pass", "exec-c1f2a3")}, "2026-12-02T10:15:00Z"), "verifier:ci/ci")
+		out = append(out, finish(c, "receipt-ci-wrapper", "A receipt from the repository's CI wrapper verifier — invoking the repo's existing CI for the candidate tree — carries the machine-readable CI result as an evidence blob and is accepted (FR-403).", []string{"G-2"}, ok("pass"), env))
+	}
+	// receipt-ci-retry (T-32): inconclusive runs are retained; pass replaces them.
+	{
+		c, _, _, cl := baseChain()
+		execs := []M{ciExec("infrastructure-error", "exec-c1f2a3"), ciExec("pass", "exec-b4c5d6")}
+		env, _ := c.stamp(receiptExecsStmt(cl, "verifier:ci/ci", execs, "2026-12-02T10:15:00Z"), "verifier:ci/ci")
+		out = append(out, finish(c, "receipt-ci-retry", "A receipt whose ordered executions retain an inconclusive run before the complete pass that replaced it is accepted; every execution is recorded and only a pass replaces inconclusive ones (FR-405).", []string{"G-2"}, ok("pass"), env))
+	}
 	// valid-admission
 	{
 		c, _, _, cl := baseChain()
