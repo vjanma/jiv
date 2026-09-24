@@ -38,7 +38,7 @@
 | T-42 | Generic webhook adapter | todo | out of tonight's scope |
 | T-43 | Admission recording, sibling loss, intent fulfillment | in-progress | 2e1fe09 (local mode: sibling loss and intent fulfillment derived; no forge event) |
 | T-50 | why | in-progress | 2e1fe09: path:line, commit and claim-id resolution with audit entry; no per-node authorization or redaction yet |
-| T-51 | compare | done | 0d133db: per-claim paths/entities, receipts by check id, cost, rationale; E_TREE_EXPIRED on missing trees |
+| T-51 | compare | done | e9cb10d: per-claim paths/entities, receipts by check id, cost, rationale; E_TREE_EXPIRED on missing trees |
 | T-52 | revoke | done | 2e1fe09 (stub: E_NOT_IMPLEMENTED names T-52) |
 | T-53 | adopt --from-claim | blocked | out of scope tonight; adopt --from-claim returns E_NOT_IMPLEMENTED |
 | T-60 | MCP server | todo | out of tonight's scope |
