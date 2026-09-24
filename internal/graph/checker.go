@@ -14,6 +14,11 @@ import (
 // FixtureChecker runs conformance fixtures against a fresh in-memory graph.
 type FixtureChecker struct{}
 
+// Handles: this checker judges ledger-envelope fixtures only. Verb-level
+// fixtures (type "verb") carry a verb input, not an envelope, and are
+// judged through the action registry by the verb checker.
+func (FixtureChecker) Handles(f *conformance.Fixture) bool { return f.Type != conformance.TypeVerb }
+
 // Run implements conformance.Checker.
 func (FixtureChecker) Run(f *conformance.Fixture) conformance.Result {
 	ctx := context.Background()

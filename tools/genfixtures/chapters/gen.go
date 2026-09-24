@@ -393,6 +393,7 @@ func auditStmt(target string, nodes []string) M {
 type fixture struct {
 	Name         string   `json:"name"`
 	Description  string   `json:"description"`
+	Type         string   `json:"type,omitempty"`
 	Requirements []string `json:"requirements"`
 	Invariants   []string `json:"invariants"`
 	Expect       M        `json:"expect"`

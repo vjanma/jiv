@@ -16,9 +16,16 @@ import (
 )
 
 // Fixture is one golden test vector (see DECISIONS.md D-09).
+//
+// Fixture classes. Ledger-envelope fixtures (class "") are judged against
+// the graph; verb-level fixtures (TypeVerb) carry a verb input and a caller
+// and are judged through the action registry.
+const TypeVerb = "verb"
+
 type Fixture struct {
 	Name        string            `json:"name"`
 	Description string            `json:"description"`
+	Type        string            `json:"type,omitempty"`
 	Invariants  []string          `json:"invariants"`
 	Expect      Expect            `json:"expect"`
 	Keys        map[string]string `json:"keys"`
@@ -39,6 +46,14 @@ type Expect struct {
 	OK     bool   `json:"ok"`
 	Error  string `json:"error,omitempty"`
 	Status string `json:"status,omitempty"`
+
+	// Verb-level assertions (TypeVerb), enforced by the verb checker.
+	Record   string         `json:"record,omitempty"`
+	Redacted []string       `json:"redacted,omitempty"`
+	Contains []string       `json:"contains,omitempty"`
+	ChainMin int            `json:"chain_min,omitempty"`
+	Fields   map[string]any `json:"fields,omitempty"`
+	Audit    bool           `json:"audit,omitempty"`
 }
 
 // Result is what the checker did with the input.
@@ -147,6 +162,20 @@ func RunAll(t *testing.T, c Checker) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// A checker may declare the fixture classes it judges; anything else is
+	// skipped, visibly — skipped is not passed.
+	if h, ok := c.(interface{ Handles(*Fixture) bool }); ok {
+		var filtered []*Fixture
+		for _, f := range fx {
+			if h.Handles(f) {
+				filtered = append(filtered, f)
+			}
+		}
+		if skipped := len(fx) - len(filtered); skipped > 0 {
+			t.Logf("skipped %d fixtures outside this checker's class", skipped)
+		}
+		fx = filtered
+	}
 	for _, f := range fx {
 		f := f
 		t.Run(f.Name, func(t *testing.T) {
@@ -156,7 +185,10 @@ func RunAll(t *testing.T, c Checker) {
 			}
 		})
 	}
-	outs, _ := Report(c)
+	outs := make([]Outcome, 0, len(fx))
+	for _, f := range fx {
+		outs = append(outs, Judge(f, c.Run(f)))
+	}
 	inv := ByInvariant(outs)
 	keys := make([]string, 0, len(inv))
 	for k := range inv {
