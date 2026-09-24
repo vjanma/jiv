@@ -1,6 +1,10 @@
 {
   "name": "stale-base",
   "description": "An admission for a claim whose base tree differs from the durable line's tree is rejected as stale (FR-504).",
+  "requirements": [
+    "G-3",
+    "FR-504"
+  ],
   "invariants": [
     "G-3"
   ],

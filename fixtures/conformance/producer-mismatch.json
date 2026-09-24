@@ -1,6 +1,10 @@
 {
   "name": "producer-mismatch",
   "description": "A claim whose producer differs from the attempt's producer is rejected; a second producer must open a child attempt (FR-206).",
+  "requirements": [
+    "G-1",
+    "FR-206"
+  ],
   "invariants": [
     "G-1"
   ],

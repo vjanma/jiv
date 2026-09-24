@@ -1,6 +1,11 @@
 {
   "name": "valid-lease",
   "description": "A lease held by an existing intent is accepted (FR-103).",
+  "requirements": [
+    "G-7",
+    "G-8",
+    "FR-103"
+  ],
   "invariants": [
     "G-7",
     "G-8"

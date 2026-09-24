@@ -1,6 +1,10 @@
 {
   "name": "valid-policy-node",
   "description": "A policy node signed by the identity named in signed_by is accepted.",
+  "requirements": [
+    "G-7",
+    "G-8"
+  ],
   "invariants": [
     "G-7",
     "G-8"

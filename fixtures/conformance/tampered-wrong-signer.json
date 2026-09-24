@@ -1,6 +1,9 @@
 {
   "name": "tampered-wrong-signer",
   "description": "A claim signed by an identity other than its producer is rejected (D-10).",
+  "requirements": [
+    "G-7"
+  ],
   "invariants": [
     "G-7"
   ],

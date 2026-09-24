@@ -1,6 +1,11 @@
 {
   "name": "valid-event",
   "description": "An allowlisted action-evidence event for an attempt is accepted (FR-203, Article XII).",
+  "requirements": [
+    "G-8",
+    "FR-203",
+    "ART-XII"
+  ],
   "invariants": [
     "G-8"
   ],

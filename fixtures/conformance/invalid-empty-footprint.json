@@ -1,6 +1,10 @@
 {
   "name": "invalid-empty-footprint",
   "description": "An intent with an empty footprint is rejected (E_FOOTPRINT_EMPTY collapses to schema rejection at the ledger).",
+  "requirements": [
+    "G-8",
+    "VC-1"
+  ],
   "invariants": [
     "G-8"
   ],

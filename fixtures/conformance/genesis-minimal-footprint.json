@@ -1,0 +1,34 @@
+{
+  "name": "genesis-minimal-footprint",
+  "description": "A genesis intent with a single-pattern footprint is accepted; the smallest valid footprint.",
+  "requirements": [
+    "G-7",
+    "G-8"
+  ],
+  "invariants": [
+    "G-7",
+    "G-8"
+  ],
+  "expect": {
+    "ok": true
+  },
+  "keys": {
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "1111111111111111111111111111111111111111"
+  },
+  "ledger": null,
+  "input": {
+    "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzcmMvKioiXSwiZ29hbCI6InNpbmdsZSBzbWFsbCBzdGVwIiwicHJldiI6bnVsbCwicHJpbmNpcGFsIjoidXNlcjpmaXh0dXJlQGppdi5kZXYifSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vaml2LmRldi9pbnRlbnQvdjAiLCJzdWJqZWN0IjpbeyJkaWdlc3QiOnsic2hhMjU2IjoiZjMyZjYyNjU2ODM3MDgwNDIzODZhNzE5YTRhZWMzZjE4MjMwYWVlNWZlMzBiYWUyYTljMzExODY0YWY4MWI5YyJ9LCJuYW1lIjoiZ29hbCJ9XX0=",
+    "payloadType": "application/vnd.in-toto+json",
+    "signatures": [
+      {
+        "keyid": "user:fixture@jiv.dev",
+        "sig": "ZQm7eoC9ErNFD+4Y3qorvzV/27DRKYIUP1GMIAHQCfzOl6E1851ZoLp/7f/RyS8goC8MtpFgs+Xa5leQ9QwjAQ=="
+      }
+    ]
+  }
+}

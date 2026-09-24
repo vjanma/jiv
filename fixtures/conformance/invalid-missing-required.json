@@ -1,6 +1,10 @@
 {
   "name": "invalid-missing-required",
   "description": "An intent without a principal is rejected (FR-101).",
+  "requirements": [
+    "G-8",
+    "FR-101"
+  ],
   "invariants": [
     "G-8"
   ],

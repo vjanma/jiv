@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      # internal/verbs tests shell out to `git commit-tree`, which refuses to
+      # run without an author identity; runners have none configured.
+      - name: Configure git identity for tests
+        run: |
+          git config --global user.name "jiv-ci"
+          git config --global user.email "jiv-ci@example.com"
+
+      - name: Build
+        run: go build ./...
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test (includes the contracts freeze gate)
+        run: go test ./...
+
+      - name: Spec audit (requirements.yaml quotes + coverage)
+        run: go run ./cmd/jivaudit
+
+      - name: Conformance run (fresh binary)
+        run: |
+          go build -o /tmp/jiv ./cmd/jiv
+          go run ./cmd/jivconf --bin /tmp/jiv \
+            --fixtures fixtures/conformance \
+            --requirements requirements.yaml

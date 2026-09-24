@@ -1,6 +1,10 @@
 {
   "name": "invalid-empty-claim",
   "description": "A claim whose candidate tree equals its base tree is rejected (FR-305, G-1).",
+  "requirements": [
+    "G-1",
+    "FR-305"
+  ],
   "invariants": [
     "G-1"
   ],

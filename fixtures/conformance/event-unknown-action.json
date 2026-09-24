@@ -1,6 +1,9 @@
 {
   "name": "event-unknown-action",
   "description": "A state-change event with an action outside the closed set is rejected (D-14, state machines).",
+  "requirements": [
+    "G-8"
+  ],
   "invariants": [
     "G-8"
   ],

@@ -1,6 +1,10 @@
 {
   "name": "tampered-unknown-signer",
   "description": "A node signed by a key the ledger does not know is rejected (Article VII).",
+  "requirements": [
+    "G-7",
+    "ART-VII"
+  ],
   "invariants": [
     "G-7"
   ],

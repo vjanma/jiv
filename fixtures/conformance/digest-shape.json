@@ -1,6 +1,10 @@
 {
   "name": "digest-shape",
   "description": "A bare-string digest is rejected; digests are {kind, value} pairs (Article VIII).",
+  "requirements": [
+    "G-8",
+    "ART-VIII"
+  ],
   "invariants": [
     "G-8"
   ],

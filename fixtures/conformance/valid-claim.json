@@ -1,6 +1,11 @@
 {
   "name": "valid-claim",
   "description": "A claim with one from, one serves, one base and one candidate that differ is accepted (G-1).",
+  "requirements": [
+    "G-1",
+    "G-7",
+    "G-8"
+  ],
   "invariants": [
     "G-1",
     "G-7",

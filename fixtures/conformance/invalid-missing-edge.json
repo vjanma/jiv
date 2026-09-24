@@ -1,6 +1,9 @@
 {
   "name": "invalid-missing-edge",
   "description": "A claim whose from edge targets an attempt not in the ledger is rejected (G-1).",
+  "requirements": [
+    "G-1"
+  ],
   "invariants": [
     "G-1"
   ],

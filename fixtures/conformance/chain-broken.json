@@ -1,6 +1,10 @@
 {
   "name": "chain-broken",
   "description": "A node whose prev is not the ledger head is rejected (G-7, NFR-03).",
+  "requirements": [
+    "G-7",
+    "NFR-03"
+  ],
   "invariants": [
     "G-7"
   ],

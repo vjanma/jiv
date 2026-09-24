@@ -1,6 +1,10 @@
 {
   "name": "valid-supersedes",
   "description": "A claim superseding an existing claim on the same attempt is accepted (FR-306).",
+  "requirements": [
+    "G-6",
+    "FR-306"
+  ],
   "invariants": [
     "G-6"
   ],

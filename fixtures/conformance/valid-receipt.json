@@ -1,6 +1,10 @@
 {
   "name": "valid-receipt",
   "description": "A receipt from a verifier distinct from the producer, attesting an existing claim, is accepted (G-2).",
+  "requirements": [
+    "G-2",
+    "G-7"
+  ],
   "invariants": [
     "G-2",
     "G-7"

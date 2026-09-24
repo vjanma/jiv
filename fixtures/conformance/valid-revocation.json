@@ -1,6 +1,11 @@
 {
   "name": "valid-revocation",
   "description": "A revocation of an existing admission via an existing revert claim is accepted (FR-603).",
+  "requirements": [
+    "G-6",
+    "G-7",
+    "FR-603"
+  ],
   "invariants": [
     "G-6",
     "G-7"
