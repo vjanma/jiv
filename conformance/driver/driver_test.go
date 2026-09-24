@@ -36,13 +36,21 @@ printf '{"code":"E_NOT_IMPLEMENTED"}'
 exit 1
 `
 
-// fakeBinary emulates the jiv CLI contract for the genesis flow: init and
-// version succeed, intend echoes a record (or returns E_SCHEMA when the
-// input carries the marker field "bad"), admin is unknown.
+// fakeBinary emulates the jiv CLI contract for the genesis and seeded
+// flows: init and version succeed, admin append-envelope accepts every
+// envelope, intend echoes a record (or returns E_SCHEMA when the input
+// carries the marker field "bad").
 const fakeBinary = `#!/bin/sh
 case "$1" in
 	init) echo '{}'; exit 0 ;;
 	version) echo '{"jiv":"v0","spec":"draft 0.2","build":"fake"}'; exit 0 ;;
+	admin)
+		if [ "$2" = "append-envelope" ]; then
+			cat > /dev/null
+			printf '{"node_id":"sha256:seeded","kind":"intent","seq":1,"seeded":true,"raw":false}'
+			exit 0
+		fi
+		;;
 	intend)
 		input=$(cat)
 		case "$input" in
@@ -234,6 +242,117 @@ func TestDriverGenesisFlowAgainstFakeBinary(t *testing.T) {
 	}
 }
 
+// intentStatementPayload builds an intent in-toto statement for the driver
+// tests; the fake binary ignores signatures, the driver reads only the
+// predicate fields.
+func intentStatementPayload(goal, parent string) []byte {
+	pred := map[string]any{
+		"goal":      goal,
+		"footprint": []any{"src/**"},
+		"external":  []any{},
+		"principal": "user:fixture@jiv.dev",
+		"created":   "2026-09-03T10:00:00Z",
+	}
+	if parent != "" {
+		pred["parent"] = parent
+	}
+	stmt := map[string]any{
+		"_type":         "https://in-toto.io/Statement/v1",
+		"predicateType": "https://jiv.dev/intent/v0",
+		"predicate":     pred,
+	}
+	b, err := json.Marshal(stmt)
+	if err != nil {
+		panic(err)
+	}
+	return b
+}
+
+// seededFixture writes a fixture with a two-envelope ledger prefix; the
+// input is a child intent naming a parent, so the seeded flow exercises an
+// edge into the prefix.
+func seededFixture(t *testing.T, dir, name string, reqs []string, expect string) {
+	t.Helper()
+	envelope := func(goal string) json.RawMessage {
+		return json.RawMessage(fmtEnvelope(intentStatementPayload(goal, "")))
+	}
+	input := fmtEnvelope(intentStatementPayload("child goal", "sha256:"+strings.Repeat("ab", 32)))
+	fx := map[string]any{
+		"name":         name,
+		"description":  "driver seeded-flow test fixture",
+		"requirements": reqs,
+		"expect":       json.RawMessage(expect),
+		"keys":         map[string]string{"user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="},
+		"now":          "2026-09-03T12:00:00Z",
+		"ledger":       []json.RawMessage{envelope("seed a"), envelope("seed b")},
+		"input":        json.RawMessage(input),
+	}
+	b, err := json.Marshal(fx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, name+".json"), b, 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestDriverSeededFlowAgainstFakeBinary: a ledger-prefix fixture is seeded
+// through the binary's admin append-envelope and then driven — the first
+// use of the seed path.
+func TestDriverSeededFlowAgainstFakeBinary(t *testing.T) {
+	dir := t.TempDir()
+	bin := writeExecutable(t, dir, "jiv-fake", fakeBinary)
+	fxDir := filepath.Join(dir, "fixtures")
+	if err := os.MkdirAll(fxDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	seededFixture(t, fxDir, "fake-seeded-child", []string{"G-7"}, `{"ok": true}`)
+	reqs := writeRequirements(t, dir)
+
+	rep, err := Run(Options{Bin: bin, FixturesDir: fxDir, RequirementsPath: reqs})
+	if err != nil {
+		t.Fatalf("harness error: %v", err)
+	}
+	if rep.Summary.Pass != 1 || rep.Summary.Fail != 0 || rep.Summary.Excluded != 0 {
+		t.Fatalf("want 1 pass / 0 fail / 0 excluded, got %+v", rep.Summary)
+	}
+}
+
+// TestSeedRejectionIsELEDGERSetup: a binary that cannot seed produces the
+// E_LEDGER_SETUP setup failure — recorded as a fail (the run is not green)
+// whose reason names the setup failure, distinctly from a fixture-verdict
+// mismatch.
+func TestSeedRejectionIsELEDGERSetup(t *testing.T) {
+	dir := t.TempDir()
+	bin := writeExecutable(t, dir, "jiv-stub", stubBinary)
+	fxDir := filepath.Join(dir, "fixtures")
+	if err := os.MkdirAll(fxDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	seededFixture(t, fxDir, "fake-seeded-refused", []string{"G-7"}, `{"ok": true}`)
+	reqs := writeRequirements(t, dir)
+
+	rep, err := Run(Options{Bin: bin, FixturesDir: fxDir, RequirementsPath: reqs})
+	if err != nil {
+		t.Fatalf("harness error: %v", err)
+	}
+	if rep.Summary.Fail != 1 || rep.Summary.Pass != 0 || rep.Summary.Excluded != 0 {
+		t.Fatalf("want 1 fail / 0 pass / 0 excluded, got %+v", rep.Summary)
+	}
+	seen := 0
+	for _, row := range rep.Requirements {
+		for _, fx := range row.Fixtures {
+			seen++
+			if !strings.Contains(fx.Reason, "E_LEDGER_SETUP") {
+				t.Errorf("seed rejection reason does not name E_LEDGER_SETUP: %s", fx.Reason)
+			}
+		}
+	}
+	if seen != 1 {
+		t.Fatalf("want 1 fixture row, got %d", seen)
+	}
+}
+
 // TestExpectedFailureClass: a failing fixture whose requirement declares an
 // expected_failure reports expected_failure, not fail, and does not fail the
 // run.
@@ -289,10 +408,10 @@ func TestJudgeRules(t *testing.T) {
 	}
 }
 
-// TestTranslateGenesisStripsRunnerFields: the translated verb input must not
+// TestTranslateIntentStripsRunnerFields: the translated verb input must not
 // carry principal/created/prev (the binary owns those), and must keep
 // everything else — including fields a conforming binary must reject.
-func TestTranslateGenesisStripsRunnerFields(t *testing.T) {
+func TestTranslateIntentStripsRunnerFields(t *testing.T) {
 	predicate := map[string]any{
 		"goal":      "g",
 		"footprint": []string{"src/**"},
@@ -313,7 +432,7 @@ func TestTranslateGenesisStripsRunnerFields(t *testing.T) {
 	}
 	f := &Fixture{Now: "2026-09-03T12:00:00Z", Input: json.RawMessage(fmtEnvelope(payload))}
 
-	verb, stdin, principal, err := translateGenesis(f)
+	verb, stdin, principal, err := translateIntent(f)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -165,6 +165,20 @@ func (s *Store) Append(ctx context.Context, e Entry) (Row, error) {
 			"every node is content-addressed (graph model, G-7); a mismatch means the bytes or the id were altered",
 			"recompute the id from the canonical statement before appending")
 	}
+	return s.appendRow(ctx, e, false)
+}
+
+// AppendRaw records one node bypassing the checked Append's guards — no
+// digest check, no prev-head check. It is the admin seed path for
+// constructing invalid stored states (NFR-02 corruption fixtures,
+// QUESTIONS.md Q10); the append-only triggers and the chain-hash
+// bookkeeping still hold, so the next open refuses the ledger naming the
+// first bad sequence.
+func (s *Store) AppendRaw(ctx context.Context, e Entry) (Row, error) {
+	return s.appendRow(ctx, e, true)
+}
+
+func (s *Store) appendRow(ctx context.Context, e Entry, raw bool) (Row, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return Row{}, errs.Internal(err)
@@ -176,7 +190,7 @@ func (s *Store) Append(ctx context.Context, e Entry) (Row, error) {
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return Row{}, errs.Internal(err)
 	}
-	if e.Prev != head.ID {
+	if !raw && e.Prev != head.ID {
 		return Row{}, errs.New("E_CHAIN_BROKEN",
 			"node's prev does not name the ledger head",
 			fmt.Sprintf("prev %q, head %q", e.Prev, head.ID),

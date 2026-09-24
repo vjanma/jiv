@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"jiv.dev/jiv/internal/canon"
@@ -217,6 +218,44 @@ func TestScanByKind(t *testing.T) {
 	_ = s.Scan(context.Background(), "claim", func(r Row) error { n++; return nil })
 	if n != 0 {
 		t.Fatal("scan by kind leaked other kinds")
+	}
+}
+
+// TestAppendRawBypassesChecks: the raw admin seed path records rows the
+// checked Append refuses — an id that is not the digest of the statement, a
+// prev that is not the head — and the head still advances; the next open
+// refuses the ledger naming the first bad sequence (NFR-02's
+// corruption-injection convention, QUESTIONS.md Q10).
+func TestAppendRawBypassesChecks(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "ledger.db")
+	s, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, b := stmt(t, "", 0)
+	if _, err := s.Append(ctx, Entry{ID: id, Kind: "intent", Prev: "", Envelope: []byte(`{}`), Statement: b, Created: "2026-09-03T10:00:00Z"}); err != nil {
+		t.Fatalf("checked append: %v", err)
+	}
+	badID := "sha256:" + strings.Repeat("dead", 16)
+	_, b2 := stmt(t, "sha256:"+strings.Repeat("beef", 16), 1)
+	row, err := s.AppendRaw(ctx, Entry{ID: badID, Kind: "intent", Prev: "sha256:" + strings.Repeat("beef", 16), Envelope: []byte(`{}`), Statement: b2, Created: "2026-09-03T10:05:00Z"})
+	if err != nil {
+		t.Fatalf("raw append refused: %v", err)
+	}
+	if row.Seq != 2 {
+		t.Fatalf("raw row seq = %d, want 2", row.Seq)
+	}
+	head, err := s.Head(ctx)
+	if err != nil || head.ID != badID || head.Seq != 2 {
+		t.Fatalf("head after raw append: %+v %v", head, err)
+	}
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
+	_, err = Open(path)
+	if !errs.Is(err, "E_CORRUPT") {
+		t.Fatalf("want E_CORRUPT on reopen, got %v", err)
 	}
 }
 
