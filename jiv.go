@@ -25,9 +25,10 @@
 // code, message, what_failed, why, example — travel unchanged across every
 // jiv surface (FR-802).
 //
-// Compare and Revoke are registered stubs in this build: calling them
-// returns E_NOT_IMPLEMENTED naming the spec task, never a guess
-// (Article VII). The generated HTTP client is a follow-up within WS9.
+// Revoke is a registered stub in this build: calling it returns
+// E_NOT_IMPLEMENTED naming the spec task, never a guess (Article VII).
+// compare is real since T-51. The generated HTTP client is a follow-up
+// within WS9.
 //
 // # Stability
 //
