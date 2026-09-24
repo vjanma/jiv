@@ -28,30 +28,29 @@ type ClaimIn struct {
 
 // ClaimOut is the output of jiv claim.
 type ClaimOut struct {
-	Claim          string         `json:"claim"`
-	Intent         string         `json:"intent"`
-	Attempt        string         `json:"attempt"`
-	Producer       string         `json:"producer"`
-	Base           TreeRefOut     `json:"base"`
-	Candidate      TreeRefOut     `json:"candidate"`
-	ChangedPaths   []string       `json:"changed_paths"`
-	Lines          int            `json:"lines_changed"`
-	Coverage       string         `json:"coverage"`
-	Authorship     string         `json:"authorship"`
-	Siblings       []string       `json:"siblings"`
-	SiblingsWhy    string         `json:"siblings_empty_because,omitempty"`
-	Supersedes     string         `json:"supersedes,omitempty"`
-	TreeRef        string         `json:"tree_ref"`
-	Expires        string         `json:"expires"`
-	Rationale      []string       `json:"rationale"`
-	RationaleWhy   string         `json:"rationale_empty_because,omitempty"`
-	EventsEvidence string         `json:"events_evidence,omitempty"`
-	Stamped        *digest.Digest `json:"commit,omitempty"`
-	Trailer        string         `json:"trailer,omitempty"`
-	State          string         `json:"state"`
-	Fulfills       bool           `json:"fulfills"`
-	Created        string         `json:"created"`
-	Swept          []string       `json:"swept_expired_refs"`
+	Claim        string         `json:"claim"`
+	Intent       string         `json:"intent"`
+	Attempt      string         `json:"attempt"`
+	Producer     string         `json:"producer"`
+	Base         TreeRefOut     `json:"base"`
+	Candidate    TreeRefOut     `json:"candidate"`
+	ChangedPaths []string       `json:"changed_paths"`
+	Lines        int            `json:"lines_changed"`
+	Coverage     string         `json:"coverage"`
+	Authorship   string         `json:"authorship"`
+	Siblings     []string       `json:"siblings"`
+	SiblingsWhy  string         `json:"siblings_empty_because,omitempty"`
+	Supersedes   string         `json:"supersedes,omitempty"`
+	TreeRef      string         `json:"tree_ref"`
+	Expires      string         `json:"expires"`
+	Rationale    []string       `json:"rationale"`
+	RationaleWhy string         `json:"rationale_empty_because,omitempty"`
+	Stamped      *digest.Digest `json:"commit,omitempty"`
+	Trailer      string         `json:"trailer,omitempty"`
+	State        string         `json:"state"`
+	Fulfills     bool           `json:"fulfills"`
+	Created      string         `json:"created"`
+	Swept        []string       `json:"swept_expired_refs"`
 }
 
 const exClaim = `jiv claim --attempt <attempt-id> --stamp`
@@ -171,18 +170,18 @@ func runClaim(c *action.Call, in ClaimIn) (ClaimOut, error) {
 	}
 	authorship := authorshipFromHunks(hunks, changed, class)
 	// Trace capture (C-4, by default): the allowlisted event stream is
-	// persisted as an evidence blob — the projected shape only.
-	eventsEvidence := ""
+	// persisted as an evidence blob — the projected shape only. The blob is
+	// content-addressed in the evidence store; surfacing it on a frozen
+	// surface (claim statement or OpenAPI output) needs a contracts
+	// revision, so it is recorded, not yet referenced (QUESTIONS.md O4).
 	if len(events) > 0 {
 		raw, err := json.Marshal(events)
 		if err != nil {
 			return ClaimOut{}, errs.Internal(err)
 		}
-		d, err := r.WriteEvidence(raw)
-		if err != nil {
+		if _, err := r.WriteEvidence(raw); err != nil {
 			return ClaimOut{}, err
 		}
-		eventsEvidence = d.String()
 	}
 	// Rationale (C-4): producer-supplied text as a blob; adapter-extracted when a host supplies it.
 	rationale := []map[string]any{}
@@ -269,7 +268,7 @@ func runClaim(c *action.Call, in ClaimIn) (ClaimOut, error) {
 		Base: TreeRefOut{Tree: base}, Candidate: TreeRefOut{Tree: candidate},
 		ChangedPaths: changed, Lines: lines, Coverage: coverage, Authorship: class + " (" + coverage + ")",
 		Siblings: siblings, Supersedes: supersedes, TreeRef: ref, Expires: expires,
-		Rationale: orEmpty(rationaleDigests), EventsEvidence: eventsEvidence, State: "recorded", Fulfills: in.Fulfills, Created: n.Created,
+		Rationale: orEmpty(rationaleDigests), State: "recorded", Fulfills: in.Fulfills, Created: n.Created,
 		Swept: orEmpty(swept),
 	}
 	if c := digestFrom(baseMap["commit"]); !c.IsZero() {

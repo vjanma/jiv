@@ -8,6 +8,8 @@ package verbs
 import (
 	"context"
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -119,15 +121,30 @@ func TestCodexSDKClaimEventsAndRationale(t *testing.T) {
 
 	// Trace capture: the allowlisted event stream is persisted as evidence,
 	// projected onto host.Event fields only. argv, stdout tails and reasoning
-	// are dropped at the boundary and absent from the ledger (AC-4).
-	eventsEvidence, ok := claim["events_evidence"].(string)
-	if !ok || eventsEvidence == "" {
-		t.Fatalf("claim output carries no events evidence: %v", claim)
-	}
-	kind, value, _ := strings.Cut(eventsEvidence, ":")
-	raw, err := h.repo.ReadEvidence(digest.Digest{Kind: kind, Value: value})
+	// are dropped at the boundary and absent from the ledger (AC-4). The blob
+	// lives in the evidence store by content address — no frozen surface
+	// references it yet (QUESTIONS.md O4), so scan the store for it.
+	entries, err := os.ReadDir(filepath.Join(h.repo.JivDir, "evidence"))
 	if err != nil {
-		t.Fatalf("ReadEvidence(events): %v", err)
+		t.Fatal(err)
+	}
+	var raw []byte
+	found := false
+	for _, e := range entries {
+		b, err := os.ReadFile(filepath.Join(h.repo.JivDir, "evidence", e.Name()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var candidate []map[string]any
+		if json.Unmarshal(b, &candidate) == nil && len(candidate) > 0 {
+			if _, ok := candidate[0]["seq"]; ok {
+				raw, found = b, true
+				break
+			}
+		}
+	}
+	if !found {
+		t.Fatal("no persisted events evidence blob in the evidence store")
 	}
 	var projected []map[string]any
 	if err := json.Unmarshal(raw, &projected); err != nil {

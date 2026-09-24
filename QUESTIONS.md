@@ -41,23 +41,24 @@ file with a working reading and a resolution condition.
 - **Resolves when:** real recorded sessions can be added under
   `fixtures/codex/` alongside the synthetic ones.
 
-## O4 — Frozen OpenAPI revision: ClaimOut `events_evidence`
+## O4 — Surfacing trace-capture evidence: which frozen surface, if any
 
 - **What is known:** trace capture (C-4) persists the allowlisted event
-  stream as an evidence blob and the claim output surfaces its digest as
-  `events_evidence`. The node schema cannot carry the reference —
-  `schemas/claim-v0.json` is frozen with `additionalProperties: false` —
-  so the field exists only on the verb output, which makes it a revision
-  to the frozen `contracts/http/openapi.yaml`.
-- **What was done:** the reconciliation the freeze rule itself prescribes
-  (contracts/README.md: "land the change with a version bump and a
-  change-log entry"): the field is added as optional/omitempty — additive,
-  no request change, no new endpoint — with the version bumped to
-  `contracts-v0.1` and a change-log entry naming this question.
-- **Resolves when:** the orchestrator signs off on (or reverts) the
-  contracts-v0.1 bump. A revert is one commit: drop the field from
-  ClaimOut, the YAML property, and the claim.go evidence surfacing — the
-  blob persistence itself is independent.
+  stream as an evidence blob when the source supplies one. The node schema
+  cannot carry a reference — `schemas/claim-v0.json` is frozen with
+  `additionalProperties: false` — so the blob is recorded, not yet
+  referenced: discoverable only by scanning the evidence store. Surfacing
+  it on the claim output is a revision to the frozen `contracts/http/
+  openapi.yaml`, which moves only with a version bump and consumer
+  sign-off (the contracts-v0.2 precedent, PR #6).
+- **Working reading:** PR 2 persists the blob and nothing more; surfacing
+  is deferred until the admin/why surface (T-50 territory) or a
+  contracts-v0.3 entry names a home for it. A first attempt surfacing it
+  as `events_evidence` on ClaimOut was withdrawn in this PR in favor of
+  not revising a frozen contract inside an adapter task.
+- **Resolves when:** the orchestrator (or a follow-up task) decides the
+  surface — claim output field, `why` output, or receipt-side — and the
+  corresponding contracts entry lands with its version bump.
 
 ## Dispatch discrepancies (recorded, not reopened)
 
