@@ -41,6 +41,24 @@ file with a working reading and a resolution condition.
 - **Resolves when:** real recorded sessions can be added under
   `fixtures/codex/` alongside the synthetic ones.
 
+## O4 — Frozen OpenAPI revision: ClaimOut `events_evidence`
+
+- **What is known:** trace capture (C-4) persists the allowlisted event
+  stream as an evidence blob and the claim output surfaces its digest as
+  `events_evidence`. The node schema cannot carry the reference —
+  `schemas/claim-v0.json` is frozen with `additionalProperties: false` —
+  so the field exists only on the verb output, which makes it a revision
+  to the frozen `contracts/http/openapi.yaml`.
+- **What was done:** the reconciliation the freeze rule itself prescribes
+  (contracts/README.md: "land the change with a version bump and a
+  change-log entry"): the field is added as optional/omitempty — additive,
+  no request change, no new endpoint — with the version bumped to
+  `contracts-v0.1` and a change-log entry naming this question.
+- **Resolves when:** the orchestrator signs off on (or reverts) the
+  contracts-v0.1 bump. A revert is one commit: drop the field from
+  ClaimOut, the YAML property, and the claim.go evidence surfacing — the
+  blob persistence itself is independent.
+
 ## Dispatch discrepancies (recorded, not reopened)
 
 1. **Draft 0.3 vs Draft 0.2** — same as O1 above; the dispatch's citation could
