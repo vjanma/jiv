@@ -178,10 +178,11 @@ func TestQuickstart(t *testing.T) {
 	if err := h.repo.Ledger.Verify(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	// Stubs teach.
-	if _, err := h.run("compare", CompareIn{Claims: []string{C}}); !errs.Is(err, "E_NOT_IMPLEMENTED") {
+	// compare is real now: one claim is not a comparison (FR-704).
+	if _, err := h.run("compare", CompareIn{Claims: []string{C}}); !errs.Is(err, "E_SCHEMA") {
 		t.Fatalf("compare: %v", err)
 	}
+	// Stubs teach.
 	if _, err := h.run("revoke", RevokeIn{Claim: C}); !errs.Is(err, "E_NOT_IMPLEMENTED") {
 		t.Fatalf("revoke: %v", err)
 	}

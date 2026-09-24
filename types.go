@@ -109,10 +109,10 @@ type GapOut = verbs.GapOut
 // ---- compare (FR-704) ----
 
 // CompareInput is the input of [Client.Compare]: two or more claims to
-// align. The verb is a stub in this build (E_NOT_IMPLEMENTED, T-51).
+// align. Real since T-51 (FR-704); fewer than two claims is E_SCHEMA.
 type CompareInput = verbs.CompareIn
 
-// CompareOutput is the aligned comparison. The verb is a stub in this build.
+// CompareOutput is the aligned comparison (FR-704).
 type CompareOutput = verbs.CompareOut
 
 // ---- admit (FR-503..508) ----

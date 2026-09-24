@@ -387,7 +387,7 @@ requirements:
     keyword: shall
     class: must
     kind: fixture
-    fixtures: []
+    fixtures: [compare-siblings, compare-budget]
   - id: FR-801
     family: functional
     chapter: requirements
@@ -959,7 +959,7 @@ requirements:
     keyword: imperative
     class: must
     kind: fixture
-    fixtures: []
+    fixtures: [compare-siblings, compare-budget]
   - id: VC-6
     family: verb-contract
     chapter: contracts

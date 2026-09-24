@@ -1,18 +1,3 @@
-# WS10.1 coverage baseline — grandfathered uncovered requirement ids.
-#
-# The coverage gate (cmd/jivaudit RunCoverage) requires every fixture-kind
-# requirement of class must or should to map to at least one fixture in
-# fixtures/conformance/. Ids listed here are exempt — they were uncovered
-# when the gate landed (WS10.1, 2026-09-24) and are grandfathered instead of
-# blocking. The baseline ONLY SHRINKS: an id that gains a fixture (or whose
-# requirement disappears) must be removed from this file, and the gate
-# flags it until that happens. New requirements are never added here.
-#
-# One id per line; blank lines and #-comments ignored. Derivation: the ids
-# in {fixture-kind must/should}  \ {ids referenced by any fixture}, in
-# requirements.yaml order.
-#
-
 FR-102
 FR-104
 FR-202
@@ -37,10 +22,8 @@ FR-507
 FR-508
 FR-601
 FR-602
-FR-704
 FR-801
 FR-802
-FR-803
 FR-804
 NFR-02
 NFR-04
@@ -72,7 +55,6 @@ PK-10
 VC-2
 VC-3
 VC-4
-VC-5
 VC-6
 VC-7
 VC-8
