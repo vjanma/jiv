@@ -471,6 +471,50 @@ func TestServer_TamperedTreeServedUnderReportedDigest(t *testing.T) {
 	}
 }
 
+// TestServer_TreesProjectionView pins the recorded tree projection the
+// github source resolves its base/candidate digests from: the digests served
+// are exactly the fixture's recorded words, tampered variant included — the
+// mismatch between that word and the served objects is the E_TREE_MISMATCH
+// input, so the view must repeat the recorded (pristine) digest verbatim.
+func TestServer_TreesProjectionView(t *testing.T) {
+	fs := loadAll(t)
+	s, err := codexfake.New(fs...)
+	if err != nil {
+		t.Fatalf("codexfake.New: %v", err)
+	}
+	t.Cleanup(s.Close)
+
+	for _, f := range fs {
+		resp, err := http.Get(s.URL() + f.TreesPath())
+		if err != nil {
+			t.Fatalf("GET %s: %v", f.TreesPath(), err)
+		}
+		body, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("GET %s: status %d", f.TreesPath(), resp.StatusCode)
+		}
+		var view map[string]string
+		if err := json.Unmarshal(body, &view); err != nil {
+			t.Fatalf("%s: trees view is not a JSON object: %v", f.Name, err)
+		}
+		base, err := f.ReportedBaseDigest()
+		if err != nil {
+			t.Fatal(err)
+		}
+		cand, err := f.ReportedCandidateDigest()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if view["base"] != base.String() {
+			t.Errorf("%s: trees view base = %q, want recorded %q", f.Name, view["base"], base.String())
+		}
+		if view["candidate"] != cand.String() {
+			t.Errorf("%s: trees view candidate = %q, want recorded %q", f.Name, view["candidate"], cand.String())
+		}
+	}
+}
+
 func TestServer_UnknownPaths404(t *testing.T) {
 	s, err := codexfake.New(loadAll(t)...)
 	if err != nil {

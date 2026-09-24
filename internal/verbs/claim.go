@@ -2,6 +2,7 @@ package verbs
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"strings"
@@ -188,6 +189,20 @@ func runClaim(c *action.Call, in ClaimIn) (ClaimOut, error) {
 	case coveredCount > 0:
 		authorshipOut = "mixed"
 	}
+	// Trace capture (C-4, by default): the allowlisted event stream is
+	// persisted as an evidence blob — the projected shape only. The blob is
+	// content-addressed in the evidence store; surfacing it on a frozen
+	// surface (claim statement or OpenAPI output) needs a contracts
+	// revision, so it is recorded, not yet referenced (QUESTIONS.md O4).
+	if len(events) > 0 {
+		raw, err := json.Marshal(events)
+		if err != nil {
+			return ClaimOut{}, errs.Internal(err)
+		}
+		if _, err := r.WriteEvidence(raw); err != nil {
+			return ClaimOut{}, err
+		}
+	}
 	// Rationale (C-4): producer-supplied text as a blob; adapter-extracted when a host supplies it.
 	rationale := []map[string]any{}
 	var rationaleDigests []string
@@ -206,6 +221,18 @@ func runClaim(c *action.Call, in ClaimIn) (ClaimOut, error) {
 		}
 		rationale = append(rationale, map[string]any{"kind": "assertion", "source": "producer-supplied", "blob": d})
 		rationaleDigests = append(rationaleDigests, d.String())
+	}
+	// C-4's second source, labelled: the host's final assistant message,
+	// extracted by the adapter — the first host that can supply one.
+	if re, ok := adapter.(host.RationaleExtractor); ok {
+		if extracted, ok := re.RationaleText(h); ok && strings.TrimSpace(extracted) != "" {
+			d, err := r.WriteEvidence([]byte(extracted))
+			if err != nil {
+				return ClaimOut{}, err
+			}
+			rationale = append(rationale, map[string]any{"kind": "assertion", "source": "adapter-extracted", "blob": d})
+			rationaleDigests = append(rationaleDigests, d.String())
+		}
 	}
 	// Siblings: claims for the same intent from other attempts; supersedes: the latest claim from this attempt.
 	siblings := []string{}

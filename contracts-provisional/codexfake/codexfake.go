@@ -107,6 +107,16 @@ func (f *Fixture) EventsPath() (string, bool) {
 	return f.MetadataPath() + "/events", true
 }
 
+// TreesPath is the vendor URL path for the recorded tree projection: the
+// base and candidate root digests the vendor's git projection reports. The
+// product (GitHub PR) surface exposes no tree digests in its task metadata —
+// they are observed through the git projection, and this path is the
+// double's recording of that view. All surfaces serve it; only the github
+// source needs it.
+func (f *Fixture) TreesPath() string {
+	return f.MetadataPath() + "/trees"
+}
+
 // ReportedBaseDigest is the digest the vendor metadata claims for the base
 // tree — the word the adapter verifies fetched objects against.
 func (f *Fixture) ReportedBaseDigest() (digest.Digest, error) {
@@ -432,6 +442,18 @@ func New(fixtures ...*Fixture) (*Server, error) {
 			w.Header().Set("Content-Type", "application/x-ndjson")
 			w.WriteHeader(http.StatusOK)
 			_, _ = w.Write(buf.Bytes())
+		})
+	}
+	for _, f := range byPath {
+		mux.HandleFunc("GET "+f.TreesPath(), func(w http.ResponseWriter, _ *http.Request) {
+			view, err := json.Marshal(map[string]string{"base": f.Trees.Base.Digest, "candidate": f.Trees.Candidate.Digest})
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write(view)
 		})
 	}
 	mux.HandleFunc("GET /objects/{hex}", func(w http.ResponseWriter, r *http.Request) {
