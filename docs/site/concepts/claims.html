@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>jiv — claims</title>
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<nav class="top"><div class="wrap">
+  <span class="brand">jiv</span>
+  <a href="../index.html">Quickstart</a>
+  <a href="ledger.html">Ledger</a>
+  <a href="claims.html">Claims</a>
+  <a href="policy.html">Policy</a>
+  <a href="verification.html">Verification</a>
+  <a href="identity.html">Identity</a>
+  <a href="../../SPEC.html">Spec (draft 0.2)</a>
+</div></nav>
+
+<div class="wrap">
+<p class="breadcrumb"><a href="../index.html">jiv docs</a> › Claims</p>
+<h1>Claims</h1>
+<div class="maps-to"><span class="label">Maps to</span>
+<code>docs/SPEC.html</code> FR-301..FR-306 &middot; &ldquo;claim-v0&rdquo; data model &middot;
+claim state machine (Part III) &middot; decisions C-4, C-7</div>
+
+<p>A claim is the producer's statement: <em>an attempt serving this intent produced this candidate tree
+from this base</em>. It is a signed in-toto v1 statement (wrapped in DSSE) whose id is the digest of its
+canonical encoding, and once recorded it is immutable (FR-306, Article&nbsp;V).</p>
+
+<h2>What a claim records</h2>
+<ul>
+  <li><strong>Intent and attempt</strong> — the goal served, and the adopted workspace that produced the change (FR-301).</li>
+  <li><strong>Base and candidate trees</strong> — both as <code>{kind, value}</code> digests; a candidate equal to the base is rejected with <code>E_EMPTY_CLAIM</code> (FR-305).</li>
+  <li><strong>Producer</strong> — agent id, asserted model family and version, principal, delegation chain, host (FR-301).</li>
+  <li><strong>Authorship</strong> — a per-hunk class: <code>agent</code>, <code>human</code>, <code>human-edited</code>, or <code>unknown</code>. Hunks written where the adapter supplied no action events — the whole change under <code>tree-only</code> coverage — are classed <code>unknown</code>, never guessed (FR-304, FR-204).</li>
+  <li><strong>Rationale</strong> — references labelled <code>assertion</code>, each tagged with its source: <code>producer-supplied</code> text given at claim time, or <code>adapter-extracted</code> final assistant message. Never text jiv composes itself (decision C-4, FR-301).</li>
+  <li><strong>Siblings</strong> — other claims against the same intent, so reviewers can compare attempts (G-5, US-4).</li>
+</ul>
+
+<h2>Tree refs and expiry</h2>
+<p>Recording a claim writes the candidate tree into the content store under
+<code>refs/jiv/claims/&lt;id&gt;</code> with a TTL from policy, defaulting to 30 days (FR-303).
+Once a ref expires, <code>compare</code> and <code>adopt --from-claim</code> fail with
+<code>E_TREE_EXPIRED</code> — but <code>why</code> still answers from the ledger record (Part&nbsp;II
+edge cases; FR-303).</p>
+
+<h2>What <code>--stamp</code> writes to git</h2>
+<p><code>jiv claim --stamp</code> amends (or creates) the candidate commit so it carries exactly one
+jiv-written line, the <code>Jiv-Claim: &lt;digest&gt;</code> trailer (decision C-7 names it so it cannot
+collide with <code>Assisted-by</code>/<code>Generated-by</code> conventions). The trailer is the only
+git-history write jiv ever makes (Article&nbsp;I). In the quickstart transcript the stamped commit reads
+<code>make CSV parser streaming</code> plus that trailer — nothing else.</p>
+
+<h2>States a claim can take</h2>
+<p><code>recorded</code>, <code>verifying</code>, <code>verified</code>, <code>denied</code>,
+<code>routed</code>, <code>admitted</code>, <code>stale</code>, <code>lost</code>,
+<code>superseded</code>, <code>conflicted</code>, <code>revoked</code> (Part III, state machines).
+Two of these are honest-vocabulary states with teeth: the state the verification engine reports is
+always &ldquo;verified under policy <em>name</em>@<em>version</em>&rdquo; (FR-508), and a change to the
+durable line after recording marks a claim <code>stale</code> until a superseding claim is re-verified
+on the new base (FR-504).</p>
+
+<div class="in-this-build"><span class="label">In this build</span>
+<code>claim</code> works end to end with <code>--stamp</code>, <code>--fulfills</code> and
+<code>--rationale</code>; the quickstart transcript on the <a href="../index.html">landing page</a> shows
+a real one. Authorship is <code>unknown (tree-only)</code> in that transcript because the git-worktree
+adapter supplies no action events (FR-204). <code>revoke</code> (T-52, FR-601..603) and
+<code>adopt --from-claim</code> (T-53, FR-205) are stubs returning named errors, so the
+<code>conflicted</code> and <code>revoked</code> states are not yet reachable. See
+<code>STATUS.md</code>.</div>
+
+<footer>
+  Summarizes <a href="../../SPEC.html">docs/SPEC.html</a> (draft 0.2). Previous:
+  <a href="ledger.html">Ledger</a> · Next: <a href="policy.html">Policy</a>.
+</footer>
+</div>
+</body>
+</html>

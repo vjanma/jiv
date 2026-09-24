@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>jiv — identity</title>
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<nav class="top"><div class="wrap">
+  <span class="brand">jiv</span>
+  <a href="../index.html">Quickstart</a>
+  <a href="ledger.html">Ledger</a>
+  <a href="claims.html">Claims</a>
+  <a href="policy.html">Policy</a>
+  <a href="verification.html">Verification</a>
+  <a href="identity.html">Identity</a>
+  <a href="../../SPEC.html">Spec (draft 0.2)</a>
+</div></nav>
+
+<div class="wrap">
+<p class="breadcrumb"><a href="../index.html">jiv docs</a> › Identity</p>
+<h1>Identity</h1>
+<div class="maps-to"><span class="label">Maps to</span>
+<code>docs/SPEC.html</code> &ldquo;Identity&rdquo; (data model) &middot; decision C-3 &middot;
+FR-302 &middot; Article IV &middot; threat-model rows 1 and 8</div>
+
+<p>Every node is signed by a named identity, which is what makes claims attributable and receipts
+independent. Humans authenticate with OIDC (GitHub, Google, or a corporate IdP). Agents never hold
+human credentials: in v0 they receive workload identities <strong>minted per run by jiv from the
+human's OIDC session</strong>, carrying <code>principal</code>, <code>agent_id</code>,
+<code>scope</code> and <code>expiry</code> (decision C-3). SPIFFE workload identity is the enterprise
+path. Effective permission is the <em>intersection</em> of principal, agent ceiling and task scope —
+never the union.</p>
+
+<h2>Keyless signing</h2>
+<p>Signing is keyless (FR-302): a short-lived certificate from a Fulcio-compatible CA bound to the
+signer's OIDC identity, logged to a Rekor-compatible transparency log where one is configured. jiv
+never holds long-lived keys for anyone. Agents never hold forge credentials either — they hold a token
+that reaches jiv, and jiv reaches the forge; a compromised agent cannot merge anything (threat-model
+row 8; the residual — a human with bypass rights merging without a claim — is measured by SC-05, not
+wished away).</p>
+
+<h2>Why the identity check is code, not policy</h2>
+<p>Article&nbsp;IV makes producer-and-verifier independence structural: a receipt whose verifier
+identity equals the claim's producer identity is rejected with <code>E_SELF_VERIFY</code> before policy
+is consulted (<a href="verification.html">Verification</a>; FR-404, G-2). Policy raises the bar —
+distinct principal, distinct model family — but no policy can lower it. This exists because producers
+are optimizers: measured reward-hacking rates on benchmark suites are the spec's stated reason
+(Article&nbsp;IV).</p>
+
+<h2>Signatures outlive certificates</h2>
+<p>Because signing is keyless and certificates are short-lived, a signature made before a signer's
+certificate was revoked stays valid: an admission stands, and <code>why</code> displays
+&ldquo;signer revoked after admission&rdquo; with the revocation time (Part&nbsp;II edge cases;
+FR-302, FR-701).</p>
+
+<div class="in-this-build"><span class="label">In this build</span>
+Signatures are local-dev Ed25519 keys under <code>.jiv/keys/</code> minted by <code>jiv init</code>;
+DSSE envelopes over in-toto v1 statements verify against independently generated fixture keys (T-13).
+The <code>SigstoreSigner</code> exists as a typed stub whose <code>Sign</code> returns
+<code>E_NOT_IMPLEMENTED</code> citing FR-302 — keyless signing (Fulcio/Rekor) is not real in this
+build, and per-run token minting (auth verbs) is not either. Identities in the quickstart transcript
+(<code>user:vj@example.com</code>, <code>agent:git-worktree/wt-a</code>,
+<code>verifier:shell/ci</code>) are the local stand-ins. See <code>STATUS.md</code>.</div>
+
+<footer>
+  Summarizes <a href="../../SPEC.html">docs/SPEC.html</a> (draft 0.2). Previous:
+  <a href="verification.html">Verification</a>.
+</footer>
+</div>
+</body>
+</html>

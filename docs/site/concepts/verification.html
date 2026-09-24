@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>jiv — verification</title>
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<nav class="top"><div class="wrap">
+  <span class="brand">jiv</span>
+  <a href="../index.html">Quickstart</a>
+  <a href="ledger.html">Ledger</a>
+  <a href="claims.html">Claims</a>
+  <a href="policy.html">Policy</a>
+  <a href="verification.html">Verification</a>
+  <a href="identity.html">Identity</a>
+  <a href="../../SPEC.html">Spec (draft 0.2)</a>
+</div></nav>
+
+<div class="wrap">
+<p class="breadcrumb"><a href="../index.html">jiv docs</a> › Verification</p>
+<h1>Verification</h1>
+<div class="maps-to"><span class="label">Maps to</span>
+<code>docs/SPEC.html</code> FR-401..FR-409 &middot; &ldquo;receipt-v0&rdquo; data model &middot;
+&ldquo;Verification engine&rdquo; (Part III) &middot; Article IV &middot; Article VII</div>
+
+<p>Verification is how a claim earns admission: <code>verify</code> reads the policy, determines the
+required check set for the claim's tier, and executes or reuses a receipt for each check (FR-401). A
+<strong>receipt</strong> is a signed record from a verifier — never from the jiv core — listing the
+verifier identity, check id and version, policy version, input digests, every execution including
+inconclusive ones, the final state, evidence blob digests, expiry, and an anti-replay nonce
+(FR-403).</p>
+
+<h2>Memo keys make checks reusable</h2>
+<p>A receipt is keyed by <code>(check id, check version, input digest set)</code> — the check's declared
+inputs, such as candidate tree or per-path trees, toolchain digest, dependency manifest digest. Claims
+whose input digest sets are identical reuse the receipt (FR-402). This is what makes sibling attempts
+cheap: a second attempt that changed nothing the check reads reuses the first attempt's receipt, and
+rebased admissions after a base move re-run only the checks whose inputs changed (FR-504, decision
+C-5). A per-path input declaration is what lets siblings share; whole-tree is the conservative default
+(&ldquo;Verification engine&rdquo;, Part III).</p>
+
+<h2>The retry rule, and fail-closed states</h2>
+<p>A receipt's final state is one of <code>pass</code>, <code>check-failure</code>,
+<code>policy-denial</code>, <code>missing-evidence</code>, <code>timeout</code>,
+<code>infrastructure-error</code>, <code>cancelled</code>, <code>superseded</code> (FR-403). The retry
+rule (FR-405): check-failure and policy-denial are permanent for that input digest set;
+timeout and infrastructure-error may be retried at most N times (policy, default 2), each with a fresh
+execution id, and only a complete pass replaces them; cancelled and superseded never become pass.
+Checks run in ascending cost tier and the first permanent failure stops the run, recording the skipped
+checks as <code>not-run</code> (FR-406).</p>
+
+<h2>No producer verifies its own work</h2>
+<p>A receipt whose verifier identity equals the claim's producer identity is invalid by construction —
+code (<code>E_SELF_VERIFY</code>), not policy (FR-404, Article&nbsp;IV). Policy can add stronger
+independence rules, such as a distinct model family for a second opinion (FR-407); it can never remove
+this one. When a receipt's evidence blobs expire or are tombstoned, the receipt metadata stays and every
+surface reports the state as <code>pass; evidence expired</code> — the expiry overlays, never replaces,
+the state (FR-408, Article&nbsp;III).</p>
+
+<h2>What &ldquo;verified&rdquo; means here</h2>
+<p>The word never travels alone. The per-claim state the engine reports is
+&ldquo;verified under policy <em>name</em>@<em>version</em>&rdquo; (FR-508) — in the quickstart
+transcript, <code>verified under policy default@0</code>. Without the policy name and version adjacent,
+the claim is not made at all (Article&nbsp;III).</p>
+
+<div class="in-this-build"><span class="label">In this build</span>
+The verification engine with memo keys, the retry rule, stop-on-permanent-failure, and
+<code>E_SELF_VERIFY</code> works, and the shell verifier wraps a repository check script — the
+quickstart's <code>.jiv/checks/ci.sh</code> — issuing signed receipts whose evidence lands under
+<code>.jiv/evidence/</code>. Not implemented, each returning a named error: the CI wrapper verifier
+(T-32), the second-opinion verifier (T-33, FR-407), and the regeneration verifier (T-62, FR-409). See
+<code>STATUS.md</code>.</div>
+
+<footer>
+  Summarizes <a href="../../SPEC.html">docs/SPEC.html</a> (draft 0.2). Previous:
+  <a href="policy.html">Policy</a> · Next: <a href="identity.html">Identity</a>.
+</footer>
+</div>
+</body>
+</html>

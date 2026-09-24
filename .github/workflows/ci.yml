@@ -77,3 +77,19 @@ jobs:
           go run ./cmd/jivconf --bin /tmp/jiv \
             --fixtures fixtures/conformance \
             --requirements requirements.yaml
+
+      # WS10.1: regenerate the committed coverage matrix and refuse a stale
+      # copy — a requirements.yaml or fixture change that lands without
+      # regenerating COVERAGE.md fails here, and a hand-edited matrix is
+      # overwritten (never matching, since output is deterministic).
+      - name: Coverage matrix staleness guard (WS10.1)
+        run: |
+          go build -o /tmp/jiv ./cmd/jiv
+          go run ./cmd/jivconf --bin /tmp/jiv \
+            --fixtures fixtures/conformance \
+            --requirements requirements.yaml \
+            -matrix /tmp/COVERAGE.md
+          if ! diff -u conformance/COVERAGE.md /tmp/COVERAGE.md; then
+            echo "::error::conformance/COVERAGE.md is stale — regenerate with: go run ./cmd/jivconf --bin <jiv> -matrix conformance/COVERAGE.md (never hand-edit the matrix)."
+            exit 1
+          fi
