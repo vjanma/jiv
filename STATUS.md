@@ -42,7 +42,7 @@
 | T-52 | revoke | done | 2e1fe09 (stub: E_NOT_IMPLEMENTED names T-52) |
 | T-53 | adopt --from-claim | blocked | out of scope tonight; adopt --from-claim returns E_NOT_IMPLEMENTED |
 | T-60 | MCP server | todo | out of tonight's scope |
-| T-61 | Codex cloud adapter | todo | out of tonight's scope |
+| T-61 | Codex cloud adapter | in progress | adapter, token, and verb seams on `feat/codex-cloud-adapter` (T-61 PR 2); E2E + admit wiring is PR 3; see GAPS.md |
 | T-62 | Regeneration verifier | todo | out of tonight's scope |
 | T-63 | Adversarial fixtures, benchmarks | todo | out of tonight's scope |
 | T-64 | Design-partner deployment | todo | out of tonight's scope |

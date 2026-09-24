@@ -75,10 +75,27 @@ func Get(kind string) (Adapter, error) {
 	a, ok := adapters[kind]
 	if !ok {
 		return nil, errs.New("E_HOST_UNREACHABLE", "no adapter for host kind", kind,
-			"this build has adapters for: "+strings.Join(Kinds(), ", ")+"; Codex cloud (T-61) is a later task",
+			"this build has adapters for: "+strings.Join(Kinds(), ", "),
 			"jiv adopt --host git-worktree --locator ../wt-a --intent <id>")
 	}
 	return a, nil
+}
+
+// RationaleExtractor is an optional adapter capability (C-4): the host can
+// supply the task's final assistant message, which the claim verb records
+// as a second, labelled rationale entry (source "adapter-extracted").
+// Discovered by type assertion; the seven-method Adapter contract stays
+// closed.
+type RationaleExtractor interface {
+	RationaleText(h *Handle) (string, bool)
+}
+
+// NewHandle builds a Handle for adapters that provision their own
+// workspace: a cloud adapter localizes vendor trees into the repository's
+// object store and materializes a worktree the stamping and admission
+// paths expect. wt may be nil when the adapter has no workspace.
+func NewHandle(kind, locator string, base, baseCommit digest.Digest, wt *gitstore.Repo) *Handle {
+	return &Handle{Kind: kind, Locator: locator, Base: base, BaseCommit: baseCommit, wt: wt}
 }
 
 func init() { Register(GitWorktree{}) }
