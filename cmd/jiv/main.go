@@ -16,6 +16,7 @@ import (
 
 	"jiv.dev/jiv/internal/action"
 	"jiv.dev/jiv/internal/errs"
+	_ "jiv.dev/jiv/internal/host/codexcloud" // register the codex-cloud adapter
 	"jiv.dev/jiv/internal/repo"
 	"jiv.dev/jiv/internal/verbs"
 )

@@ -73,6 +73,22 @@ func fakeVendor(t *testing.T) *codexfake.Server {
 	return s
 }
 
+// fixtureByName returns one embedded fixture by its file name.
+func fixtureByName(t *testing.T, name string) *codexfake.Fixture {
+	t.Helper()
+	fs, err := codexfake.LoadEmbedded()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range fs {
+		if f.Name == name {
+			return f
+		}
+	}
+	t.Fatalf("fixture %s missing", name)
+	return nil
+}
+
 func mustAdapter(t *testing.T) host.Adapter {
 	t.Helper()
 	a, err := host.Get("codex-cloud")
@@ -394,22 +410,42 @@ func TestEvents_ProductPathDegrades(t *testing.T) {
 }
 
 // A vendor stream that violates the allowlist shape (missing identity
-// fields) is an error, never a best-effort projection.
+// fields) is an error, never a best-effort projection. The trees come from
+// the real sdk fixture's object store — this test is about the events
+// boundary, not about tree fabrication.
 func TestEvents_MalformedStreamFailsClosed(t *testing.T) {
+	fx := fixtureByName(t, "sdk-run.json")
+	objs, err := fx.Objects()
+	if err != nil {
+		t.Fatal(err)
+	}
+	base, err := fx.ReportedBaseDigest()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cand, err := fx.ReportedCandidateDigest()
+	if err != nil {
+		t.Fatal(err)
+	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /sdk/v1/runs/run_BAD", func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = w.Write([]byte(`{"id":"run_BAD","object":"codex.run","status":"complete",
-			"final_message":"m","base_tree":"git-tree-sha1:1111111111111111111111111111111111111111",
-			"candidate_tree":"git-tree-sha1:2222222222222222222222222222222222222222"}`))
+		_, _ = w.Write([]byte(`{"id":"run_BAD","object":"codex.run","status":"complete",` +
+			`"final_message":"m","base_tree":"` + base.String() + `","candidate_tree":"` + cand.String() + `"}`))
 	})
 	mux.HandleFunc("GET /sdk/v1/runs/run_BAD/events", func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = w.Write([]byte(`{"seq":1,"at":"2026-09-24T10:00:06Z","action":"exec","exit":{"code":0}}` + "\n"))
 	})
 	mux.HandleFunc("GET /sdk/v1/runs/run_BAD/trees", func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = w.Write([]byte(`{"base":"git-tree-sha1:1111111111111111111111111111111111111111","candidate":"git-tree-sha1:2222222222222222222222222222222222222222"}`))
+		_, _ = w.Write([]byte(`{"base":"` + base.String() + `","candidate":"` + cand.String() + `"}`))
 	})
-	// The adapter walks the tree closure; serve inert blobs under those digests
-	// by materializing real objects from an inline fixture-shaped manifest.
+	mux.HandleFunc("GET /objects/", func(w http.ResponseWriter, r *http.Request) {
+		oid := strings.TrimPrefix(r.URL.Path, "/objects/")
+		if b, ok := objs[oid]; ok {
+			_, _ = w.Write(b)
+			return
+		}
+		http.NotFound(w, r)
+	})
 	s := httptest.NewServer(mux)
 	t.Cleanup(s.Close)
 	t.Setenv("JIV_CODEX_ENDPOINT", s.URL)
@@ -470,7 +506,7 @@ func TestCoverageHint_PerSource(t *testing.T) {
 	ctx := context.Background()
 
 	for locator, want := range map[string]string{
-		"codex://sdk/acme/widget-repo/run_9dK3":          "events",
+		"codex://sdk/acme/widget-repo/run_9dK3":            "events",
 		"codex://agents-api/acme/widget-repo/session_7fA2": "events",
 		"codex://github/acme/widget-repo/128":              "tree-only",
 	} {
@@ -478,7 +514,7 @@ func TestCoverageHint_PerSource(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Attach(%s): %v", locator, err)
 		}
-		if got := ch.Coverage(); got != want {
+		if got := ch.Coverage(h); got != want {
 			t.Fatalf("Coverage() for %s = %q, want %q", locator, got, want)
 		}
 	}

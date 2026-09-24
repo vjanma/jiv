@@ -75,10 +75,38 @@ func Get(kind string) (Adapter, error) {
 	a, ok := adapters[kind]
 	if !ok {
 		return nil, errs.New("E_HOST_UNREACHABLE", "no adapter for host kind", kind,
-			"this build has adapters for: "+strings.Join(Kinds(), ", ")+"; Claude Code (T-23) and Codex cloud (T-61) are later tasks",
+			"this build has adapters for: "+strings.Join(Kinds(), ", ")+"; Claude Code (T-23) is a later task",
 			"jiv adopt --host git-worktree --locator ../wt-a --intent <id>")
 	}
 	return a, nil
+}
+
+// RationaleExtractor is an optional adapter capability (C-4): the host can
+// supply the task's final assistant message, which the claim verb records
+// as a second, labelled rationale entry (source "adapter-extracted").
+// Discovered by type assertion; the seven-method Adapter contract stays
+// closed.
+type RationaleExtractor interface {
+	RationaleText(h *Handle) (string, bool)
+}
+
+// CoverageHint is an optional adapter capability (FR-204): what coverage
+// the host's source can actually deliver — "events" when it streams an
+// allowlisted action-evidence event stream, "tree-only" when it cannot.
+// It takes the Handle because coverage is a property of the source behind
+// the locator, not of the adapter. The adopt and claim verbs consult it
+// instead of assuming every non-worktree host streams events; unknown
+// adapters keep the old assumption.
+type CoverageHint interface {
+	Coverage(h *Handle) string
+}
+
+// NewHandle builds a Handle for adapters that provision their own
+// workspace: a cloud adapter localizes vendor trees into the repository's
+// object store and materializes a worktree the stamping and admission
+// paths expect. wt may be nil when the adapter has no workspace.
+func NewHandle(kind, locator string, base, baseCommit digest.Digest, wt *gitstore.Repo) *Handle {
+	return &Handle{Kind: kind, Locator: locator, Base: base, BaseCommit: baseCommit, wt: wt}
 }
 
 func init() { Register(GitWorktree{}) }
