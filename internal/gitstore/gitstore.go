@@ -74,6 +74,21 @@ func (r *Repo) CommitKind() string {
 // Git runs git in the repository and returns trimmed stdout.
 func (r *Repo) Git(args ...string) (string, error) { return gitOut(r.Dir, args...) }
 
+// GitRaw returns stdout as raw bytes: content addressing hashes exactly the
+// bytes git stores, with no whitespace normalization (Git's string helper
+// trims, which would corrupt every digest).
+func (r *Repo) GitRaw(args ...string) ([]byte, error) {
+	cmd := exec.Command("git", args...)
+	cmd.Dir = r.Dir
+	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
+	if err := cmd.Run(); err != nil {
+		return nil, fmt.Errorf("git %s: %s", strings.Join(args, " "), strings.TrimSpace(stderr.String()))
+	}
+	return stdout.Bytes(), nil
+}
+
 func gitOut(dir string, args ...string) (string, error) {
 	cmd := exec.Command("git", args...)
 	cmd.Dir = dir
@@ -411,11 +426,49 @@ func (r *Repo) Snapshot() (digest.Digest, error) {
 	if _, err := run("add", "-A", "--", "."); err != nil {
 		return digest.Digest{}, errs.Wrap(err, "E_HOST_UNREACHABLE", "cannot stage snapshot", "")
 	}
+	// Never let hook-capture sidecar state into a candidate tree: the
+	// capture log is jiv's own bookkeeping (Article XII), not evidence —
+	// staged above, dropped here, and scoped to the temporary index so the
+	// workspace itself is untouched. After add -A, so the entries actually
+	// exist to remove; --ignore-unmatch keeps that true when they don't.
+	// Deliberately unchecked: failure here leaves the bookkeeping in the
+	// tree, which the tests pin down.
+	_, _ = run("rm", "--cached", "-r", "-q", "--ignore-unmatch", "--", ".jiv/capture")
 	tree, err := run("write-tree")
 	if err != nil {
 		return digest.Digest{}, errs.Wrap(err, "E_HOST_UNREACHABLE", "cannot write tree", "")
 	}
 	return digest.Digest{Kind: r.TreeKind(), Value: tree}, nil
+}
+
+// FileDigests returns a sha256 content digest for every file in a tree,
+// keyed by path. Capture event links carry the same digest, which is how
+// claim-time authorship matches captured tool actions to candidate content.
+func (r *Repo) FileDigests(tree digest.Digest) (map[string]digest.Digest, error) {
+	out := map[string]digest.Digest{}
+	s, err := r.Git("ls-tree", "-r", "-z", tree.Value)
+	if err != nil {
+		return nil, err
+	}
+	for _, entry := range strings.Split(s, "\x00") {
+		if entry == "" {
+			continue
+		}
+		tab := strings.Index(entry, "\t")
+		if tab < 0 {
+			return nil, errs.Internal(fmt.Errorf("git ls-tree: malformed entry %q", entry))
+		}
+		meta := strings.Fields(entry[:tab])
+		if len(meta) != 3 || meta[1] != "blob" {
+			continue
+		}
+		content, err := r.GitRaw("cat-file", "blob", meta[2])
+		if err != nil {
+			return nil, err
+		}
+		out[entry[tab+1:]] = digest.SHA256([]byte(content))
+	}
+	return out, nil
 }
 
 // CommitTree creates a commit of tree on top of HEAD with message, moves
