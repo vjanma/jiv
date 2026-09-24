@@ -21,54 +21,9 @@
     "candidate_tree": "git-tree-sha1:37be3c87a6609ee2476287a92a9a35f6242190c8"
   },
   "events": [
-    {
-      "seq": 1,
-      "at": "2026-09-24T11:02:10Z",
-      "tool": "shell",
-      "tool_version": "codex-shell/1",
-      "action": "exec",
-      "exit": {
-        "code": 0
-      }
-    },
-    {
-      "seq": 2,
-      "at": "2026-09-24T11:02:55Z",
-      "tool": "apply_patch",
-      "tool_version": "codex-patch/1",
-      "action": "write",
-      "exit": {
-        "code": 0
-      },
-      "links": [
-        {
-          "kind": "blob",
-          "digest": {
-            "kind": "sha256",
-            "value": "1defc13911b7ade7eb5f604c48ae68b3f5dd9896d9505ee908e88062f88e7fdc"
-          }
-        }
-      ]
-    },
-    {
-      "seq": 3,
-      "at": "2026-09-24T11:03:19Z",
-      "tool": "apply_patch",
-      "tool_version": "codex-patch/1",
-      "action": "write",
-      "exit": {
-        "code": 0
-      },
-      "links": [
-        {
-          "kind": "blob",
-          "digest": {
-            "kind": "sha256",
-            "value": "c709e96702ca0bc80011792af0dbc37ef03b676ac46b5a5e9c49527f74ed39a0"
-          }
-        }
-      ]
-    }
+    {"seq":1,"at":"2026-09-24T11:02:10Z","tool":"shell","tool_version":"codex-shell/1","action":"exec","exit":{"code":0}},
+    {"seq":2,"at":"2026-09-24T11:02:55Z","tool":"apply_patch","tool_version":"codex-patch/1","action":"write","exit":{"code":0},"links":[{"kind":"blob","digest":{"kind":"sha256","value":"1defc13911b7ade7eb5f604c48ae68b3f5dd9896d9505ee908e88062f88e7fdc"}}]},
+    {"seq":3,"at":"2026-09-24T11:03:19Z","tool":"apply_patch","tool_version":"codex-patch/1","action":"write","exit":{"code":0},"links":[{"kind":"blob","digest":{"kind":"sha256","value":"c709e96702ca0bc80011792af0dbc37ef03b676ac46b5a5e9c49527f74ed39a0"}}]}
   ],
   "trees": {
     "base": {

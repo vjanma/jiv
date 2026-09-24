@@ -9,6 +9,7 @@ package ledgermock_test
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -73,13 +74,22 @@ func seedCore(t *testing.T, m *ledgermock.Mock) seeded {
 	t.Helper()
 
 	// policy-node first: admission's PolicyNode lookup needs it recorded.
-	write(t, m, principal, "policy-node", []map[string]any{}, map[string]any{
-		"policy": map[string]any{
-			"name":      "default",
-			"version":   0,
-			"signed_by": principal,
-			"tiers":     []any{map[string]any{"name": "standard"}},
-		},
+	// Mirrors ensurePolicyNode (internal/verbs/common.go): one subject named
+	// "policy" carrying the doc digest; the predicate carries the doc itself.
+	policyDoc := map[string]any{
+		"name":      "default",
+		"version":   0,
+		"signed_by": principal,
+		"tiers":     []any{map[string]any{"name": "standard"}},
+	}
+	polBytes, err := json.Marshal(policyDoc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pol := write(t, m, principal, "policy-node", []map[string]any{
+		graph.SubjectOf("policy", digest.SHA256(polBytes)),
+	}, map[string]any{
+		"policy":  policyDoc,
 		"created": createdAt,
 	})
 
@@ -93,15 +103,7 @@ func seedCore(t *testing.T, m *ledgermock.Mock) seeded {
 		"created":   createdAt,
 	})
 
-	producer := map[string]any{
-		"agent_id":   agentID,
-		"principal":  principal,
-		"delegation": []any{},
-		"host":       map[string]any{"kind": "codex-cloud", "locator": locator},
-		"model_asserted": map[string]any{
-			"family": "codex", "id": "gpt-5.1-codex", "version": "1",
-		},
-	}
+	producer := producerBlock()
 	at := write(t, m, agentID, "attempt", []map[string]any{
 		graph.SubjectOf("base", baseTree),
 	}, map[string]any{
@@ -115,7 +117,21 @@ func seedCore(t *testing.T, m *ledgermock.Mock) seeded {
 		graph.SubjectOf("candidate", candTree),
 	}, claimPredicate(in.ID, at.ID))
 
-	return seeded{policyID: "policy-node", intentID: in.ID, attemptID: at.ID, claimID: cl.ID}
+	return seeded{policyID: pol.ID, intentID: in.ID, attemptID: at.ID, claimID: cl.ID}
+}
+
+// producerBlock is the full producer shape claim-v0 requires on attempts
+// and claims alike.
+func producerBlock() map[string]any {
+	return map[string]any{
+		"agent_id":   agentID,
+		"principal":  principal,
+		"delegation": []any{},
+		"host":       map[string]any{"kind": "codex-cloud", "locator": locator},
+		"model_asserted": map[string]any{
+			"family": "codex", "id": "gpt-5.1-codex", "version": "1",
+		},
+	}
 }
 
 func claimPredicate(intentID, attemptID string) map[string]any {
@@ -127,7 +143,7 @@ func claimPredicate(intentID, attemptID string) map[string]any {
 			"external":    []any{},
 		},
 		"base":     map[string]any{"tree": map[string]any{"kind": baseTree.Kind, "value": baseTree.Value}},
-		"producer": map[string]any{"agent_id": agentID},
+		"producer": producerBlock(),
 		"attempt":  map[string]any{"id": attemptID, "coverage": "events"},
 		"authorship": []any{map[string]any{
 			"path":  "src/handler.py",
@@ -189,7 +205,9 @@ func TestOpen_IsRealLedger(t *testing.T) {
 	}
 
 	// The mock is honest because the ledger is real: append-only triggers
-	// refuse row surgery.
+	// refuse row surgery. SQLite triggers fire per row, so the table must
+	// hold rows first — against an empty table UPDATE/DELETE are no-ops.
+	seedCore(t, m)
 	if _, err := m.Ledger.DB().Exec(`UPDATE nodes SET created = '2000-01-01T00:00:00Z'`); err == nil {
 		t.Fatal("UPDATE on raw ledger rows succeeded: append-only triggers are part of the contract")
 	}

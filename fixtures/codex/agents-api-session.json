@@ -29,54 +29,9 @@
     }
   },
   "events": [
-    {
-      "seq": 1,
-      "at": "2026-09-24T10:00:06Z",
-      "tool": "shell",
-      "tool_version": "codex-shell/1",
-      "action": "exec",
-      "exit": {
-        "code": 0
-      }
-    },
-    {
-      "seq": 2,
-      "at": "2026-09-24T10:00:41Z",
-      "tool": "apply_patch",
-      "tool_version": "codex-patch/1",
-      "action": "write",
-      "exit": {
-        "code": 0
-      },
-      "links": [
-        {
-          "kind": "blob",
-          "digest": {
-            "kind": "sha256",
-            "value": "b3580732ac929c3d6de8eaffd8f4977edcab3bf11197763a900956531d02be94"
-          }
-        }
-      ]
-    },
-    {
-      "seq": 3,
-      "at": "2026-09-24T10:01:12Z",
-      "tool": "shell",
-      "tool_version": "codex-shell/1",
-      "action": "exec",
-      "exit": {
-        "code": 0
-      },
-      "links": [
-        {
-          "kind": "blob",
-          "digest": {
-            "kind": "sha256",
-            "value": "ac41a73b7cc0a6718bdd09141d20e93c2d94ea15800c370f23f22f903e623f77"
-          }
-        }
-      ]
-    }
+    {"seq":1,"at":"2026-09-24T10:00:06Z","tool":"shell","tool_version":"codex-shell/1","action":"exec","exit":{"code":0}},
+    {"seq":2,"at":"2026-09-24T10:00:41Z","tool":"apply_patch","tool_version":"codex-patch/1","action":"write","exit":{"code":0},"links":[{"kind":"blob","digest":{"kind":"sha256","value":"b3580732ac929c3d6de8eaffd8f4977edcab3bf11197763a900956531d02be94"}}]},
+    {"seq":3,"at":"2026-09-24T10:01:12Z","tool":"shell","tool_version":"codex-shell/1","action":"exec","exit":{"code":0},"links":[{"kind":"blob","digest":{"kind":"sha256","value":"ac41a73b7cc0a6718bdd09141d20e93c2d94ea15800c370f23f22f903e623f77"}}]}
   ],
   "trees": {
     "base": {
