@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>jiv — the ledger</title>
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<nav class="top"><div class="wrap">
+  <span class="brand">jiv</span>
+  <a href="../index.html">Quickstart</a>
+  <a href="ledger.html">Ledger</a>
+  <a href="claims.html">Claims</a>
+  <a href="policy.html">Policy</a>
+  <a href="verification.html">Verification</a>
+  <a href="identity.html">Identity</a>
+  <a href="../../SPEC.html">Spec (draft 0.2)</a>
+</div></nav>
+
+<div class="wrap">
+<p class="breadcrumb"><a href="../index.html">jiv docs</a> › Ledger</p>
+<h1>The ledger</h1>
+<div class="maps-to"><span class="label">Maps to</span>
+<code>docs/SPEC.html</code> Part III, &ldquo;The graph model&rdquo; and &ldquo;Storage&rdquo; ·
+Articles I, II, V, VIII · invariants G-1..G-8 · NFR-02, NFR-03</div>
+
+<p>The ledger is an append-only directed acyclic graph. It holds intents, attempts, claims, receipts,
+policies, admissions and revocations — signed, content-addressed records of who tried what, what
+checked it, and what the gate decided. Git is a projection of the ledger, never the other way around
+(Article&nbsp;I).</p>
+
+<h2>Node kinds and edges are closed sets</h2>
+<p>Eleven node kinds exist (Part III, &ldquo;The graph model&rdquo;): <code>Intent</code>,
+<code>Attempt</code>, <code>Event</code>, <code>Claim</code>, <code>Receipt</code>,
+<code>Policy</code>, <code>Admission</code>, <code>Revocation</code>, <code>Lease</code>,
+<code>Tombstone</code>, <code>AuditEntry</code>. The edges between them are a closed set —
+<code>serves</code>, <code>from</code>, <code>attests</code>, <code>admits</code>, and so on — and an
+implementation must reject any other edge (Article&nbsp;VII). Tree, commit and blob references are
+<code>{kind, value}</code> digests into the content store, not ledger nodes (Articles&nbsp;II
+and&nbsp;VIII): jiv owns no source bytes.</p>
+
+<p>Every node is:</p>
+<ul>
+  <li><strong>content-addressed</strong> — its id is the digest of its canonical (JCS, RFC&nbsp;8785) encoding;</li>
+  <li><strong>signed by its writer</strong> as a DSSE envelope over an in-toto v1 statement;</li>
+  <li><strong>prev-chained</strong> to the previous node in its ledger.</li>
+</ul>
+
+<h2>Invariants G-1..G-8</h2>
+<p>Checked by the conformance suite (<code>conformance/</code>), which must pass before anything is
+called anything but a prototype (Article&nbsp;IX).</p>
+<div class="table-wrap">
+<table>
+  <tbody>
+    <tr><td>G-1</td><td>Every Claim has exactly one <code>from</code>, one <code>serves</code>, one <code>base</code>, one <code>candidate</code>; base and candidate differ (FR-305).</td></tr>
+    <tr><td>G-2</td><td>Every Receipt's <code>attests</code> target exists and its verifier identity differs from the claim's producer identity (FR-404).</td></tr>
+    <tr><td>G-3</td><td>Every Admission has one <code>admits</code> and cites a Policy current at admission time; every Receipt in <code>satisfied_by</code> attests that same claim (FR-503).</td></tr>
+    <tr><td>G-4</td><td>At most one Admission per Claim; at most one non-revoked Admission per Intent unless policy allows multiple.</td></tr>
+    <tr><td>G-5</td><td><code>sibling_of</code> is symmetric and only between claims with the same <code>serves</code> target.</td></tr>
+    <tr><td>G-6</td><td>The graph is acyclic over <code>child_of</code>, <code>supersedes</code>, <code>resumes</code>, <code>reverts</code>.</td></tr>
+    <tr><td>G-7</td><td>The <code>prev</code> chain of each ledger is unbroken and each node's stored digest equals the digest of its canonical bytes (NFR-03).</td></tr>
+    <tr><td>G-8</td><td>No node carries a field outside its schema; unknown fields are rejected, not preserved (Article&nbsp;XII).</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>Git as a projection</h2>
+<p>An admission is what moves the durable line. The commit that lands carries one trailer,
+<code>Jiv-Claim: &lt;claim digest&gt;</code> (the namespaced name is decision C-7, so it cannot collide
+with <code>Assisted-by</code>-style conventions) and optionally <code>Jiv-Admission:</code>. That trailer
+is the <em>only</em> thing jiv writes into git history. It is derivable from the ledger, so git can be
+rebuilt from the ledger plus the content store — but the ledger cannot be rebuilt from git
+(Article&nbsp;I). Candidate trees for unadmitted claims live under <code>refs/jiv/claims/&lt;id&gt;</code>
+with a time-to-live (FR-303), never fetched by default refspecs and excluded from the durable line's
+reachability.</p>
+
+<h2>Storage</h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Store</th><th>Local (single user)</th><th>Shared (team)</th><th>Holds</th></tr></thead>
+  <tbody>
+    <tr><td>Ledger</td><td>SQLite file at <code>.jiv/ledger.db</code>, WAL mode, fsync on commit</td><td>Postgres behind the HTTP API, a customer-hosted container in v0 (decision C-6); one ledger per repository, one schema per tenant</td><td>All nodes, edges, hash chain, path/intent/memo indexes</td></tr>
+    <tr><td>Content</td><td>The repository's git object store</td><td>The forge's git object store</td><td>Base, candidate and admitted trees under <code>refs/jiv/claims/*</code> with TTL</td></tr>
+    <tr><td>Evidence blobs</td><td>Encrypted files under <code>.jiv/evidence/</code></td><td>Object storage with per-reference wrapped keys (NFR-05)</td><td>Check logs, diffs, review transcripts of verifiers</td></tr>
+  </tbody>
+</table>
+</div>
+<p>Durability and integrity: a recorded node survives crash and power loss; the ledger detects and
+refuses to open on interior corruption and never presents a truncated prefix as a complete history
+(NFR-02). Every record is covered by the hash chain, verifiable offline with public tooling only
+(NFR-03).</p>
+
+<div class="in-this-build"><span class="label">In this build</span>
+The local SQLite ledger with prev chain, corruption and truncation detection (T-11) and the graph layer
+with invariants G-1..G-8 (T-12) work today; 36 golden fixtures pass against them. The shared Postgres
+server behind the HTTP API (T-40, C-6) and tombstone deletion (T-35, Article&nbsp;V) are not implemented
+and return named errors citing their tasks. See <code>STATUS.md</code>.</div>
+
+<footer>
+  Summarizes <a href="../../SPEC.html">docs/SPEC.html</a> (draft 0.2). Next:
+  <a href="claims.html">Claims</a>.
+</footer>
+</div>
+</body>
+</html>

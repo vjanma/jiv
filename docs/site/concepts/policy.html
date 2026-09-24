@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>jiv — policy</title>
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<nav class="top"><div class="wrap">
+  <span class="brand">jiv</span>
+  <a href="../index.html">Quickstart</a>
+  <a href="ledger.html">Ledger</a>
+  <a href="claims.html">Claims</a>
+  <a href="policy.html">Policy</a>
+  <a href="verification.html">Verification</a>
+  <a href="identity.html">Identity</a>
+  <a href="../../SPEC.html">Spec (draft 0.2)</a>
+</div></nav>
+
+<div class="wrap">
+<p class="breadcrumb"><a href="../index.html">jiv docs</a> › Policy</p>
+<h1>Policy</h1>
+<div class="maps-to"><span class="label">Maps to</span>
+<code>docs/SPEC.html</code> &ldquo;policy-v0: the language&rdquo; &middot; FR-501..FR-508 &middot;
+Article X &middot; Article III &middot; decisions C-2, C-5</div>
+
+<p>A policy is a team's written answer to <em>what must be true before a claim is admitted</em>. It is a
+signed YAML document at <code>.jiv/policy.yaml</code>; the version is recorded in every receipt and
+admission (FR-501). Where no policy file exists, a built-in default applies — decision C-2:
+<code>default@0</code>, a single <code>standard</code> tier requiring the repository's existing CI check
+to pass and a distinct-verifier rule on identity, with claim trees expiring at 30 days. That default is
+what the quickstart transcript runs under.</p>
+
+<h2>Tiers and the classifier</h2>
+<p>A policy is a list of tiers; a classifier assigns each claim to exactly one tier from its changed
+paths, change size, and manifest or policy edits. If no rule matches, the tier is the highest defined —
+never a pass-through (FR-502, Article&nbsp;VII). Editing the policy file itself in a claim classifies
+that claim to the highest tier, and the prior policy version governs it (Part&nbsp;II edge cases).</p>
+
+<h2>Ten rule kinds, no more</h2>
+<p>The policy language has exactly ten rule kinds (Article&nbsp;X); adding one requires a constitution
+amendment. Anything they cannot express is expressed by writing a verifier that emits a receipt for a
+new check id.</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>#</th><th>Rule kind</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td><code>classify</code></td><td>Assign a tier from path globs, change size, manifest or policy edits. First match wins; no match is the highest tier.</td></tr>
+    <tr><td>2</td><td><code>require_check</code></td><td>A receipt with <code>final_state: pass</code> for this check id must exist.</td></tr>
+    <tr><td>3</td><td><code>require_distinct_verifier</code></td><td>Verifier identity, principal, or model family must differ from the producer's. Identity is always required by Article&nbsp;IV; this rule raises it.</td></tr>
+    <tr><td>4</td><td><code>require_second_opinion</code></td><td>An agent verifier of a different model family must emit a pass receipt for check <code>review</code>.</td></tr>
+    <tr><td>5</td><td><code>require_human</code></td><td>Admission is routed to a role; an unresolved route denies.</td></tr>
+    <tr><td>6</td><td><code>require_regeneration</code></td><td>An independent re-attempt must agree under the shared check set (FR-409).</td></tr>
+    <tr><td>7</td><td><code>lease</code></td><td>Path classes that require a lease before a claim may touch them (FR-103, FR-104).</td></tr>
+    <tr><td>8</td><td><code>retry</code></td><td>Bound inconclusive retries (FR-405).</td></tr>
+    <tr><td>9</td><td><code>expiry</code></td><td>TTLs for claim trees and evidence blobs; lookback window for advice.</td></tr>
+    <tr><td>10</td><td><code>deny</code></td><td>Paths no claim may touch — secrets, generated lockfiles owned by a bot.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>The decision, and what it may be called</h2>
+<p><code>admit</code> evaluates the claim's tier over its receipts and returns one of
+<code>admit</code>, <code>deny</code> with the unmet rules named, or <code>route</code> to a human role
+(FR-503). If the durable line moved since the claim was recorded, the claim is <code>stale</code>: a
+superseding claim is produced on the current base, and only the checks whose memo-key inputs changed
+between the two bases re-run — the rest reuse their receipts (FR-504, decision C-5).</p>
+<p>Wording is enforced, not suggested (FR-508, Article&nbsp;III): every admission and status-check
+response includes the text &ldquo;admitted under policy <em>name</em>@<em>version</em>&rdquo;, and no
+surface may say &ldquo;correct&rdquo;, &ldquo;safe&rdquo; or &ldquo;verified&rdquo; without a policy
+version adjacent. A lint on output strings enforces this in code; the docs you are reading hold
+themselves to the same rule.</p>
+
+<div class="in-this-build"><span class="label">In this build</span>
+The signed-policy loader (or built-in <code>default@0</code>), the classifier, deny paths, leases with
+holder-and-expiry errors, staleness rejection at admit, and the FR-508 wording all work; see
+<code>internal/policy</code> and <code>internal/verbs/admit.go</code>. The second-opinion (T-33) and
+regeneration (T-62) rules have no verifier implementations yet, and the gate reports them as unmet
+(<code>require_human</code> reports <code>route</code>), per <code>docs/policy-v0.md</code>. See
+<code>STATUS.md</code> and <code>docs/policy-v0.md</code>.</div>
+
+<footer>
+  Summarizes <a href="../../SPEC.html">docs/SPEC.html</a> (draft 0.2). Previous:
+  <a href="claims.html">Claims</a> · Next: <a href="verification.html">Verification</a>.
+</footer>
+</div>
+</body>
+</html>

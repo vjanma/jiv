@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>jiv — quickstart</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<nav class="top"><div class="wrap">
+  <span class="brand">jiv</span>
+  <a href="index.html">Quickstart</a>
+  <a href="concepts/ledger.html">Ledger</a>
+  <a href="concepts/claims.html">Claims</a>
+  <a href="concepts/policy.html">Policy</a>
+  <a href="concepts/verification.html">Verification</a>
+  <a href="concepts/identity.html">Identity</a>
+  <a href="../SPEC.html">Spec (draft 0.2)</a>
+</div></nav>
+
+<div class="wrap">
+<h1>jiv</h1>
+<p class="lede">A claim ledger and admission gate for code written by agents. Every change an agent
+proposes becomes a <a href="concepts/claims.html">claim</a>: a signed, content-addressed record of what was
+attempted, for what goal, by whom, and what checked it. A <a href="concepts/policy.html">policy</a> written
+once decides which claims are admitted into the real codebase. jiv sits in front of git and never
+replaces it; admissions materialize as ordinary git commits carrying one trailer,
+<code>Jiv-Claim: &lt;digest&gt;</code>.</p>
+
+<h2>Run the quickstart</h2>
+<p>Go 1.22+ and a <code>git</code> binary on the path. This builds the single binary and runs the
+specification's quickstart validation scenario (<code>docs/SPEC.html</code>, Contracts section) against a
+fresh sample repository — the repo's existing CI script wrapped as a check, one agent edit, and every
+verb it takes to land it.</p>
+
+<pre><code>go build -o bin/jiv ./cmd/jiv
+sh scripts/quickstart.sh</code></pre>
+
+<p>Passing this scenario end to end, with the conformance suite (<code>conformance/</code>, 36 golden
+fixtures) green, is the spec's exit criterion for stage&nbsp;1 (<code>docs/SPEC.html</code>, Contracts:
+&ldquo;Quickstart validation scenario&rdquo;).</p>
+
+<h2>The transcript below is real output</h2>
+<p>Captured from <code>scripts/quickstart.sh</code> at commit <code>6768e31</code>
+(go1.27.1, linux/amd64). Digests and timestamps differ on every run — node ids are content-addressed
+and include creation time — but the commands, output shapes, and states are the stable part. Regenerate
+with <code>python3 scripts/update-site.py</code>. The binary path and scratch directory are normalized
+exactly as <code>scripts/update-readme.py</code> does for the README.</p>
+
+<!-- quickstart-output-start -->
+<pre class="transcript"><code>$ # sample repository at /tmp/jiv-quickstart/repo, one commit on main
+
+$ jiv init
+{
+  &quot;created&quot;: [
+    &quot;.jiv/keys&quot;,
+    &quot;.jiv/evidence&quot;,
+    &quot;.jiv/config.json&quot;,
+    &quot;.jiv/.gitignore&quot;,
+    &quot;.jiv/checks/README.md&quot;,
+    &quot;.jiv/ledger.db&quot;
+  ],
+  &quot;durable_ref&quot;: &quot;refs/heads/main&quot;,
+  &quot;ledger&quot;: &quot;/tmp/jiv-quickstart/repo/.jiv/ledger.db&quot;,
+  &quot;policy&quot;: {
+    &quot;ref&quot;: &quot;default@0&quot;,
+    &quot;source&quot;: &quot;builtin&quot;
+  },
+  &quot;principal&quot;: &quot;user:vj@example.com&quot;,
+  &quot;root&quot;: &quot;/tmp/jiv-quickstart/repo&quot;
+}
+
+$ jiv intend &quot;make CSV parser streaming&quot; --footprint &quot;src/parser/**&quot;
+{
+  &quot;intent&quot;: &quot;sha256:53dc20ef75814c0779b57996ff8ebfa7e2a4fa0b6a7a635d30ece77fa395fa1b&quot;,
+  &quot;goal&quot;: &quot;make CSV parser streaming&quot;,
+  &quot;footprint&quot;: [
+    &quot;src/parser/**&quot;
+  ],
+  &quot;external&quot;: [],
+  &quot;principal&quot;: &quot;user:vj@example.com&quot;,
+  &quot;state&quot;: &quot;open&quot;,
+  &quot;created&quot;: &quot;2026-09-24T22:24:45Z&quot;,
+  &quot;advice&quot;: {
+    &quot;overlapping&quot;: [],
+    &quot;overlapping_empty_because&quot;: &quot;no other open intent has a footprint overlapping src/parser/**&quot;,
+    &quot;history&quot;: [],
+    &quot;history_empty_because&quot;: &quot;no lost or revoked claim touched these paths in the last 180d&quot;,
+    &quot;tier&quot;: &quot;standard&quot;,
+    &quot;policy&quot;: {
+      &quot;name&quot;: &quot;default&quot;,
+      &quot;version&quot;: 0,
+      &quot;tier&quot;: &quot;standard&quot;
+    },
+    &quot;leases&quot;: [],
+    &quot;leases_empty_because&quot;: &quot;policy default@0 declares no lease-protected path class overlapping this footprint&quot;
+  },
+  &quot;leases&quot;: []
+}
+
+$ jiv adopt --host git-worktree --locator ../wt-a --intent $I
+{
+  &quot;attempt&quot;: &quot;sha256:6d218ce634ba57d340fd215f3f0c44ad7b483fc9eb9c646e44e79e85d1776578&quot;,
+  &quot;intent&quot;: &quot;sha256:53dc20ef75814c0779b57996ff8ebfa7e2a4fa0b6a7a635d30ece77fa395fa1b&quot;,
+  &quot;producer&quot;: &quot;agent:git-worktree/wt-a&quot;,
+  &quot;host&quot;: {
+    &quot;kind&quot;: &quot;git-worktree&quot;,
+    &quot;locator&quot;: &quot;../wt-a&quot;
+  },
+  &quot;base&quot;: {
+    &quot;tree&quot;: {
+      &quot;kind&quot;: &quot;git-tree-sha1&quot;,
+      &quot;value&quot;: &quot;852333f2211eaf8b7632fb111da6c4d26e8c1d00&quot;
+    },
+    &quot;commit&quot;: {
+      &quot;kind&quot;: &quot;git-commit-sha1&quot;,
+      &quot;value&quot;: &quot;53a2025b2440d43cc9012be9415f538a2531ab88&quot;
+    }
+  },
+  &quot;coverage&quot;: &quot;tree-only&quot;,
+  &quot;state&quot;: &quot;adopted&quot;,
+  &quot;created&quot;: &quot;2026-09-24T22:24:45Z&quot;
+}
+
+$ # ... agent edits in ../wt-a ...
+
+$ jiv claim --attempt $A --stamp --fulfills --rationale &quot;stream lines instead of reading the whole file&quot;
+{
+  &quot;claim&quot;: &quot;sha256:42e0a3983b6b5bff5e3df7bc48e453ebb581360b6861070acaa512a6b849851f&quot;,
+  &quot;intent&quot;: &quot;sha256:53dc20ef75814c0779b57996ff8ebfa7e2a4fa0b6a7a635d30ece77fa395fa1b&quot;,
+  &quot;attempt&quot;: &quot;sha256:6d218ce634ba57d340fd215f3f0c44ad7b483fc9eb9c646e44e79e85d1776578&quot;,
+  &quot;producer&quot;: &quot;agent:git-worktree/wt-a&quot;,
+  &quot;base&quot;: {
+    &quot;tree&quot;: {
+      &quot;kind&quot;: &quot;git-tree-sha1&quot;,
+      &quot;value&quot;: &quot;852333f2211eaf8b7632fb111da6c4d26e8c1d00&quot;
+    },
+    &quot;commit&quot;: {
+      &quot;kind&quot;: &quot;git-commit-sha1&quot;,
+      &quot;value&quot;: &quot;53a2025b2440d43cc9012be9415f538a2531ab88&quot;
+    }
+  },
+  &quot;candidate&quot;: {
+    &quot;tree&quot;: {
+      &quot;kind&quot;: &quot;git-tree-sha1&quot;,
+      &quot;value&quot;: &quot;c56a4c9e53170b7d954fd3a38264da0badf703f6&quot;
+    },
+    &quot;commit&quot;: {
+      &quot;kind&quot;: &quot;git-commit-sha1&quot;,
+      &quot;value&quot;: &quot;45b40a71413666026c6e069eaaffaa81fdc9ff67&quot;
+    }
+  },
+  &quot;changed_paths&quot;: [
+    &quot;src/parser/reader.py&quot;
+  ],
+  &quot;lines_changed&quot;: 6,
+  &quot;coverage&quot;: &quot;tree-only&quot;,
+  &quot;authorship&quot;: &quot;unknown (tree-only)&quot;,
+  &quot;siblings&quot;: [],
+  &quot;siblings_empty_because&quot;: &quot;no other attempt has claimed against this intent&quot;,
+  &quot;tree_ref&quot;: &quot;refs/jiv/claims/42e0a3983b6b5bff5e3df7bc48e453ebb581360b6861070acaa512a6b849851f&quot;,
+  &quot;expires&quot;: &quot;2026-10-24T22:24:45Z&quot;,
+  &quot;rationale&quot;: [
+    &quot;sha256:bb4291996363b4dd25fd6ed2a175014c2a8c1ccbac6d45cd03130ac842c55d7f&quot;
+  ],
+  &quot;commit&quot;: {
+    &quot;kind&quot;: &quot;git-commit-sha1&quot;,
+    &quot;value&quot;: &quot;45b40a71413666026c6e069eaaffaa81fdc9ff67&quot;
+  },
+  &quot;trailer&quot;: &quot;Jiv-Claim: sha256:42e0a3983b6b5bff5e3df7bc48e453ebb581360b6861070acaa512a6b849851f&quot;,
+  &quot;state&quot;: &quot;recorded&quot;,
+  &quot;fulfills&quot;: true,
+  &quot;created&quot;: &quot;2026-09-24T22:24:45Z&quot;,
+  &quot;swept_expired_refs&quot;: []
+}
+
+$ git -C ../wt-a log -1 --format=%B
+make CSV parser streaming
+
+Jiv-Claim: sha256:42e0a3983b6b5bff5e3df7bc48e453ebb581360b6861070acaa512a6b849851f
+
+
+$ jiv verify $C --wait
+{
+  &quot;policy&quot;: {
+    &quot;name&quot;: &quot;default&quot;,
+    &quot;version&quot;: 0
+  },
+  &quot;per_claim&quot;: [
+    {
+      &quot;claim&quot;: &quot;sha256:42e0a3983b6b5bff5e3df7bc48e453ebb581360b6861070acaa512a6b849851f&quot;,
+      &quot;tier&quot;: &quot;standard&quot;,
+      &quot;required&quot;: [
+        &quot;ci&quot;
+      ],
+      &quot;receipts&quot;: [
+        {
+          &quot;receipt&quot;: &quot;sha256:6722b142c5892ae26cb392ce819d414ae9b7f2343825ec72511a2036756cab1e&quot;,
+          &quot;check&quot;: &quot;ci&quot;,
+          &quot;check_version&quot;: &quot;1c63f1b6afd7&quot;,
+          &quot;verifier&quot;: &quot;verifier:shell/ci&quot;,
+          &quot;final_state&quot;: &quot;pass&quot;,
+          &quot;status&quot;: &quot;pass&quot;,
+          &quot;policy&quot;: {
+            &quot;name&quot;: &quot;default&quot;,
+            &quot;version&quot;: 0
+          },
+          &quot;memo_key&quot;: &quot;9dcde5944e7c3759c20e0f0f4ef6fdb8b9136264c1618b9af7315bbe847a3acc&quot;,
+          &quot;executions&quot;: 1,
+          &quot;reused&quot;: false,
+          &quot;evidence&quot;: [
+            &quot;sha256:71e6155fe655ff9a5f502df9a6e5203a9d1f0deaf2f5fa5b5e99d09320826785&quot;
+          ],
+          &quot;issued&quot;: &quot;2026-09-24T22:24:45Z&quot;,
+          &quot;expires&quot;: &quot;2026-12-23T22:24:45Z&quot;
+        }
+      ],
+      &quot;memo_hits&quot;: 0,
+      &quot;gaps&quot;: [],
+      &quot;gaps_empty_because&quot;: &quot;every required check has a usable receipt&quot;,
+      &quot;state&quot;: &quot;verified under policy default@0&quot;
+    }
+  ]
+}
+
+$ jiv admit $C --mode local
+{
+  &quot;claim&quot;: &quot;sha256:42e0a3983b6b5bff5e3df7bc48e453ebb581360b6861070acaa512a6b849851f&quot;,
+  &quot;decision&quot;: &quot;admit&quot;,
+  &quot;policy&quot;: {
+    &quot;name&quot;: &quot;default&quot;,
+    &quot;version&quot;: 0,
+    &quot;tier&quot;: &quot;standard&quot;
+  },
+  &quot;unmet&quot;: [],
+  &quot;unmet_empty_because&quot;: &quot;every rule of tier standard is satisfied&quot;,
+  &quot;text&quot;: &quot;admitted under policy default@0 (tier standard, 1 of 1 checks); refs/heads/main fast-forwarded to 45b40a714136&quot;,
+  &quot;admission&quot;: &quot;sha256:cede1adedfde7d0891e7f16f032bc92fa6884112da993b3d38420aea43972763&quot;,
+  &quot;produced&quot;: {
+    &quot;commit&quot;: {
+      &quot;kind&quot;: &quot;git-commit-sha1&quot;,
+      &quot;value&quot;: &quot;45b40a71413666026c6e069eaaffaa81fdc9ff67&quot;
+    },
+    &quot;ref&quot;: &quot;refs/heads/main&quot;,
+    &quot;mover&quot;: &quot;user:vj@example.com&quot;
+  },
+  &quot;state&quot;: &quot;admitted&quot;,
+  &quot;intent&quot;: {
+    &quot;intent&quot;: &quot;sha256:53dc20ef75814c0779b57996ff8ebfa7e2a4fa0b6a7a635d30ece77fa395fa1b&quot;,
+    &quot;state&quot;: &quot;fulfilled&quot;
+  },
+  &quot;siblings&quot;: [],
+  &quot;satisfied_by&quot;: [
+    &quot;sha256:6722b142c5892ae26cb392ce819d414ae9b7f2343825ec72511a2036756cab1e&quot;
+  ],
+  &quot;mode&quot;: &quot;local&quot;
+}
+
+$ git log --oneline main
+45b40a7 make CSV parser streaming
+53a2025 initial parser
+
+$ jiv why src/parser/reader.py:1 --human
+record: chain
+admission:
+  text: admitted under policy default@0 (tier standard)
+  decision: admit
+  admission: sha256:cede1adedfde7d0891e7f16f032bc92fa6884112da993b3d38420aea43972763
+  commit_reachable_from_durable_line: true
+  created: 2026-09-24T22:24:45Z
+  mode: local
+  policy:
+    name: default
+    tier: standard
+    version: 0
+  produced:
+    commit:
+      kind: git-commit-sha1
+      value: 45b40a71413666026c6e069eaaffaa81fdc9ff67
+    mover: user:vj@example.com
+    ref: refs/heads/main
+audit: sha256:5df52ffd5626286ff843e21ae39bd222dc0024848ecb0e7c686150dcd0d0160a
+chain:
+  - sha256:42e0a3983b6b5bff5e3df7bc48e453ebb581360b6861070acaa512a6b849851f
+  - sha256:cede1adedfde7d0891e7f16f032bc92fa6884112da993b3d38420aea43972763
+  - sha256:53dc20ef75814c0779b57996ff8ebfa7e2a4fa0b6a7a635d30ece77fa395fa1b
+  - sha256:6722b142c5892ae26cb392ce819d414ae9b7f2343825ec72511a2036756cab1e
+claim:
+  state: admitted
+  base:
+    commit:
+      kind: git-commit-sha1
+      value: 53a2025b2440d43cc9012be9415f538a2531ab88
+    tree:
+      kind: git-tree-sha1
+      value: 852333f2211eaf8b7632fb111da6c4d26e8c1d00
+  candidate:
+    tree:
+      kind: git-tree-sha1
+      value: c56a4c9e53170b7d954fd3a38264da0badf703f6
+  changed_paths:
+    - src/parser/reader.py
+  claim: sha256:42e0a3983b6b5bff5e3df7bc48e453ebb581360b6861070acaa512a6b849851f
+  coverage: tree-only
+  created: 2026-09-24T22:24:45Z
+  fulfills: true
+  host: git-worktree:../wt-a
+  principal: user:vj@example.com
+  producer: agent:git-worktree/wt-a
+  rationale:
+    - producer-supplied sha256:bb4291996363b4dd25fd6ed2a175014c2a8c1ccbac6d45cd03130ac842c55d7f
+intent:
+  state: fulfilled
+  created: 2026-09-24T22:24:45Z
+  external: (none)
+  footprint:
+    - src/parser/**
+  goal: make CSV parser streaming
+  intent: sha256:53dc20ef75814c0779b57996ff8ebfa7e2a4fa0b6a7a635d30ece77fa395fa1b
+  principal: user:vj@example.com
+receipts:
+  -
+    check: ci
+    check_version: 1c63f1b6afd7
+    evidence:
+      - sha256:71e6155fe655ff9a5f502df9a6e5203a9d1f0deaf2f5fa5b5e99d09320826785
+    executions: 1
+    expires: 2026-12-23T22:24:45Z
+    final_state: pass
+    issued: 2026-09-24T22:24:45Z
+    memo_key: 9dcde5944e7c3759c20e0f0f4ef6fdb8b9136264c1618b9af7315bbe847a3acc
+    policy:
+      name: default
+      version: 0
+    receipt: sha256:6722b142c5892ae26cb392ce819d414ae9b7f2343825ec72511a2036756cab1e
+    reused: false
+    status: pass
+    verifier: verifier:shell/ci
+resolved:
+  claim: sha256:42e0a3983b6b5bff5e3df7bc48e453ebb581360b6861070acaa512a6b849851f
+  commit: 45b40a71413666026c6e069eaaffaa81fdc9ff67
+  trailer: sha256:42e0a3983b6b5bff5e3df7bc48e453ebb581360b6861070acaa512a6b849851f
+siblings_empty_because: no other claim serves this intent
+target: src/parser/reader.py:1
+
+$ jiv why src/parser/reader.py:1 --budget 120
+{
+  &quot;_steering&quot;: {
+    &quot;how&quot;: &quot;rerun jiv why with a larger --budget, or request one field at a time&quot;,
+    &quot;omitted&quot;: {
+      &quot;admission&quot;: &quot;object reduced to its id&quot;,
+      &quot;chain&quot;: &quot;1 of 4 items&quot;,
+      &quot;claim&quot;: &quot;object reduced to its id&quot;,
+      &quot;fields&quot;: &quot;4 fields omitted: receipts, resolved, chain, …&quot;,
+      &quot;intent&quot;: &quot;object reduced to its id&quot;
+    }
+  },
+  &quot;admission&quot;: {
+    &quot;id&quot;: &quot;sha256:cede1adedfde7d0891e7f16f032bc92fa6884112da993b3d38420aea43972763&quot;,
+    &quot;omitted&quot;: &quot;object truncated&quot;
+  },
+  &quot;audit&quot;: &quot;sha256:b842696449b41aca016cf532d0c5cb5e5412c0abc910d0b3d2722705962f3d7b&quot;,
+  &quot;claim&quot;: {
+    &quot;id&quot;: &quot;sha256:42e0a3983b6b5bff5e3df7bc48e453ebb581360b6861070acaa512a6b849851f&quot;,
+    &quot;omitted&quot;: &quot;object truncated&quot;
+  },
+  &quot;intent&quot;: {
+    &quot;id&quot;: &quot;sha256:53dc20ef75814c0779b57996ff8ebfa7e2a4fa0b6a7a635d30ece77fa395fa1b&quot;,
+    &quot;omitted&quot;: &quot;object truncated&quot;
+  },
+  &quot;record&quot;: &quot;chain&quot;,
+  &quot;target&quot;: &quot;src/parser/reader.py:1&quot;
+}
+
+$ jiv compare $C
+error E_NOT_IMPLEMENTED: compare is not implemented in this build
+  what failed: compare
+  why:         FR-704 (task T-51, Phase 5) aligns sibling claims by changed entities, receipt states per check id, cost and rationale; this build stops after Phase 3
+  try:         jiv why &lt;claim-a&gt; and jiv why &lt;claim-b&gt; show each claim&#x27;s receipts and siblings until T-51 lands
+
+$ # ledger and worktrees left at /tmp/jiv-quickstart
+</code></pre>
+<!-- quickstart-output-end -->
+
+<h2>What happened, step by step</h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Step</th><th>What it shows</th><th>Spec ids</th></tr></thead>
+  <tbody>
+    <tr><td><code>jiv init</code></td><td>Bootstrap only: creates <code>.jiv/</code> (ledger, keys, evidence, checks) and reports the policy in force — the built-in <code>default@0</code> when no <code>.jiv/policy.yaml</code> exists. Creates no ledger nodes.</td><td>FR-501 (C-2); Article X <code>init</code> ruling</td></tr>
+    <tr><td><code>jiv intend &hellip; --footprint</code></td><td>An intent node with a goal and footprint, plus <strong>advice</strong>: overlapping open intents (none), lost-or-revoked history on these paths (none), the tier the footprint classifies to (<code>standard</code>), and lease requirements (none). Advice informs; it never blocks registration.</td><td>FR-101, FR-102</td></tr>
+    <tr><td><code>jiv adopt --host git-worktree &hellip;</code></td><td>An attempt node binding the intent to a producer identity and the worktree's base tree. The git-worktree adapter supplies no action events, so coverage is <code>tree-only</code> — claiming still works.</td><td>FR-201, FR-202, FR-204</td></tr>
+    <tr><td><code>jiv claim --attempt $A --stamp --fulfills --rationale &hellip;</code></td><td>The claim: base and candidate tree digests, changed paths, authorship (<code>unknown</code> under tree-only coverage), rationale labelled an assertion with source <code>producer-supplied</code>, and a claim ref with a 30-day TTL. <code>--stamp</code> amends the candidate commit so it carries the <code>Jiv-Claim:</code> trailer — the only thing jiv writes into git history.</td><td>FR-301, FR-303, FR-304 (C-4, C-7)</td></tr>
+    <tr><td><code>jiv verify $C --wait</code></td><td>The policy requires the repository's existing CI (<code>.jiv/checks/ci.sh</code>); the shell verifier runs it fresh and issues a signed receipt with a memo key over the check's declared inputs. Per-claim state is reported as <code>verified under policy default@0</code>.</td><td>FR-401, FR-403, FR-508</td></tr>
+    <tr><td><code>jiv admit $C --mode local</code></td><td>The gate: decision <code>admit</code>, under policy <code>default@0</code>, with the receipt that satisfied it. The durable line fast-forwards to the candidate commit; the intent becomes <code>fulfilled</code>.</td><td>FR-501, FR-503, FR-508</td></tr>
+    <tr><td><code>git log --oneline main</code></td><td>The admitted change is an ordinary commit. Git stays the system of record; the ledger is the graph and git is its projection.</td><td>Article I</td></tr>
+    <tr><td><code>jiv why src/parser/reader.py:1 --human</code></td><td>Provenance for a line: the admission that introduced it, its claim, intent, receipts with policy versions, and an audit entry recording this query.</td><td>FR-701, FR-703</td></tr>
+    <tr><td><code>jiv why &hellip; --budget 120</code></td><td>The same answer truncated to a token budget, with a steering message naming exactly what was omitted and how to request it.</td><td>FR-803</td></tr>
+    <tr><td><code>jiv compare $C</code></td><td>A teaching error: named code, what failed, why, and what to do instead. Nothing is recorded. <code>compare</code> and <code>revoke</code> are honest stubs in this build.</td><td>FR-802 (T-51, T-52)</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>Concepts</h2>
+<p>One page per spec section, each citing the ids it summarizes.</p>
+<div class="cards">
+  <a href="concepts/ledger.html"><span class="title">The ledger</span>The append-only graph, its invariants, and git as a projection.<span class="ids">Articles I, II, V, VIII · G-1..G-8 · NFR-02, NFR-03</span></a>
+  <a href="concepts/claims.html"><span class="title">Claims</span>What a claim records, authorship and rationale, immutability and siblings.<span class="ids">FR-301..306 · claim-v0 · C-4, C-7</span></a>
+  <a href="concepts/policy.html"><span class="title">Policy</span>Signed tiers, the classifier, ten rule kinds, and the honest-vocabulary rule.<span class="ids">FR-501..508 · policy-v0 · Article X</span></a>
+  <a href="concepts/verification.html"><span class="title">Verification</span>Receipts, memo keys, the retry rule, and why a producer can never check its own work.<span class="ids">FR-401..409 · receipt-v0 · Article IV</span></a>
+  <a href="concepts/identity.html"><span class="title">Identity</span>Humans via OIDC, agents on per-run tokens, keyless signing.<span class="ids">Identity (C-3) · FR-302 · Article IV</span></a>
+</div>
+
+<footer>
+  Every page here summarizes <a href="../SPEC.html">docs/SPEC.html</a> (draft 0.2); the spec is the source
+  of truth. Build status: <a href="../../STATUS.md">STATUS.md</a> ·
+  <a href="../../README.md">README.md with the same quickstart transcript</a> ·
+  <a href="../DESIGN-RATIONALE.html">DESIGN-RATIONALE.html</a>.
+  The CLI reference is generated from the action registry (WS11.2) and is not part of this skeleton.
+</footer>
+</div>
+</body>
+</html>
