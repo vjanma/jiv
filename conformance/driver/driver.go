@@ -444,10 +444,13 @@ type Summary struct {
 
 // FixtureRow is one fixture's verdict inside a requirement row.
 type FixtureRow struct {
-	Name    string  `json:"name"`
-	Type    string  `json:"type,omitempty"`
-	Verdict Verdict `json:"verdict"`
-	Reason  string  `json:"reason,omitempty"`
+	Name string `json:"name"`
+	Type string `json:"type,omitempty"`
+	// Invariants are the G-n ids the fixture exercises, as declared in the
+	// fixture file — the matrix's per-fixture invariant column.
+	Invariants []string `json:"invariants,omitempty"`
+	Verdict    Verdict  `json:"verdict"`
+	Reason     string   `json:"reason,omitempty"`
 }
 
 // RequirementRow groups the fixture verdicts under one requirement id.
@@ -620,7 +623,7 @@ func Run(opts Options) (*Report, error) {
 			if !ok {
 				continue
 			}
-			row.Fixtures = append(row.Fixtures, FixtureRow{Name: f.Name, Type: f.Type, Verdict: res.verdict, Reason: res.reason})
+			row.Fixtures = append(row.Fixtures, FixtureRow{Name: f.Name, Type: f.Type, Invariants: f.Invariants, Verdict: res.verdict, Reason: res.reason})
 		}
 	}
 	for _, f := range fixtures {

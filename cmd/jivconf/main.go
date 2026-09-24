@@ -12,6 +12,7 @@ import (
 	"os"
 	"strings"
 
+	"jiv.dev/jiv/conformance/coverage"
 	"jiv.dev/jiv/conformance/driver"
 )
 
@@ -22,10 +23,15 @@ func main() {
 	format := flag.String("format", "human", "report format: human|json")
 	only := flag.String("only", "", "comma-separated requirement ids to restrict the run to")
 	class := flag.String("class", "", "requirement class filter: must|should|may")
+	matrix := flag.String("matrix", "", "write the WS10.1 spec-coverage matrix to this path (requires an unfiltered run)")
 	flag.Parse()
 
 	if *bin == "" {
 		fmt.Fprintln(os.Stderr, "jivconf: --bin is required (path to the jiv binary under test)")
+		os.Exit(2)
+	}
+	if *matrix != "" && (*only != "" || *class != "") {
+		fmt.Fprintln(os.Stderr, "jivconf: -matrix requires an unfiltered run (no -only/-class)")
 		os.Exit(2)
 	}
 	switch *format {
@@ -70,6 +76,12 @@ func main() {
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "jivconf: %v\n", err)
 		os.Exit(2)
+	}
+	if *matrix != "" {
+		if err := os.WriteFile(*matrix, []byte(coverage.Build(rep).Render()), 0o644); err != nil {
+			fmt.Fprintf(os.Stderr, "jivconf: %v\n", err)
+			os.Exit(2)
+		}
 	}
 	switch *format {
 	case "json":
