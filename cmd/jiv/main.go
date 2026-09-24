@@ -135,6 +135,9 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if name == "admin" {
 		return runAdmin(filtered, stdin, stdout, human)
 	}
+	if name == "auth" {
+		return runAuth(filtered, stdout, stderr, human)
+	}
 	if !action.IsVerb(name) {
 		return fail(stdout, human, errs.New("E_UNKNOWN_VERB", "not a jiv verb", name,
 			"jiv has exactly eight verbs: "+strings.Join(action.Names(), ", ")+"; init is the bootstrap command (Article X)", "jiv help"))
@@ -475,9 +478,16 @@ func usage(w io.Writer) {
 	fmt.Fprintln(w, "Admin (a development/test bootstrap family like init — not an agent-facing verb; refuses outside a repo created with `jiv init --conformance`; see README, Conformance seeding, and QUESTIONS.md Q13):")
 	fmt.Fprintln(w, "  jiv admin append-envelope [--raw]   append one DSSE envelope read from stdin and print its derived node id; --raw appends without node validation (invalid stored states)")
 	fmt.Fprintln(w)
+	fmt.Fprintln(w, "Auth (a bootstrap family like init — not an agent-facing verb; FR-301, contracts/identity/tokens.md):")
+	fmt.Fprintln(w, "  jiv auth login --issuer <url> --agent <id> --scope '<[{verb,path}]>'")
+	fmt.Fprintln(w, "        exchange your OIDC session (browser loopback with PKCE, or --id-token for headless) for a scoped, signed agent token")
+	fmt.Fprintln(w, "        --agent agent:claude-code/run-1  --scope '[{\"verb\":\"intend\",\"path\":\"src/**\"}]'")
+	fmt.Fprintln(w, "        --id-token <jwt> for headless runs; --client-id, --scope-file, --timeout optional; the token lands at .jiv/token (git-ignored, 0600)")
+	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Environment (contract, honored by every verb and the admin family):")
 	fmt.Fprintln(w, "  JIV_NOW=RFC3339       pins the clock, making TTL/expiry runs reproducible")
 	fmt.Fprintln(w, "  JIV_PRINCIPAL=id      overrides the acting principal for this invocation")
+	fmt.Fprintln(w, "  JIV_TOKEN=<envelope>  presents a token (env form of .jiv/token); every write is then authorized against it")
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Exit codes: 0 ok or admitted, 1 error (JSON error object on stdout), 3 denied, 4 routed to a person.")
 }
