@@ -1,0 +1,119 @@
+# jiv CLI command table (contracts/cli/commands.yaml)
+#
+# The frozen contract for the `jiv` command surface (Draft 0.2: Article VI, Article X,
+# FR-801..804; BUILD-PLAN §4 row "contracts/cli/verbs.json", realized here as commands.yaml).
+# Every verb's flags mirror the hand-written verbFlags mapping and the init switch in
+# cmd/jiv/main.go; every summary and example equals the action registry's Describe output
+# (internal/verbs). The parity test in contracts/ parses cmd/jiv/main.go and queries the
+# live registry, so drift between this table and the code fails `go test ./contracts/...`.
+#
+# Flag kinds: string | list | bool (list flags are repeatable; `--field value --field value2`).
+# `positional: true` flags may be given as bare positional arguments in declaration order;
+# `list_positional: true` flags collect every remaining positional.
+version: contracts-v0.0
+x-jiv-owner: WS5 (CLI)
+x-jiv-consumers: [WS9, WS10, WS11]
+x-jiv-changelog:
+  - contracts-v0.0: frozen from cmd/jiv/main.go verbFlags + runInit + the registry's Describe output at 977b34a (Draft 0.2)
+
+global_flags:
+  - { name: --human, help: render output for people instead of JSON (FR-801) }
+  - { name: --json, help: pass the verb input as a JSON object instead of flags (FR-801) }
+  - { name: --budget, help: truncate the JSON output to a token budget, dropping whole fields largest-first and sizing the steering message into the budget (FR-803, T-14) }
+
+exit_codes:
+  '0': 'the verb succeeded (for admit: decision admit)'
+  '1': 'the verb failed; stderr carries the named teaching error (FR-802)'
+  '3': 'admit decided deny (FR-801)'
+  '4': 'admit decided route (FR-801)'
+
+commands:
+  - name: intend
+    summary: 'Register a goal and footprint; receive advice on overlaps, history, tier and leases. Also renews, releases or breaks leases.'
+    example: 'jiv intend "make CSV parser streaming" --footprint "src/parser/**"'
+    io: goal + footprint in; intent id, advice (overlapping intents, claim history, tier, lease needs), state and leases out; lease actions report in lease_action (D-26).
+    flags:
+      - { field: goal, kind: string, positional: true, help: the goal text }
+      - { field: footprint, kind: list, help: path glob (repeatable) }
+      - { field: external, kind: list, help: external system id such as db:orders (repeatable) }
+      - { field: parent, kind: string, help: parent intent id }
+      - { field: lease, kind: list, help: lease-protected path to lease for this intent (repeatable) }
+      - { field: renew, kind: string, help: renew every lease held by this intent id }
+      - { field: release, kind: string, help: release every lease held by this intent id }
+      - { field: break, kind: string, help: break this lease id (needs --reason and the breakable_by role) }
+      - { field: reason, kind: string, help: reason for --break }
+
+  - name: adopt
+    summary: 'Attach an attempt that lives in a host (git worktree) to an intent; records base tree and producer.'
+    example: 'jiv adopt --host git-worktree --locator ../wt-a --intent <intent-id>'
+    io: host + locator + intent in; attempt id, producer, base tree, coverage and state out; a second producer makes a child attempt (FR-206); from_claim resumes a lost claim's tree (T-53, E_NOT_IMPLEMENTED this build).
+    flags:
+      - { field: host, kind: string, help: host kind (git-worktree) }
+      - { field: locator, kind: string, positional: true, help: where the attempt lives (worktree path) }
+      - { field: intent, kind: string, help: intent id }
+      - { field: producer, kind: string, help: 'producer identity, default agent:<host>/<locator basename>' }
+      - { field: parent, kind: string, help: 'parent attempt id (second producer, FR-206)' }
+      - { field: from_claim, kind: string, help: 'resume a lost claim''s tree (T-53, not in this build)' }
+
+  - name: claim
+    summary: 'Turn an adopted attempt''s current tree into a signed claim-v0; optionally stamp a commit with the Jiv-Claim trailer.'
+    example: 'jiv claim --attempt <attempt-id> --stamp'
+    io: attempt in; claim id, base/candidate trees, changed paths, authorship, rationale refs, siblings, expiry and state out; --stamp adds the stamped commit and Jiv-Claim trailer; swept_expired_refs reports the TTL sweep (D-28).
+    flags:
+      - { field: attempt, kind: string, positional: true, help: attempt id }
+      - { field: rationale, kind: string, help: producer-supplied rationale text (recorded as an assertion) }
+      - { field: rationale_file, kind: string, help: file holding the rationale }
+      - { field: fulfills, kind: bool, help: this claim fulfills the intent when admitted }
+      - { field: stamp, kind: bool, help: create a commit in the worktree carrying the Jiv-Claim trailer }
+
+  - name: verify
+    summary: 'Run or reuse the policy''s required checks for one or more claims and record signed receipts.'
+    example: 'jiv verify <claim-id> --wait'
+    io: claim ids in; policy ref and per-claim tier, required checks, signed receipts, memo_hits and gaps out (D-22 memoization; FR-405 retries).
+    flags:
+      - { field: claims, kind: list, positional: true, list_positional: true, help: claim ids }
+      - { field: checks, kind: list, help: limit to these check ids (repeatable) }
+      - { field: wait, kind: bool, help: wait for checks to finish (always true for the shell verifier) }
+      - { field: timeout, kind: string, help: per-check timeout such as 10m }
+
+  - name: compare
+    summary: 'Compare sibling claims by changed paths, receipt states, cost and rationale (assertion).'
+    example: 'jiv compare <claim-a> <claim-b>'
+    io: two or more sibling claim ids in; per-claim changed paths, aligned receipt states, cost and rationale-as-assertion out (T-51, E_NOT_IMPLEMENTED this build).
+    flags:
+      - { field: claims, kind: list, positional: true, list_positional: true, help: claim ids }
+      - { field: entity, kind: bool, help: entity-level diff where a language adapter exists }
+
+  - name: admit
+    summary: 'Evaluate the policy tier over a claim''s receipts and, in local mode, fast-forward the durable line to the stamped commit.'
+    example: 'jiv admit <claim-id> --mode local'
+    io: claim id in; decision, policy ref, unmet, satisfied_by, route, text, admission, produced commit, intent state and siblings out; exit code carries the decision (0 admit / 3 deny / 4 route, FR-801).
+    flags:
+      - { field: claim, kind: string, positional: true, help: claim id }
+      - { field: mode, kind: string, help: local (forge is a later task) }
+      - { field: commit, kind: string, help: 'stamped commit to admit (default: the attempt worktree''s HEAD)' }
+
+  - name: revoke
+    summary: 'Reverse an admitted claim through a revert claim under the same policy tier, with an honest scope report.'
+    example: 'jiv revoke <claim-id> --reason "regression in production"'
+    io: admitted claim id + reason in; revert claim, decision and scope report (covered / excluded / unknown_external_effects) out (T-52, E_NOT_IMPLEMENTED this build).
+    flags:
+      - { field: claim, kind: string, positional: true, help: admitted claim id }
+      - { field: reason, kind: string, help: why }
+
+  - name: why
+    summary: 'Trace a path:line, commit or claim to its admission, claim, intent, receipts, siblings and any revocation.'
+    example: 'jiv why src/parser/reader.py:1'
+    io: path:line, commit or claim id in; record (or record "none" with the reason, FR-702), resolved target, admission, claim, intent, receipts, siblings, revocation, warnings, audit node and chain out (FR-701..703).
+    flags:
+      - { field: target, kind: string, positional: true, help: 'path:line, commit, or claim id' }
+
+  - name: init
+    bootstrap: true
+    summary: Bootstrap .jiv/ in a repository; init is not one of the eight verbs (Article X).
+    example: 'jiv init --principal user:you@example.com'
+    io: flags in; root, ledger path, principal, durable ref, created files and the effective policy (ref + source, or its load error) out (D-25 for --sign-policy).
+    flags:
+      - { field: principal, kind: string }
+      - { field: durable-ref, kind: string }
+      - { field: sign-policy, kind: bool }
