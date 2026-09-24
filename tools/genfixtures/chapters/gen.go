@@ -393,6 +393,7 @@ func auditStmt(target string, nodes []string) M {
 type fixture struct {
 	Name         string   `json:"name"`
 	Description  string   `json:"description"`
+	Type         string   `json:"type,omitempty"`
 	Requirements []string `json:"requirements"`
 	Invariants   []string `json:"invariants"`
 	Expect       M        `json:"expect"`
@@ -400,7 +401,10 @@ type fixture struct {
 	Now          string   `json:"now"`
 	DurableTree  M        `json:"durable_tree,omitempty"`
 	Ledger       []M      `json:"ledger"`
-	Input        M        `json:"input"`
+	Input        M        `json:"input,omitempty"`
+	// Invocation is the verb-fixture field (type "verb"): a caller identity
+	// plus a verb input, judged in-process — never a ledger envelope.
+	Invocation M        `json:"invocation,omitempty"`
 
 	fileSet M
 }

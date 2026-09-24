@@ -38,7 +38,12 @@ func TestFixturesWellFormed(t *testing.T) {
 		if len(f.Keys) == 0 && f.Expect.OK {
 			t.Errorf("%s: no keys", f.Name)
 		}
-		if len(f.Input) == 0 {
+		switch {
+		case f.Type == TypeVerb:
+			if len(f.Invocation) == 0 {
+				t.Errorf("%s: no invocation", f.Name)
+			}
+		case len(f.Input) == 0:
 			t.Errorf("%s: no input", f.Name)
 		}
 	}

@@ -57,6 +57,9 @@ type AdmissionOut struct {
 	Mode      string       `json:"mode"`
 	Created   string       `json:"created"`
 	Reachable *bool        `json:"commit_reachable_from_durable_line,omitempty"`
+	// Redacted marks a position the caller may not see (FR-703); it is
+	// never set outside the why walk and never renders as a field.
+	Redacted bool `json:"-"`
 }
 
 // ClaimSummary summarizes a claim.
@@ -74,6 +77,8 @@ type ClaimSummary struct {
 	Fulfills     bool       `json:"fulfills"`
 	Supersedes   string     `json:"supersedes,omitempty"`
 	Created      string     `json:"created"`
+	// Redacted marks a position the caller may not see (FR-703).
+	Redacted bool `json:"-"`
 }
 
 // IntentSummary summarizes an intent.
@@ -86,6 +91,8 @@ type IntentSummary struct {
 	State     string   `json:"state"`
 	Parent    string   `json:"parent,omitempty"`
 	Created   string   `json:"created"`
+	// Redacted marks a position the caller may not see (FR-703).
+	Redacted bool `json:"-"`
 }
 
 // RevocationOut summarizes a revocation.
@@ -95,6 +102,101 @@ type RevocationOut struct {
 	Via        string         `json:"via"`
 	Scope      map[string]any `json:"scope"`
 	Created    string         `json:"created"`
+	// Redacted marks a position the caller may not see (FR-703).
+	Redacted bool `json:"-"`
+}
+
+// ---- per-node authorization and redaction (FR-703) ----
+//
+// Every node the why walk visits is checked against the caller (D-10's
+// trust sets: intents are visible to their principal, claims to their
+// producer). Nodes the caller may not see render as RedactedStub —
+// {id, redacted: true} — while the chain keeps their ids, so the answer's
+// shape is preserved without leaking content.
+
+// RedactedStub is what a why position renders as when the caller may not
+// see the node: the node's id and nothing else.
+type RedactedStub struct {
+	ID       string `json:"id"`
+	Redacted bool   `json:"redacted"`
+}
+
+// nodeVisible reports whether the caller may see node n's content.
+func nodeVisible(caller string, n *graph.Node) bool {
+	p := n.Pred()
+	switch n.Kind {
+	case "intent":
+		return str(p["principal"]) == caller
+	case "claim":
+		pr, _ := p["producer"].(map[string]any)
+		return str(pr["principal"]) == caller || str(pr["agent_id"]) == caller
+	default:
+		return false
+	}
+}
+
+// receiptVisible: a receipt inherits its claim's visibility; a caller may
+// additionally see a receipt it issued (the verifier's own attestation,
+// D-10's verifier trust set).
+func receiptVisible(caller string, claimVisible bool, n *graph.Node) bool {
+	if claimVisible {
+		return true
+	}
+	p := n.Pred()
+	ver, _ := p["verifier"].(map[string]any)
+	return str(ver["id"]) == caller
+}
+
+// The five why positions that carry node content implement redaction as a
+// marshaling decision, so other verbs (which never set Redacted) are
+// unchanged on the wire. The local alias breaks the MarshalJSON recursion.
+
+func (s ClaimSummary) MarshalJSON() ([]byte, error) {
+	type alias ClaimSummary
+	if s.Redacted {
+		return json.Marshal(RedactedStub{ID: s.Claim, Redacted: true})
+	}
+	return json.Marshal(alias(s))
+}
+
+func (s IntentSummary) MarshalJSON() ([]byte, error) {
+	type alias IntentSummary
+	if s.Redacted {
+		return json.Marshal(RedactedStub{ID: s.Intent, Redacted: true})
+	}
+	return json.Marshal(alias(s))
+}
+
+func (s AdmissionOut) MarshalJSON() ([]byte, error) {
+	type alias AdmissionOut
+	if s.Redacted {
+		return json.Marshal(RedactedStub{ID: s.Admission, Redacted: true})
+	}
+	return json.Marshal(alias(s))
+}
+
+func (s ReceiptOut) MarshalJSON() ([]byte, error) {
+	type alias ReceiptOut
+	if s.Redacted {
+		return json.Marshal(RedactedStub{ID: s.Receipt, Redacted: true})
+	}
+	return json.Marshal(alias(s))
+}
+
+func (s SiblingOut) MarshalJSON() ([]byte, error) {
+	type alias SiblingOut
+	if s.Redacted {
+		return json.Marshal(RedactedStub{ID: s.Claim, Redacted: true})
+	}
+	return json.Marshal(alias(s))
+}
+
+func (s RevocationOut) MarshalJSON() ([]byte, error) {
+	type alias RevocationOut
+	if s.Redacted {
+		return json.Marshal(RedactedStub{ID: s.Revocation, Redacted: true})
+	}
+	return json.Marshal(alias(s))
 }
 
 const exWhy = `jiv why src/parser/reader.py:1`
@@ -173,9 +275,13 @@ func runWhy(c *action.Call, in WhyIn) (WhyOut, error) {
 	}
 
 	// Walk: admission -> claim -> intent; claim -> receipts; siblings; revocation.
+	// Every visited node is authorization-checked against the caller (FR-703);
+	// nodes the caller may not see render as {id, redacted: true} with the
+	// chain's shape preserved.
 	out.Record = "chain"
 	visited = append(visited, claim.ID)
 	cp := claim.Pred()
+	claimVisible := nodeVisible(r.Principal(), claim)
 	producer, _ := cp["producer"].(map[string]any)
 	hostInfo, _ := producer["host"].(map[string]any)
 	baseMap, _ := cp["base"].(map[string]any)
@@ -199,6 +305,7 @@ func runWhy(c *action.Call, in WhyIn) (WhyOut, error) {
 	if bc := digestFrom(baseMap["commit"]); !bc.IsZero() {
 		cs.Base.Commit = &bc
 	}
+	cs.Redacted = !claimVisible
 	out.Claim = cs
 
 	adm, err := r.Graph.AdmissionFor(ctx, claim.ID)
@@ -207,44 +314,59 @@ func runWhy(c *action.Call, in WhyIn) (WhyOut, error) {
 	}
 	if adm != nil {
 		visited = append(visited, adm.ID)
-		ap := adm.Pred()
-		polm, _ := ap["policy"].(map[string]any)
-		version := 0
-		if f, ok := polm["version"].(float64); ok {
-			version = int(f)
-		}
-		pr := PolicyRef{Name: str(polm["name"]), Version: version, Tier: str(polm["tier"])}
-		ao := &AdmissionOut{Admission: adm.ID, Decision: str(ap["decision"]), Policy: pr, Mode: str(ap["mode"]), Created: adm.Created,
-			Text: fmt.Sprintf("admitted under policy %s (tier %s)", pr.String(), pr.Tier)}
-		if pm, ok := ap["produced"].(map[string]any); ok {
-			ao.Produced = &ProducedOut{Commit: digestFrom(pm["commit"]), Ref: str(pm["ref"]), Mover: str(pm["mover"])}
-			reachable := r.Git.IsAncestor(ao.Produced.Commit.Value, r.DurableRef())
-			ao.Reachable = &reachable
-			if !reachable {
-				out.Warnings = append(out.Warnings, "admission commit "+ao.Produced.Commit.Value[:12]+" is not reachable from the durable line "+r.DurableRef()+" (force-push or rewrite after admission); the ledger record stands")
+		if !claimVisible {
+			// The admission inherits the claim's visibility (FR-703): a
+			// redacted position carries no reachability or decision text.
+			out.Admission = &AdmissionOut{Admission: adm.ID, Redacted: true}
+			if rev, _ := r.Graph.RevocationFor(ctx, adm.ID); rev != nil {
+				visited = append(visited, rev.ID)
+				out.Revocation = &RevocationOut{Revocation: rev.ID, Redacted: true}
+			}
+		} else {
+			ap := adm.Pred()
+			polm, _ := ap["policy"].(map[string]any)
+			version := 0
+			if f, ok := polm["version"].(float64); ok {
+				version = int(f)
+			}
+			pr := PolicyRef{Name: str(polm["name"]), Version: version, Tier: str(polm["tier"])}
+			ao := &AdmissionOut{Admission: adm.ID, Decision: str(ap["decision"]), Policy: pr, Mode: str(ap["mode"]), Created: adm.Created,
+				Text: fmt.Sprintf("admitted under policy %s (tier %s)", pr.String(), pr.Tier)}
+			if pm, ok := ap["produced"].(map[string]any); ok {
+				ao.Produced = &ProducedOut{Commit: digestFrom(pm["commit"]), Ref: str(pm["ref"]), Mover: str(pm["mover"])}
+				reachable := r.Git.IsAncestor(ao.Produced.Commit.Value, r.DurableRef())
+				ao.Reachable = &reachable
+				if !reachable {
+					out.Warnings = append(out.Warnings, "admission commit "+ao.Produced.Commit.Value[:12]+" is not reachable from the durable line "+r.DurableRef()+" (force-push or rewrite after admission); the ledger record stands")
+				}
+			}
+			out.Admission = ao
+			if rev, _ := r.Graph.RevocationFor(ctx, adm.ID); rev != nil {
+				visited = append(visited, rev.ID)
+				rp := rev.Pred()
+				scope, _ := rp["scope"].(map[string]any)
+				out.Revocation = &RevocationOut{Revocation: rev.ID, Reason: str(rp["reason"]), Via: str(rp["via"]), Scope: scope, Created: rev.Created}
 			}
 		}
-		out.Admission = ao
-		if rev, _ := r.Graph.RevocationFor(ctx, adm.ID); rev != nil {
-			visited = append(visited, rev.ID)
-			rp := rev.Pred()
-			scope, _ := rp["scope"].(map[string]any)
-			out.Revocation = &RevocationOut{Revocation: rev.ID, Reason: str(rp["reason"]), Via: str(rp["via"]), Scope: scope, Created: rev.Created}
-		}
 	}
-	intentID := str(cp["intent"].(map[string]any)["id"])
+	im, _ := cp["intent"].(map[string]any)
+	intentID := str(im["id"])
 	if intent, err := r.Graph.Get(ctx, intentID); err == nil {
 		visited = append(visited, intent.ID)
 		ip := intent.Pred()
 		ist, _ := r.Graph.IntentState(ctx, intent.ID)
-		out.Intent = &IntentSummary{Intent: intent.ID, Goal: str(ip["goal"]), Footprint: strs(ip["footprint"]), External: orEmpty(strs(ip["external"])),
+		is := &IntentSummary{Intent: intent.ID, Goal: str(ip["goal"]), Footprint: strs(ip["footprint"]), External: orEmpty(strs(ip["external"])),
 			Principal: str(ip["principal"]), State: ist, Parent: str(ip["parent"]), Created: intent.Created}
+		is.Redacted = !nodeVisible(r.Principal(), intent)
+		out.Intent = is
 	}
 	receipts, _ := r.Graph.ReceiptsFor(ctx, claim.ID)
 	out.Receipts = []ReceiptOut{}
 	for _, rc := range receipts {
 		visited = append(visited, rc.ID)
-		out.Receipts = append(out.Receipts, receiptOut(r, rc, false))
+		ro := receiptOut(r, rc, false)
+		ro.Redacted = !receiptVisible(r.Principal(), claimVisible, rc)
+		out.Receipts = append(out.Receipts, ro)
 	}
 	if len(out.Receipts) == 0 {
 		out.ReceiptsWy = "no receipt attests this claim; run jiv verify " + short(claim.ID)
@@ -255,9 +377,13 @@ func runWhy(c *action.Call, in WhyIn) (WhyOut, error) {
 		if s.ID == claim.ID {
 			continue
 		}
-		st, _ := r.Graph.ClaimState(ctx, s.ID)
 		visited = append(visited, s.ID)
-		out.Siblings = append(out.Siblings, SiblingOut{Claim: s.ID, State: st})
+		if nodeVisible(r.Principal(), s) {
+			st, _ := r.Graph.ClaimState(ctx, s.ID)
+			out.Siblings = append(out.Siblings, SiblingOut{Claim: s.ID, State: st})
+		} else {
+			out.Siblings = append(out.Siblings, SiblingOut{Claim: s.ID, Redacted: true})
+		}
 	}
 	if len(out.Siblings) == 0 {
 		out.SiblingsWy = "no other claim serves this intent"

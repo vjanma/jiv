@@ -62,6 +62,9 @@ type IntentState struct {
 type SiblingOut struct {
 	Claim string `json:"claim"`
 	State string `json:"state"`
+	// Redacted marks a position the caller may not see (FR-703); it is
+	// never set outside the why walk and never renders as a field.
+	Redacted bool `json:"-"`
 }
 
 const exAdmit = `jiv admit <claim-id> --mode local`
