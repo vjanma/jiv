@@ -1,15 +1,16 @@
 # Contract: viewer read-API — read-only query mapping for the web ledger viewer
 
-> **Version:** `contracts-v0.2` · **Owner:** WS7 (web ledger viewer) · **Consumers:** WS6
+> **Version:** `contracts-v0.3` · **Owner:** WS7 (web ledger viewer) · **Consumers:** WS6
 > **Spec basis:** Draft 0.2 (`docs/SPEC.html` at `977b34a`, byte-identical at `725dc49` and `6768e31`) — US-3, US-4; Articles I, III, VI, X, XII; FR-701..704, FR-408, FR-508; C-4.
 > **Frozen surfaces mapped onto:** [`contracts/http/openapi.yaml`](../http/openapi.yaml) (the registry API), [`contracts/cli/commands.yaml`](../cli/commands.yaml); frozen schemas [`claim`](../schemas/claim.schema.json), [`verdict`](../schemas/verdict.schema.json), [`trace`](../schemas/trace.schema.json), [`token`](../schemas/token.schema.json); token semantics per [`contracts/identity/tokens.md`](../identity/tokens.md).
 >
 > **Change log**
-> - `contracts-v0.2` — initial freeze (WS7.1): the five viewer query families of BUILD-PLAN §4 mapped onto `/v0/why` and `/v0/compare`; the read-only rule; FR-703 authorization rendering (locked nodes); the honest read-surface gaps.
+> - `contracts-v0.3` — initial freeze (WS7.1): the five viewer query families of BUILD-PLAN §4 mapped onto `/v0/why` and `/v0/compare`; the read-only rule; FR-703 authorization rendering (locked nodes); the honest read-surface gaps.
 
 This file is added under the freeze procedure of [`contracts/README.md`](../README.md): a new
-contract file landing with the `contracts-v0.2` tag (the next free version after WS3.1's
-`contracts-v0.1`), not a revision of a frozen file — this change touches no frozen file.
+contract file landing with the `contracts-v0.3` tag — the next free version after WS3.1's
+`contracts-v0.1`; `contracts-v0.2` was claimed by the admin-seed contract PR in the same
+window — not a revision of a frozen file; this change touches no frozen file.
 Breaking changes to it mean a new `contracts-vX.Y` tag plus sign-off from every named consumer.
 
 ## 1. Purpose and scope

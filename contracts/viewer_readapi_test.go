@@ -1,4 +1,4 @@
-// Viewer read-API contract parity (WS7.1, contracts-v0.2).
+// Viewer read-API contract parity (WS7.1, contracts-v0.3).
 //
 // contracts/viewer/read-api.md maps every web-viewer query family onto the frozen
 // registry (Article VI parity: the viewer gains no endpoint or shape the CLI lacks).
