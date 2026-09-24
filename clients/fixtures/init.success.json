@@ -1,0 +1,8 @@
+{
+  "root": "/repo",
+  "ledger": "/repo/.jiv/ledger.db",
+  "principal": "user:vj",
+  "durable_ref": "refs/heads/main",
+  "created": ["/repo/.jiv", "/repo/.jiv/ledger.db"],
+  "policy": { "ref": "default@0", "source": "builtin" }
+}
