@@ -20,6 +20,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 )
 
 // GenerateOpts parameterizes one full generation run.
@@ -102,6 +103,10 @@ func main() {
 			fmt.Printf("%s is up to date\n", *out)
 			return
 		default:
+			line, want, got, ok := firstDiff(committed, page)
+			if ok {
+				fatal(fmt.Errorf("%s is stale at line %d — committed %q vs generated %q; regenerate with: go run ./tools/gencliref", *out, line, want, got))
+			}
 			fatal(fmt.Errorf("%s is stale; regenerate with: go run ./tools/gencliref", *out))
 		}
 	}
@@ -117,4 +122,26 @@ func main() {
 func fatal(err error) {
 	fmt.Fprintln(os.Stderr, "gencliref:", err)
 	os.Exit(1)
+}
+
+// firstDiff locates the first diverging line between the committed page and
+// fresh generation, so a staleness failure names the divergence instead of
+// sending debugging to the CI logs of whichever platform failed.
+func firstDiff(committed, generated []byte) (line int, want, got string, ok bool) {
+	scan := func(b []byte) []string {
+		return strings.Split(string(bytes.TrimSuffix(b, []byte("\n"))), "\n")
+	}
+	cw, gw := scan(committed), scan(generated)
+	for i := 0; i < len(cw) && i < len(gw); i++ {
+		if cw[i] != gw[i] {
+			return i + 1, cw[i], gw[i], true
+		}
+	}
+	if len(cw) != len(gw) { // one is a prefix of the other, differing only in trailing lines
+		if len(cw) < len(gw) {
+			return len(cw) + 1, "<end of committed page>", gw[len(cw)], true
+		}
+		return len(gw) + 1, cw[len(gw)], "<end of generated page>", true
+	}
+	return 0, "", "", false
 }

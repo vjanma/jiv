@@ -62,10 +62,17 @@ func (n *normalizer) token(m map[string]string, prefix, key string) string {
 }
 
 func (n *normalizer) apply(s string) string {
+	// macOS resolves /tmp through /private/tmp, so git and jiv may print the
+	// scratch paths with a /private prefix. The resolved forms must be
+	// replaced FIRST — the bare form is a substring of them and would leave
+	// a stray "/private" behind, making macOS generation diverge from the
+	// committed Linux-generated page.
 	if n.bin != "" {
+		s = strings.ReplaceAll(s, "/private"+n.bin, "jiv")
 		s = strings.ReplaceAll(s, n.bin, "jiv")
 	}
 	if n.work != "" {
+		s = strings.ReplaceAll(s, "/private"+n.work, "/tmp/jiv-cliref")
 		s = strings.ReplaceAll(s, n.work, "/tmp/jiv-cliref")
 	}
 	// Named values first, longest form first, so the prefixed sha256: form
