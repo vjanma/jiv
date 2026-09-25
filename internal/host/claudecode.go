@@ -54,14 +54,17 @@ func nowOverride() string {
 }
 
 // hookPayload is the subset of Claude Code's hook stdin JSON the sidecar is
-// allowed to read. It is deliberately narrow: fields outside this struct —
-// including transcript_path — are never parsed into a record.
+// allowed to read. Transcript paths are read, never stored: transcript_path
+// is parsed only so the Stop/SessionEnd close can reduce the transcript to
+// its final assistant message (rationale.go, C-4); the path itself and every
+// other field outside the allowlist never reach a record.
 type hookPayload struct {
-	SessionID     string         `json:"session_id"`
-	HookEventName string         `json:"hook_event_name"`
-	ToolName      string         `json:"tool_name"`
-	ToolInput     map[string]any `json:"tool_input"`
-	ToolResponse  map[string]any `json:"tool_response"`
+	SessionID      string         `json:"session_id"`
+	HookEventName  string         `json:"hook_event_name"`
+	ToolName       string         `json:"tool_name"`
+	ToolInput      map[string]any `json:"tool_input"`
+	ToolResponse   map[string]any `json:"tool_response"`
+	TranscriptPath string         `json:"transcript_path,omitempty"`
 }
 
 // captureRecord is one allowlisted line of the capture log. The sidecar
@@ -91,11 +94,13 @@ func CaptureHook(stdin io.Reader, wsDir string) error {
 	}
 
 	rec := captureRecord{Type: "event", At: nowOverride()}
+	captureClose := false
 	switch {
 	case p.HookEventName == "SessionStart":
 		rec.Type = "start"
 	case p.HookEventName == "Stop" || p.HookEventName == "SessionEnd":
 		rec.Type = "stop"
+		captureClose = true
 	case p.HookEventName == "PostToolUse" || (p.ToolResponse != nil && p.ToolName != ""):
 		rec.Hook = "PostToolUse"
 		rec.Tool = p.ToolName
@@ -118,6 +123,22 @@ func CaptureHook(stdin io.Reader, wsDir string) error {
 			return err
 		}
 		rec.Links = links
+	}
+	// Rationale channel (rationale.go, C-4): the session close reduces the
+	// transcript to its final assistant message — the one producer statement
+	// the adapter may extract — into its own log, tagged adapter-extracted.
+	// The transcript itself is read once here and never retained.
+	if captureClose && p.TranscriptPath != "" {
+		ra, err := rationaleRecordFromTranscript(p.TranscriptPath)
+		if err != nil {
+			return err
+		}
+		if ra != nil {
+			ra.At = rec.At
+			if err := appendRationale(wsDir, *ra); err != nil {
+				return err
+			}
+		}
 	}
 	return appendRecord(wsDir, rec)
 }
@@ -381,6 +402,13 @@ func (ClaudeCode) Attach(ctx context.Context, repo *gitstore.Repo, locator, base
 		return nil, errs.New("E_HOST_UNREACHABLE", "workspace does not share this repository's object store", locator,
 			fmt.Sprintf("its git dir is %s, the repository's is %s; trees written there would not be visible here (Article II)", wt.GitDir, repo.GitDir),
 			"use a linked worktree: git worktree add --detach "+locator+" HEAD")
+	}
+	// The attach binds the workspace's capture as the attempt's evidence
+	// base. A rationale channel jiv cannot fully parse would silently
+	// swallow the claim's rationale later — refuse here instead (fail
+	// closed, G-8); repairing the capture is a human step.
+	if _, err := readRationaleLog(abs); err != nil {
+		return nil, err
 	}
 	base, err := wt.TreeOf("HEAD")
 	if err != nil {
