@@ -63,12 +63,12 @@ func flagKind(f Flag) string {
 func writeTranscript(b *strings.Builder, n *normalizer, setup []string, command, output string, exitCode int) {
 	b.WriteString(`<pre class="transcript"><code>`)
 	for _, line := range setup {
-		b.WriteString("$ " + htmlEscape(n.apply(strings.TrimPrefix(line, "$ "))) + "\n")
+		b.WriteString("$ " + htmlEscape(n.Apply(strings.TrimPrefix(line, "$ "))) + "\n")
 	}
 	if command != "" {
-		b.WriteString("$ " + htmlEscape(n.apply(command)) + "\n")
+		b.WriteString("$ " + htmlEscape(n.Apply(command)) + "\n")
 		if output != "" {
-			b.WriteString(htmlEscape(n.apply(output)) + "\n")
+			b.WriteString(htmlEscape(n.Apply(output)) + "\n")
 		}
 		if exitCode != 0 {
 			fmt.Fprintf(b, "# exit code %d\n", exitCode)
