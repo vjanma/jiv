@@ -561,6 +561,13 @@ func collectNonces(t *testing.T, root string, into map[string]bool) map[string]b
 // The unmet-rule and denial texts cite receipt ids by their 12-hex display
 // prefix, so each known nonce id is substituted in full and prefix form.
 func normalize(s, root string, nonces map[string]bool) string {
+	// macOS resolves /var → /private/var: the CLI may report the repo root
+	// through its fully-resolved path (git canonicalizes the toplevel) while
+	// t.TempDir() hands out the symlinked spelling. Replace the resolved form
+	// first, or the literal replacement would leave "/private" as debris.
+	if resolved, err := filepath.EvalSymlinks(root); err == nil && resolved != root {
+		s = strings.ReplaceAll(s, resolved, "@ROOT@")
+	}
 	s = strings.ReplaceAll(s, root, "@ROOT@")
 	for id := range nonces {
 		s = strings.ReplaceAll(s, id, "sha256:@NONCE@")
@@ -569,6 +576,22 @@ func normalize(s, root string, nonces map[string]bool) string {
 		}
 	}
 	return s
+}
+
+// TestNormalizeResolvesSymlinkedRoot pins the macOS case: git reports the
+// toplevel through the resolved path (/private/var/...) while t.TempDir()
+// hands out the symlinked spelling (/var/...). The normalizer must strip
+// both spellings or the golden comparison sees "/private@ROOT@" debris.
+func TestNormalizeResolvesSymlinkedRoot(t *testing.T) {
+	target := t.TempDir()
+	link := filepath.Join(t.TempDir(), "linked-root")
+	if err := os.Symlink(target, link); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	got := normalize(link+"/.jiv/ledger.db", link, nil)
+	if got != "@ROOT@/.jiv/ledger.db" {
+		t.Fatalf("normalize(symlinked root) = %q, want %q", got, "@ROOT@/.jiv/ledger.db")
+	}
 }
 
 func writeFile(t *testing.T, root, rel, content string) {
