@@ -52,6 +52,14 @@ code { background: var(--code-bg); padding: 0.1em 0.35em; border-radius: 4px; }
 pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 0.8rem 1rem; overflow-x: auto; }
 pre code { background: none; padding: 0; }
 
+/* A staged file's block: the path is a header line above the content */
+pre.file .path {
+  display: block;
+  color: var(--accent-ink);
+  font-weight: 600;
+  margin-bottom: 0.4rem;
+}
+
 /* The verified quickstart transcript */
 pre.transcript {
   background: #101820;

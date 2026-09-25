@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>jiv — Verifier guide</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<nav class="top"><div class="wrap">
+  <span class="brand">jiv</span>
+  <a href="index.html">Quickstart</a>
+  <a href="concepts/ledger.html">Ledger</a>
+  <a href="concepts/claims.html">Claims</a>
+  <a href="concepts/policy.html">Policy</a>
+  <a href="concepts/verification.html">Verification</a>
+  <a href="concepts/identity.html">Identity</a>
+  <a href="cli.html">CLI reference</a>
+  <a href="adapters/index.html">Adapters</a>
+  <a href="verifiers.html">Verifier guide</a>
+  <a href="../SPEC.html">Spec (draft 0.2)</a>
+</div></nav>
+
+<div class="wrap">
+<div class="maps-to"><span class="label">Maps to</span>
+<code>docs/SPEC.html</code> Article X (rule kinds) &middot; FR-401..FR-409, FR-501..FR-503 &middot;
+decision D-25 (signed policy flow)</div>
+<p>The <strong>verifier</strong> is the honest decision-maker: it runs the checks a policy
+requires against a claim's candidate tree, records signed receipts, and hands the policy a
+decision it can defend. Policies are YAML documents owned by the repository — this guide is
+for the person who writes one. It walks a signed two-tier policy end to end: checks executing
+and being memoized, admission under the policy, the <code>deny</code> rule refusing a claim at
+claim time, and the unsigned-policy refusal that keeps the document honest.</p>
+
+<h2 id="policy">Write the policy and sign it</h2>
+<p>A policy lives at <code>.jiv/policy.yaml</code>. It has a name, an integer version,
+a <code>signed_by</code> identity, an ordered tier list, and document-level rules. Tiers are
+evaluated in order; the first whose <code>classify</code> matches takes the claim; the last
+tier is the fallback and is by convention the highest. A present-but-unsigned policy is
+rejected — the gate never falls back to the default when a file exists (Article VII).</p>
+<pre class="file"><span class="path">src/parser/reader.py</span>
+<code>def read(path):
+    return open(path).read().splitlines()</code></pre>
+<pre class="file"><span class="path">.jiv/checks/ci.sh</span>
+<code>#!/bin/sh
+# The repository&#39;s existing CI, wrapped as a check (FR-401): the verifier
+# exports the candidate tree, then runs this script inside it with
+# JIV_CHECK, JIV_CLAIM, JIV_TREE (the tree digest), JIV_REPO and JIV_EXEC set.
+set -e
+grep -q &#39;def read&#39; src/parser/reader.py
+echo &#34;ci: checks pass&#34;</code></pre>
+<pre class="file"><span class="path">.jiv/checks/lint.sh</span>
+<code>#!/bin/sh
+# lint check: no TODOs left in the sources
+set -e
+if grep -rn &#39;TODO&#39; src/parser/; then
+  echo &#34;lint: TODO left in sources&#34;
+  exit 1
+fi
+echo &#34;lint: no TODOs&#34;</code></pre>
+<pre class="file"><span class="path">.jiv/checks/format.sh</span>
+<code>#!/bin/sh
+# format check (tier_cost 0: runs first)
+set -e
+grep -q &#39;def &#39; src/parser/reader.py
+echo &#34;format: ok&#34;</code></pre>
+<pre class="file"><span class="path">.jiv/checks/security-scan.sh</span>
+<code>#!/bin/sh
+# security-scan check: the fallback tier&#39;s marker scan
+set -e
+! grep -rn &#39;BEGIN PRIVATE KEY&#39; . || { echo &#34;embedded key material found&#34;; exit 1; }
+echo &#34;security-scan: no findings&#34;</code></pre>
+<pre class="file"><span class="path">.jiv/policy.yaml</span>
+<code># The repository&#39;s own policy (name@version is recorded on every receipt
+# and admission). Tiers are evaluated in document order; the last tier is
+# the fallback and is by convention the highest.
+name: guide
+version: 3
+signed_by: role:security-owner
+tiers:
+  - name: mechanical
+    classify: { paths: [&#34;docs/**&#34;, &#34;**/*.md&#34;], max_lines: 50 }
+    require_check: [{ check: format, tier_cost: 0 }]
+  - name: review
+    classify: { paths: [&#34;src/**&#34;], max_lines: 400 }
+    require_check: [{ check: lint, tier_cost: 1 }, { check: ci, tier_cost: 2 }]
+    require_distinct_verifier: { dimension: identity }
+  - name: elevated
+    require_check: [{ check: ci }, { check: lint }, { check: security-scan }]
+retry: { max_inconclusive: 2 }
+expiry: { claim_tree_ttl: 30d, evidence_ttl: 90d, advice_lookback: 180d }
+deny: { paths: [&#34;secrets/**&#34;] }</code></pre>
+<pre class="transcript"><code><span class="staged"># git init -q /tmp/jiv-guides/repo &amp;&amp; git -C /tmp/jiv-guides/repo add .</span>
+<span class="staged"># git -C /tmp/jiv-guides/repo commit -qm &#39;seed the sample parser&#39;</span>
+<span class="cmd">$ JIV_NOW=2026-09-24T17:00:00Z jiv init --principal user:vj@example.com --sign-policy</span>
+{
+  &#34;created&#34;: [
+    &#34;.jiv/keys&#34;,
+    &#34;.jiv/evidence&#34;,
+    &#34;.jiv/config.json&#34;,
+    &#34;.jiv/.gitignore&#34;,
+    &#34;.jiv/checks/README.md&#34;,
+    &#34;.jiv/principals.json&#34;,
+    &#34;.jiv/agents.json&#34;,
+    &#34;.jiv/ledger.db&#34;
+  ],
+  &#34;durable_ref&#34;: &#34;refs/heads/master&#34;,
+  &#34;ledger&#34;: &#34;/tmp/jiv-guides/repo/.jiv/ledger.db&#34;,
+  &#34;policy&#34;: {
+    &#34;ref&#34;: &#34;guide@3&#34;,
+    &#34;source&#34;: &#34;/tmp/jiv-guides/repo/.jiv/policy.yaml&#34;
+  },
+  &#34;policy_signed&#34;: &#34;.jiv/policy.yaml.sig&#34;,
+  &#34;principal&#34;: &#34;user:vj@example.com&#34;,
+  &#34;root&#34;: &#34;/tmp/jiv-guides/repo&#34;
+}
+</code></pre>
+<p><code>--sign-policy</code> signs the policy document with the local keystore at
+bootstrap (D-25's local flow — <a href="#d25">below</a> for what is and is not in this
+build). Every receipt and admission records <code>guide@3</code>, so a verdict is always
+attached to the exact policy version that produced it (FR-501).</p>
+
+<h2 id="journey">A claim through the review tier</h2>
+<p>The attempt edits <code>src/parser/reader.py</code> — the <code>review</code> tier
+matches on <code>paths</code>, and its checks run by <code>tier_cost</code>, cheaper first
+(FR-406): <code>lint</code> (cost 1) before <code>ci</code> (cost 2). The first permanent
+failure would stop the run; here both execute and record signed receipts with memo keys.</p>
+<pre class="transcript"><code><span class="cmd">$ JIV_NOW=2026-09-24T17:01:00Z jiv intend &#34;stream the CSV reader&#34; --footprint &#39;src/parser/**&#39;</span>
+{
+  &#34;intent&#34;: &#34;intent-id&#34;,
+  &#34;goal&#34;: &#34;stream the CSV reader&#34;,
+  &#34;footprint&#34;: [
+    &#34;src/parser/**&#34;
+  ],
+  &#34;external&#34;: [],
+  &#34;principal&#34;: &#34;user:vj@example.com&#34;,
+  &#34;state&#34;: &#34;open&#34;,
+  &#34;created&#34;: &#34;2026-09-24T17:01:00Z&#34;,
+  &#34;advice&#34;: {
+    &#34;overlapping&#34;: [],
+    &#34;overlapping_empty_because&#34;: &#34;no other open intent has a footprint overlapping src/parser/**&#34;,
+    &#34;history&#34;: [],
+    &#34;history_empty_because&#34;: &#34;no lost or revoked claim touched these paths in the last 180d&#34;,
+    &#34;tier&#34;: &#34;mechanical&#34;,
+    &#34;policy&#34;: {
+      &#34;name&#34;: &#34;guide&#34;,
+      &#34;version&#34;: 3,
+      &#34;tier&#34;: &#34;mechanical&#34;
+    },
+    &#34;leases&#34;: [],
+    &#34;leases_empty_because&#34;: &#34;policy guide@3 declares no lease-protected path class overlapping this footprint&#34;
+  },
+  &#34;leases&#34;: []
+}
+</code></pre>
+<pre class="transcript"><code><span class="cmd">$ JIV_NOW=2026-09-24T17:02:00Z jiv adopt --host git-worktree --locator ../wt-a --intent intent-id</span>
+{
+  &#34;attempt&#34;: &#34;attempt-id&#34;,
+  &#34;intent&#34;: &#34;intent-id&#34;,
+  &#34;producer&#34;: &#34;agent:git-worktree/wt-a&#34;,
+  &#34;host&#34;: {
+    &#34;kind&#34;: &#34;git-worktree&#34;,
+    &#34;locator&#34;: &#34;../wt-a&#34;
+  },
+  &#34;base&#34;: {
+    &#34;tree&#34;: {
+      &#34;kind&#34;: &#34;git-tree-sha1&#34;,
+      &#34;value&#34;: &#34;&lt;git-1&gt;&#34;
+    },
+    &#34;commit&#34;: {
+      &#34;kind&#34;: &#34;git-commit-sha1&#34;,
+      &#34;value&#34;: &#34;&lt;git-2&gt;&#34;
+    }
+  },
+  &#34;coverage&#34;: &#34;tree-only&#34;,
+  &#34;state&#34;: &#34;adopted&#34;,
+  &#34;created&#34;: &#34;2026-09-24T17:02:00Z&#34;
+}
+</code></pre>
+<pre class="file"><span class="path">wt-a/src/parser/reader.py</span>
+<code>def read(path):
+    with open(path) as f:
+        for line in f:
+            yield line.rstrip(&#34;\n&#34;)</code></pre>
+<pre class="transcript"><code><span class="cmd">$ JIV_NOW=2026-09-24T17:03:00Z jiv claim --attempt attempt-id --fulfills --stamp --rationale &#34;Reader streams; review tier expected.&#34;</span>
+{
+  &#34;claim&#34;: &#34;claim-id&#34;,
+  &#34;intent&#34;: &#34;intent-id&#34;,
+  &#34;attempt&#34;: &#34;attempt-id&#34;,
+  &#34;producer&#34;: &#34;agent:git-worktree/wt-a&#34;,
+  &#34;base&#34;: {
+    &#34;tree&#34;: {
+      &#34;kind&#34;: &#34;git-tree-sha1&#34;,
+      &#34;value&#34;: &#34;&lt;git-1&gt;&#34;
+    },
+    &#34;commit&#34;: {
+      &#34;kind&#34;: &#34;git-commit-sha1&#34;,
+      &#34;value&#34;: &#34;&lt;git-2&gt;&#34;
+    }
+  },
+  &#34;candidate&#34;: {
+    &#34;tree&#34;: {
+      &#34;kind&#34;: &#34;git-tree-sha1&#34;,
+      &#34;value&#34;: &#34;&lt;git-3&gt;&#34;
+    },
+    &#34;commit&#34;: {
+      &#34;kind&#34;: &#34;git-commit-sha1&#34;,
+      &#34;value&#34;: &#34;&lt;git-4&gt;&#34;
+    }
+  },
+  &#34;changed_paths&#34;: [
+    &#34;src/parser/reader.py&#34;
+  ],
+  &#34;lines_changed&#34;: 4,
+  &#34;coverage&#34;: &#34;tree-only&#34;,
+  &#34;authorship&#34;: &#34;unknown (tree-only)&#34;,
+  &#34;siblings&#34;: [],
+  &#34;siblings_empty_because&#34;: &#34;no other attempt has claimed against this intent&#34;,
+  &#34;tree_ref&#34;: &#34;refs/jiv/claims/claim-id&#34;,
+  &#34;expires&#34;: &#34;2026-10-24T17:03:00Z&#34;,
+  &#34;rationale&#34;: [
+    &#34;&lt;id-1&gt;&#34;
+  ],
+  &#34;commit&#34;: {
+    &#34;kind&#34;: &#34;git-commit-sha1&#34;,
+    &#34;value&#34;: &#34;&lt;git-4&gt;&#34;
+  },
+  &#34;trailer&#34;: &#34;Jiv-Claim: claim-id&#34;,
+  &#34;state&#34;: &#34;recorded&#34;,
+  &#34;fulfills&#34;: true,
+  &#34;created&#34;: &#34;2026-09-24T17:03:00Z&#34;,
+  &#34;swept_expired_refs&#34;: []
+}
+</code></pre>
+
+<h2 id="verify">Run the checks</h2>
+<p><code>jiv verify</code> executes the tier's checks against the candidate tree — the
+verifier exports the tree and runs each <code>.jiv/checks/&lt;id&gt;.sh</code> inside it with the
+claim, check id, tree digest and a fresh execution id in the environment. Receipts are signed
+by the verifier, never by the claim's producer (Article IV).</p>
+<pre class="transcript"><code><span class="cmd">$ JIV_NOW=2026-09-24T17:04:00Z jiv verify --claims claim-id</span>
+{
+  &#34;policy&#34;: {
+    &#34;name&#34;: &#34;guide&#34;,
+    &#34;version&#34;: 3
+  },
+  &#34;per_claim&#34;: [
+    {
+      &#34;claim&#34;: &#34;claim-id&#34;,
+      &#34;tier&#34;: &#34;review&#34;,
+      &#34;required&#34;: [
+        &#34;lint&#34;,
+        &#34;ci&#34;
+      ],
+      &#34;receipts&#34;: [
+        {
+          &#34;receipt&#34;: &#34;&lt;id-2&gt;&#34;,
+          &#34;check&#34;: &#34;lint&#34;,
+          &#34;check_version&#34;: &#34;&lt;git-5&gt;&#34;,
+          &#34;verifier&#34;: &#34;verifier:shell/lint&#34;,
+          &#34;final_state&#34;: &#34;pass&#34;,
+          &#34;status&#34;: &#34;pass&#34;,
+          &#34;policy&#34;: {
+            &#34;name&#34;: &#34;guide&#34;,
+            &#34;version&#34;: 3
+          },
+          &#34;memo_key&#34;: &#34;&lt;id-6&gt;&#34;,
+          &#34;executions&#34;: 1,
+          &#34;reused&#34;: false,
+          &#34;evidence&#34;: [
+            &#34;&lt;id-3&gt;&#34;
+          ],
+          &#34;issued&#34;: &#34;2026-09-24T17:04:00Z&#34;,
+          &#34;expires&#34;: &#34;2026-12-23T17:04:00Z&#34;
+        },
+        {
+          &#34;receipt&#34;: &#34;&lt;id-4&gt;&#34;,
+          &#34;check&#34;: &#34;ci&#34;,
+          &#34;check_version&#34;: &#34;&lt;git-6&gt;&#34;,
+          &#34;verifier&#34;: &#34;verifier:shell/ci&#34;,
+          &#34;final_state&#34;: &#34;pass&#34;,
+          &#34;status&#34;: &#34;pass&#34;,
+          &#34;policy&#34;: {
+            &#34;name&#34;: &#34;guide&#34;,
+            &#34;version&#34;: 3
+          },
+          &#34;memo_key&#34;: &#34;&lt;id-7&gt;&#34;,
+          &#34;executions&#34;: 1,
+          &#34;reused&#34;: false,
+          &#34;evidence&#34;: [
+            &#34;&lt;id-5&gt;&#34;
+          ],
+          &#34;issued&#34;: &#34;2026-09-24T17:04:00Z&#34;,
+          &#34;expires&#34;: &#34;2026-12-23T17:04:00Z&#34;
+        }
+      ],
+      &#34;memo_hits&#34;: 0,
+      &#34;gaps&#34;: [],
+      &#34;gaps_empty_because&#34;: &#34;every required check has a usable receipt&#34;,
+      &#34;state&#34;: &#34;verified under policy guide@3&#34;
+    }
+  ]
+}
+</code></pre>
+
+<h2 id="memo">Reuse: the memo key</h2>
+<p>Running verify again does not re-execute anything: a receipt's memo key covers the
+check id, the policy version and the check's declared inputs, and the second run counts
+memo hits instead (FR-402's shape, reused per D-22 — <a href="#fr402">below</a> for the open
+question). Re-verification after a rebase uses the same keys, so only checks whose inputs
+actually changed re-run.</p>
+<pre class="transcript"><code><span class="cmd">$ JIV_NOW=2026-09-24T17:05:00Z jiv verify --claims claim-id</span>
+{
+  &#34;policy&#34;: {
+    &#34;name&#34;: &#34;guide&#34;,
+    &#34;version&#34;: 3
+  },
+  &#34;per_claim&#34;: [
+    {
+      &#34;claim&#34;: &#34;claim-id&#34;,
+      &#34;tier&#34;: &#34;review&#34;,
+      &#34;required&#34;: [
+        &#34;lint&#34;,
+        &#34;ci&#34;
+      ],
+      &#34;receipts&#34;: [
+        {
+          &#34;receipt&#34;: &#34;&lt;id-2&gt;&#34;,
+          &#34;check&#34;: &#34;lint&#34;,
+          &#34;check_version&#34;: &#34;&lt;git-5&gt;&#34;,
+          &#34;verifier&#34;: &#34;verifier:shell/lint&#34;,
+          &#34;final_state&#34;: &#34;pass&#34;,
+          &#34;status&#34;: &#34;pass&#34;,
+          &#34;policy&#34;: {
+            &#34;name&#34;: &#34;guide&#34;,
+            &#34;version&#34;: 3
+          },
+          &#34;memo_key&#34;: &#34;&lt;id-6&gt;&#34;,
+          &#34;executions&#34;: 1,
+          &#34;reused&#34;: true,
+          &#34;evidence&#34;: [
+            &#34;&lt;id-3&gt;&#34;
+          ],
+          &#34;issued&#34;: &#34;2026-09-24T17:04:00Z&#34;,
+          &#34;expires&#34;: &#34;2026-12-23T17:04:00Z&#34;
+        },
+        {
+          &#34;receipt&#34;: &#34;&lt;id-4&gt;&#34;,
+          &#34;check&#34;: &#34;ci&#34;,
+          &#34;check_version&#34;: &#34;&lt;git-6&gt;&#34;,
+          &#34;verifier&#34;: &#34;verifier:shell/ci&#34;,
+          &#34;final_state&#34;: &#34;pass&#34;,
+          &#34;status&#34;: &#34;pass&#34;,
+          &#34;policy&#34;: {
+            &#34;name&#34;: &#34;guide&#34;,
+            &#34;version&#34;: 3
+          },
+          &#34;memo_key&#34;: &#34;&lt;id-7&gt;&#34;,
+          &#34;executions&#34;: 1,
+          &#34;reused&#34;: true,
+          &#34;evidence&#34;: [
+            &#34;&lt;id-5&gt;&#34;
+          ],
+          &#34;issued&#34;: &#34;2026-09-24T17:04:00Z&#34;,
+          &#34;expires&#34;: &#34;2026-12-23T17:04:00Z&#34;
+        }
+      ],
+      &#34;memo_hits&#34;: 2,
+      &#34;gaps&#34;: [],
+      &#34;gaps_empty_because&#34;: &#34;every required check has a usable receipt&#34;,
+      &#34;state&#34;: &#34;verified under policy guide@3&#34;
+    }
+  ]
+}
+</code></pre>
+
+<h2 id="admit">The admission decision</h2>
+<p>Admission applies the policy: every tier requirement must be met by receipts whose
+subject is the claim. The decision names the policy version — the wording is enforced by the
+binary (FR-508), and the same lint guards every page on this site.</p>
+<pre class="transcript"><code><span class="cmd">$ JIV_NOW=2026-09-24T17:06:00Z jiv admit --mode local --claim claim-id</span>
+{
+  &#34;claim&#34;: &#34;claim-id&#34;,
+  &#34;decision&#34;: &#34;admit&#34;,
+  &#34;policy&#34;: {
+    &#34;name&#34;: &#34;guide&#34;,
+    &#34;version&#34;: 3,
+    &#34;tier&#34;: &#34;review&#34;
+  },
+  &#34;unmet&#34;: [],
+  &#34;unmet_empty_because&#34;: &#34;every rule of tier review is satisfied&#34;,
+  &#34;text&#34;: &#34;admitted under policy guide@3 (tier review, 2 of 2 checks); refs/heads/master fast-forwarded to &lt;git-7&gt;&#34;,
+  &#34;admission&#34;: &#34;&lt;id-8&gt;&#34;,
+  &#34;produced&#34;: {
+    &#34;commit&#34;: {
+      &#34;kind&#34;: &#34;git-commit-sha1&#34;,
+      &#34;value&#34;: &#34;&lt;git-4&gt;&#34;
+    },
+    &#34;ref&#34;: &#34;refs/heads/master&#34;,
+    &#34;mover&#34;: &#34;user:vj@example.com&#34;
+  },
+  &#34;state&#34;: &#34;admitted&#34;,
+  &#34;intent&#34;: {
+    &#34;intent&#34;: &#34;intent-id&#34;,
+    &#34;state&#34;: &#34;fulfilled&#34;
+  },
+  &#34;siblings&#34;: [],
+  &#34;satisfied_by&#34;: [
+    &#34;&lt;id-2&gt;&#34;,
+    &#34;&lt;id-4&gt;&#34;
+  ],
+  &#34;mode&#34;: &#34;local&#34;
+}
+</code></pre>
+
+<h2 id="deny">The deny rule: refused at claim time</h2>
+<p>Document-level <code>deny</code> paths are refused when the claim is made —
+<code>E_DENY_PATH</code>, before any verification is spent — unless the claim's principal
+carries the <code>unless_role</code>. The second attempt below adds a file under
+<code>secrets/</code>.</p>
+<pre class="transcript"><code><span class="cmd">$ JIV_NOW=2026-09-24T17:07:00Z jiv intend &#34;rotate the local dev key&#34; --footprint &#39;secrets/**&#39;</span>
+{
+  &#34;intent&#34;: &#34;intent-2-id&#34;,
+  &#34;goal&#34;: &#34;rotate the local dev key&#34;,
+  &#34;footprint&#34;: [
+    &#34;secrets/**&#34;
+  ],
+  &#34;external&#34;: [],
+  &#34;principal&#34;: &#34;user:vj@example.com&#34;,
+  &#34;state&#34;: &#34;open&#34;,
+  &#34;created&#34;: &#34;2026-09-24T17:07:00Z&#34;,
+  &#34;advice&#34;: {
+    &#34;overlapping&#34;: [],
+    &#34;overlapping_empty_because&#34;: &#34;no other open intent has a footprint overlapping secrets/**&#34;,
+    &#34;history&#34;: [],
+    &#34;history_empty_because&#34;: &#34;no lost or revoked claim touched these paths in the last 180d&#34;,
+    &#34;tier&#34;: &#34;mechanical&#34;,
+    &#34;policy&#34;: {
+      &#34;name&#34;: &#34;guide&#34;,
+      &#34;version&#34;: 3,
+      &#34;tier&#34;: &#34;mechanical&#34;
+    },
+    &#34;leases&#34;: [],
+    &#34;leases_empty_because&#34;: &#34;policy guide@3 declares no lease-protected path class overlapping this footprint&#34;
+  },
+  &#34;leases&#34;: []
+}
+</code></pre>
+<pre class="transcript"><code><span class="cmd">$ JIV_NOW=2026-09-24T17:08:00Z jiv adopt --host git-worktree --locator ../wt-a --intent intent-2-id</span>
+{
+  &#34;attempt&#34;: &#34;attempt-2-id&#34;,
+  &#34;intent&#34;: &#34;intent-2-id&#34;,
+  &#34;producer&#34;: &#34;agent:git-worktree/wt-a&#34;,
+  &#34;host&#34;: {
+    &#34;kind&#34;: &#34;git-worktree&#34;,
+    &#34;locator&#34;: &#34;../wt-a&#34;
+  },
+  &#34;base&#34;: {
+    &#34;tree&#34;: {
+      &#34;kind&#34;: &#34;git-tree-sha1&#34;,
+      &#34;value&#34;: &#34;&lt;git-3&gt;&#34;
+    },
+    &#34;commit&#34;: {
+      &#34;kind&#34;: &#34;git-commit-sha1&#34;,
+      &#34;value&#34;: &#34;&lt;git-4&gt;&#34;
+    }
+  },
+  &#34;coverage&#34;: &#34;tree-only&#34;,
+  &#34;state&#34;: &#34;adopted&#34;,
+  &#34;created&#34;: &#34;2026-09-24T17:08:00Z&#34;
+}
+</code></pre>
+<pre class="transcript"><code><span class="cmd">$ JIV_NOW=2026-09-24T17:09:00Z jiv claim --attempt attempt-2-id --fulfills --rationale &#34;key rotation&#34;</span>
+{&#34;code&#34;:&#34;E_DENY_PATH&#34;,&#34;message&#34;:&#34;claim touches a path policy denies&#34;,&#34;what_failed&#34;:&#34;secrets/key.txt&#34;,&#34;why&#34;:&#34;policy guide@3 denies secrets/** unless the principal carries role (none) (rule 10)&#34;,&#34;example&#34;:&#34;revert the change to secrets/key.txt in the workspace and claim again&#34;}
+<span class="exit"># exit code 1</span>
+</code></pre>
+
+<h2 id="unsigned">The unsigned-policy refusal</h2>
+<p>The policy's signature is checked on every write verb. Move the signature aside and
+the gate refuses — never falls back to <code>default@0</code> (Article VII), because a policy
+document whose bytes cannot be attributed to its signer is not a policy.</p>
+<pre class="transcript"><code><span class="cmd">$ mv .jiv/policy.yaml.sig .jiv/policy.yaml.sig.bak</span>
+</code></pre>
+<pre class="transcript"><code><span class="cmd">$ JIV_NOW=2026-09-24T17:10:00Z jiv verify --claims claim-id</span>
+{&#34;code&#34;:&#34;E_POLICY_UNSIGNED&#34;,&#34;message&#34;:&#34;policy file present but not signed&#34;,&#34;what_failed&#34;:&#34;/tmp/jiv-guides/repo/.jiv/policy.yaml&#34;,&#34;why&#34;:&#34;a repository policy is signed by a security-owner identity (FR-501); jiv never falls back to the default when a file exists (Article VII)&#34;,&#34;example&#34;:&#34;jiv init --sign-policy   # signs .jiv/policy.yaml as role:security-owner with a local-dev key&#34;}
+<span class="exit"># exit code 1</span>
+</code></pre>
+<pre class="transcript"><code><span class="cmd">$ mv .jiv/policy.yaml.sig.bak .jiv/policy.yaml.sig</span>
+</code></pre>
+
+<h2 id="kinds">The ten rule kinds</h2>
+<p>Article X fixes the vocabulary at ten rule kinds; a policy may use them and nothing
+else. Status in this build is stated per kind — three of them are specified but not yet
+enforced, and the gate says so when it evaluates them.</p>
+<table class="table-wrap"><thead><tr><th>#</th><th>Rule kind</th><th>What it does</th><th>In this build</th></tr></thead><tbody>
+<tr><td>1</td><td><code>classify</code></td><td>assigns the claim to the first matching tier: <code>paths</code> globs, <code>max_lines</code>, <code>manifest_edit</code>, <code>policy_edit</code></td><td>live</td></tr>
+<tr><td>2</td><td><code>require_check</code></td><td>a pass receipt for the named check; <code>version_min</code>; <code>tier_cost</code> orders execution</td><td>live</td></tr>
+<tr><td>3</td><td><code>require_distinct_verifier</code></td><td>receipts differ from the producer on <code>identity</code> (always enforced, <code>E_SELF_VERIFY</code>), <code>principal</code>, or <code>model_family</code></td><td>live</td></tr>
+<tr><td>4</td><td><code>require_second_opinion</code></td><td>a pass receipt for <code>review</code> from an agent verifier of a different model family</td><td>spec-ahead — the gate reports it unmet (T-33)</td></tr>
+<tr><td>5</td><td><code>require_human</code></td><td>decision routes to a named role; on timeout, denies</td><td>spec-ahead — the gate reports <code>route</code>; resolution and timeout handling not merged</td></tr>
+<tr><td>6</td><td><code>require_regeneration</code></td><td>an independent re-attempt must pass the same checks (FR-409)</td><td>spec-ahead — reported unmet (T-62)</td></tr>
+<tr><td>7</td><td><code>lease</code></td><td>lease-protected paths; a claim outside the lease is <code>E_LEASE_HELD</code></td><td>live</td></tr>
+<tr><td>8</td><td><code>retry</code></td><td><code>max_inconclusive</code> bounds retries per memo key; check-failure and policy-denial are permanent</td><td>live</td></tr>
+<tr><td>9</td><td><code>expiry</code></td><td><code>claim_tree_ttl</code>, <code>evidence_ttl</code>, <code>advice_lookback</code></td><td>live</td></tr>
+<tr><td>10</td><td><code>deny</code></td><td>listed paths are refused at claim time (<code>E_DENY_PATH</code>) unless the principal carries <code>unless_role</code></td><td>live</td></tr>
+</tbody></table>
+
+<h2 id="d25">The signed-policy flow (D-25) — what is and is not in this build</h2>
+<p>Live in this build: the local DSSE flow you executed above —
+<code>jiv init --sign-policy</code> signs the document with the local keystore (local-dev
+Ed25519, <code>issuer: local-dev</code>), every write verb refuses an unsigned or unattributable
+policy with <code>E_POLICY_UNSIGNED</code>, and the gate never falls back to the default when a
+file exists. A policy edit is itself a governed change: a claim touching <code>.jiv/</code>
+classifies to the last tier, and is governed by the policy version current <em>before</em> the
+claim, never by the policy it carries.</p>
+<p>Spec-ahead, not live: keyless Sigstore signing of policies (FR-302 — the
+<code>SigstoreSigner</code> stub returns <code>E_NOT_IMPLEMENTED</code>), and the human
+resolution surface for <code>require_human</code> routes (a routed decision waits; nothing yet
+records the human's resolution or runs the timeout clock to denial). Until those land, this
+page's executed transcripts are the whole truth of what the gate enforces — the three
+spec-ahead rule kinds above never pass silently.</p>
+
+<h2 id="fr402">An open question this guide works around: FR-402 and G-3</h2>
+<p>Whether a memo-key receipt may be <em>reused</em> as a tier's evidence (FR-402's
+&ldquo;or whose memo key matches&rdquo;) or must be freshly re-executed (G-3's reading) is a
+recorded open decision: the current behavior memoizes executions and reuses receipts by memo
+key (D-22's &ldquo;computation, not node&rdquo; workaround), and the workaround stands until
+the spec question closes. The <code>memo_hits</code> transcript above is the workaround
+working, not a settled semantics — flagged here rather than glossed.</p>
+
+<h2 id="produced">How these examples were produced</h2>
+<p>Every transcript on this page is real output: the generator built <code>jiv</code>
+from this repository, executed each command in a scratch checkout at
+<code>/tmp/jiv-guides</code> with the clock pinned (<code>JIV_NOW</code>), and embedded the bytes it
+captured, with volatile values (claim ids, digests, the scratch layout)
+replaced by the tokens you see. The committed page is regenerated in CI and
+fails on divergence, so these examples cannot drift from the binary.</p>
+<p>The policy, check scripts and sample repository are staged by the generator from the
+bytes shown; every receipt and decision above is the real binary's output under the pinned
+clock.</p>
+<p>Reproduce the pages: <code>go run ./tools/genguides</code> regenerates them;
+<code>go run ./tools/genguides -check</code> is the CI staleness guard. The executed
+scenarios live in <code>tools/genguides</code> next to the reference generator
+(<code>tools/gencliref</code>, the CLI reference), and both share the FR-508 wording
+lint and normalizer in <code>internal/docgen</code>.</p>
+
+<div class="in-this-build"><span class="label">In this build</span>
+</div>
+
+<footer>
+  Part of the <a href="adapters/index.html">adapter guides</a> · Summarizes
+<a href="../SPEC.html">docs/SPEC.html</a> (draft 0.2) and
+<a href="../policy-v0.md">docs/policy-v0.md</a>.
+</footer>
+</div>
+</body>
+</html>

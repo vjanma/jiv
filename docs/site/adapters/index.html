@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>jiv — Host adapters</title>
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<nav class="top"><div class="wrap">
+  <span class="brand">jiv</span>
+  <a href="../index.html">Quickstart</a>
+  <a href="../concepts/ledger.html">Ledger</a>
+  <a href="../concepts/claims.html">Claims</a>
+  <a href="../concepts/policy.html">Policy</a>
+  <a href="../concepts/verification.html">Verification</a>
+  <a href="../concepts/identity.html">Identity</a>
+  <a href="../cli.html">CLI reference</a>
+  <a href="../adapters/index.html">Adapters</a>
+  <a href="../verifiers.html">Verifier guide</a>
+  <a href="../../SPEC.html">Spec (draft 0.2)</a>
+</div></nav>
+
+<div class="wrap">
+<div class="maps-to"><span class="label">Maps to</span>
+<code>docs/SPEC.html</code> &ldquo;host adapters&rdquo; &middot; FR-201..FR-206, FR-301 &middot;
+Article XII &middot; decisions C-1, C-4</div>
+<p>A <strong>host adapter</strong> binds an implementation attempt — a workspace, a session,
+a cloud task — to a jiv intent. Every adapter implements the same contract
+(<code>internal/host</code>: attach, base, snapshot, events, gaps, materialize, release), so
+the ledger's claim shape does not depend on where the code was produced. What varies between
+adapters is exactly what differs between the hosts: how much evidence capture can honestly
+cover, and on whose word the gaps are declared.</p>
+
+<h2 id="adapters">The adapters in this build</h2>
+<p>C-1 named three hosts for v0; all three are registered. Each guide walks one end to
+end with executed examples:</p>
+<table class="table-wrap"><thead><tr><th>Adapter</th><th>Evidence class</th><th>Coverage ceiling</th>
+<th>Authorship</th><th>Rationale channel (C-4)</th></tr></thead><tbody>
+<tr><td><a href="git-worktree.html">git-worktree</a></td><td>tree-only</td><td>the candidate tree, per-path changes</td>
+<td><code>unknown</code> for every path (FR-204)</td><td>producer's <code>--rationale</code> flag only</td></tr>
+<tr><td><a href="claude-code.html">claude-code</a></td><td>hook sidecar capture</td><td>events, with gaps when capture is lost (FR-304)</td>
+<td>agent or unknown, per path</td><td>producer flag + the session's final assistant message, labelled <code>adapter-extracted</code> (C-4)</td></tr>
+<tr><td><a href="codex-cloud.html">codex-cloud</a></td><td>vendor event stream</td><td>events, with the vendor's own sequence gaps (FR-502)</td>
+<td>agent or unknown per the stream</td><td>producer text + adapter-extracted final message where the surface has one</td></tr>
+</tbody></table>
+
+<h2 id="coverage">What coverage classes mean</h2>
+<p><code>events</code>: the adapter observed an event stream covering the attempt; every
+changed path is attributed. <code>partial</code>: events exist but intervals are missing —
+each gap is declared by the capture source (lost hooks, or the vendor's own sequence
+numbering), and every changed path inside a gap is attributed <code>unknown</code>. A
+gap is never invented: a contiguous stream yields no gaps, and the git-worktree adapter,
+which has no stream at all, reports <code>tree-only</code> instead of partial (FR-204).
+These classes flow from adopt through claim to admission, so a reader of the ledger knows
+exactly how much the evidence covers.</p>
+
+<h2 id="xii">What adapters may record — Article XII</h2>
+<p>Every capture surface obeys the same allowlist (Article XII): tool identity, timing,
+action and exit state, and links (tree digests, blob references). Tool arguments, tool
+responses, and session transcripts are <strong>never</strong> persisted — each adapter drops
+them at write time, and the Claude Code guide shows the allowlist doing exactly that on a
+payload carrying a marker secret. When a capture log is corrupted or arrives malformed, the
+adapters refuse rather than approximate (<code>E_PAYLOAD_INVALID</code>,
+<code>E_CAPTURE_CORRUPT</code>, <code>E_HOST_UNREACHABLE</code>) — Article VII's
+fail-closed rule.</p>
+
+<h2 id="absent">Not in this build: GitHub Actions</h2>
+<p>A GitHub Actions adapter is <strong>flagged as a scope addition, not built</strong>
+(BUILD-PLAN §0.4); C-1's three hosts are the v0 set. This build registers exactly the three
+adapters above, and adopting any other host kind fails closed. The executed refusal:</p>
+<pre class="transcript"><code><span class="cmd">$ JIV_NOW=2026-09-24T13:00:00Z jiv init --principal user:vj@example.com</span>
+{
+  &#34;created&#34;: [
+    &#34;.jiv&#34;,
+    &#34;.jiv/keys&#34;,
+    &#34;.jiv/checks&#34;,
+    &#34;.jiv/evidence&#34;,
+    &#34;.jiv/config.json&#34;,
+    &#34;.jiv/.gitignore&#34;,
+    &#34;.jiv/checks/README.md&#34;,
+    &#34;.jiv/principals.json&#34;,
+    &#34;.jiv/agents.json&#34;,
+    &#34;.jiv/ledger.db&#34;
+  ],
+  &#34;durable_ref&#34;: &#34;refs/heads/master&#34;,
+  &#34;ledger&#34;: &#34;/tmp/jiv-guides/repo/.jiv/ledger.db&#34;,
+  &#34;policy&#34;: {
+    &#34;ref&#34;: &#34;default@0&#34;,
+    &#34;source&#34;: &#34;builtin&#34;
+  },
+  &#34;principal&#34;: &#34;user:vj@example.com&#34;,
+  &#34;root&#34;: &#34;/tmp/jiv-guides/repo&#34;
+}
+</code></pre>
+<pre class="transcript"><code><span class="cmd">$ JIV_NOW=2026-09-24T14:01:00Z jiv intend &#34;demo intent&#34; --footprint &#39;src/**&#39;</span>
+{
+  &#34;intent&#34;: &#34;intent-id&#34;,
+  &#34;goal&#34;: &#34;demo intent&#34;,
+  &#34;footprint&#34;: [
+    &#34;src/**&#34;
+  ],
+  &#34;external&#34;: [],
+  &#34;principal&#34;: &#34;user:vj@example.com&#34;,
+  &#34;state&#34;: &#34;open&#34;,
+  &#34;created&#34;: &#34;2026-09-24T14:01:00Z&#34;,
+  &#34;advice&#34;: {
+    &#34;overlapping&#34;: [],
+    &#34;overlapping_empty_because&#34;: &#34;no other open intent has a footprint overlapping src/**&#34;,
+    &#34;history&#34;: [],
+    &#34;history_empty_because&#34;: &#34;no lost or revoked claim touched these paths in the last 180d&#34;,
+    &#34;tier&#34;: &#34;standard&#34;,
+    &#34;policy&#34;: {
+      &#34;name&#34;: &#34;default&#34;,
+      &#34;version&#34;: 0,
+      &#34;tier&#34;: &#34;standard&#34;
+    },
+    &#34;leases&#34;: [],
+    &#34;leases_empty_because&#34;: &#34;policy default@0 declares no lease-protected path class overlapping this footprint&#34;
+  },
+  &#34;leases&#34;: []
+}
+</code></pre>
+<pre class="transcript"><code><span class="cmd">$ JIV_NOW=2026-09-24T14:02:00Z jiv adopt --host github-actions --locator ../run --intent intent-id</span>
+{&#34;code&#34;:&#34;E_HOST_UNREACHABLE&#34;,&#34;message&#34;:&#34;no adapter for host kind&#34;,&#34;what_failed&#34;:&#34;github-actions&#34;,&#34;why&#34;:&#34;this build has adapters for: claude-code, codex-cloud, git-worktree&#34;,&#34;example&#34;:&#34;jiv adopt --host git-worktree --locator ../wt-a --intent \u003cid\u003e&#34;}
+<span class="exit"># exit code 1</span>
+</code></pre>
+<p>If a GitHub Actions adapter lands later, it will satisfy the same host contract — the
+refusal above is the registry being honest about what exists, not a keyword check: the
+error names the adapters this build actually registers.</p>
+
+<h2 id="where-next">Where to go next</h2>
+<p>One guide per shipped adapter: <a href="git-worktree.html">git-worktree</a> (local
+sessions), <a href="claude-code.html">Claude Code</a> (hook sidecar capture, per-path
+authorship, capture gaps), and <a href="codex-cloud.html">Codex Cloud</a> (vendor event
+streams, the first network code in the tree). The <a href="../verifiers.html">verifier
+guide</a> covers what happens after adoption: checks, receipts and the policy tiers that
+decide admission.</p>
+
+<h2 id="produced">How these examples were produced</h2>
+<p>Every transcript on this page is real output: the generator built <code>jiv</code>
+from this repository, executed each command in a scratch checkout at
+<code>/tmp/jiv-guides</code> with the clock pinned (<code>JIV_NOW</code>), and embedded the bytes it
+captured, with volatile values (claim ids, digests, the scratch layout)
+replaced by the tokens you see. The committed page is regenerated in CI and
+fails on divergence, so these examples cannot drift from the binary.</p>
+<p>The index page's one executed transcript is produced the same way as the guides': real
+binary, pinned clock, normalized ids.</p>
+<p>Reproduce the pages: <code>go run ./tools/genguides</code> regenerates them;
+<code>go run ./tools/genguides -check</code> is the CI staleness guard. The executed
+scenarios live in <code>tools/genguides</code> next to the reference generator
+(<code>tools/gencliref</code>, the CLI reference), and both share the FR-508 wording
+lint and normalizer in <code>internal/docgen</code>.</p>
+
+<div class="in-this-build"><span class="label">In this build</span>
+</div>
+
+<footer>
+  Summarizes <a href="../../SPEC.html">docs/SPEC.html</a> (draft 0.2).
+</footer>
+</div>
+</body>
+</html>
