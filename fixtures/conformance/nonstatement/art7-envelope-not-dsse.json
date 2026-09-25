@@ -1,0 +1,31 @@
+{
+  "name": "art7-envelope-not-dsse",
+  "description": "An envelope that is neither DSSE framing nor a statement — no payload type, no payload — is refused with a named error (E_BAD_SIGNATURE: unexpected payload type): the input is neither skipped silently nor best-effort parsed — fail closed with the defect named (Article VII).",
+  "type": "adversarial",
+  "requirements": [
+    "ART-VII",
+    "G-7"
+  ],
+  "invariants": [
+    "G-7"
+  ],
+  "expect": {
+    "error": "E_BAD_SIGNATURE",
+    "ok": false
+  },
+  "keys": {},
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "1111111111111111111111111111111111111111"
+  },
+  "ledger": null,
+  "input": {
+    "signatures": [
+      {
+        "keyid": "user:fixture@jiv.dev",
+        "sig": "AAAA"
+      }
+    ]
+  }
+}

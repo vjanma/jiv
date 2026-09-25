@@ -1,0 +1,29 @@
+{
+  "name": "art6-unknown-input-field-rejected",
+  "description": "An intend invocation carrying an input field outside the verb's contract is refused with E_SCHEMA: the one model validates input identically on every surface — there is no lenient surface to smuggle through (Articles VI, VII).",
+  "type": "verb",
+  "requirements": [
+    "ART-VI",
+    "ART-VII"
+  ],
+  "invariants": null,
+  "expect": {
+    "error": "E_SCHEMA",
+    "ok": false
+  },
+  "keys": {},
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "1111111111111111111111111111111111111111"
+  },
+  "ledger": null,
+  "invocation": {
+    "caller": "user:fixture@jiv.dev",
+    "in": {
+      "goal": "make CSV parser streaming",
+      "priority": "high"
+    },
+    "verb": "intend"
+  }
+}

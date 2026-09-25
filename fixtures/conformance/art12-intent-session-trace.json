@@ -1,0 +1,31 @@
+{
+  "name": "art12-intent-session-trace",
+  "description": "An intent carrying a session trace field is accepted: capture-by-default is the locked reading of Article XII — session traces are evidence of the work, recorded with the node that produced them. Today's binary enforces the draft's allowlist reading and rejects the field (E_SCHEMA); the ART-XII row's expected_failure declares the schema-extension gap (QUESTIONS.md #2), so this fixture failing is a true positive, not a suite bug.",
+  "type": "happy",
+  "requirements": [
+    "ART-XII"
+  ],
+  "invariants": null,
+  "expect": {
+    "ok": true
+  },
+  "keys": {
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "1111111111111111111111111111111111111111"
+  },
+  "ledger": null,
+  "input": {
+    "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzcmMvcGFyc2VyLyoqIl0sImdvYWwiOiJtYWtlIENTViBwYXJzZXIgc3RyZWFtaW5nIiwicHJldiI6bnVsbCwicHJpbmNpcGFsIjoidXNlcjpmaXh0dXJlQGppdi5kZXYiLCJzZXNzaW9uIjp7ImFkYXB0ZXIiOiJnaXQtd29ya3RyZWUiLCJ0cmFuc2NyaXB0Ijoic2hhMjU2Ojc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3NzcifX0sInByZWRpY2F0ZVR5cGUiOiJodHRwczovL2ppdi5kZXYvaW50ZW50L3YwIiwic3ViamVjdCI6W3siZGlnZXN0Ijp7InNoYTI1NiI6IjNlMzljMmIxMzM1NjAwOThhM2VkMjNjNGQ1NWMzOGQwMTg0YmEzMzJhYTBmZjE5ZWQzZGUyMmQ4MWM4NjBlNWYifSwibmFtZSI6ImdvYWwifV19",
+    "payloadType": "application/vnd.in-toto+json",
+    "signatures": [
+      {
+        "keyid": "user:fixture@jiv.dev",
+        "sig": "QsD0gEtal1+kVnMi1J4nn+pOOostkae6T7OV4cLbntUgix7hP4BtE2uY72VmkcfuqXBTiCq8tyf5q/03aHm/DQ=="
+      }
+    ]
+  }
+}
