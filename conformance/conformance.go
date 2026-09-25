@@ -36,6 +36,12 @@ type Fixture struct {
 	// Invocation is the verb-fixture field (TypeVerb): caller identity plus
 	// verb input, judged in-process — never a ledger envelope.
 	Invocation json.RawMessage `json:"invocation,omitempty"`
+	// FileSet is the verb-fixture field for real-tree scaffolding: a file
+	// set the checker materializes into the scaffold's HEAD tree before
+	// invoking the verb, so compare's live diff runs against the exact
+	// bytes whose git tree digest the generator baked into the fixture
+	// (AC-7). Empty for every envelope fixture.
+	FileSet map[string]string `json:"file_set,omitempty"`
 }
 
 // Digest is a {kind, value} pair (Article VIII).

@@ -116,7 +116,7 @@ func genesisSamples() []fixture {
 		env, _ := c.stamp(intentStmt("parse CSV streaming", []string{"src/**"}, ""), principal)
 		fx := finish(c, "genesis-with-fileset", "A genesis intent over a declared file set is accepted; its durable_tree is the real git tree digest of those bytes, recomputed by the generator self-test.", []string{"G-7", "G-8"}, ok(""), env)
 		fx.DurableTree = gitTreeDigest(files)
-		fx.fileSet = files
+		fx.FileSet = files
 		out = append(out, fx)
 	}
 	return out

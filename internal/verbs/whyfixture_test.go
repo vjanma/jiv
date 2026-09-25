@@ -47,6 +47,9 @@ func runVerbFixture(f *conformance.Fixture) conformance.Result {
 	var input struct {
 		Verb   string          `json:"verb"`
 		Caller string          `json:"caller"`
+		// Budget optionally pins the caller's token budget (FR-803); 0 means
+		// unlimited, matching the CLI's default.
+		Budget int             `json:"budget,omitempty"`
 		In     json.RawMessage `json:"in"`
 	}
 	if err := json.Unmarshal(f.Invocation, &input); err != nil {
@@ -95,15 +98,48 @@ func runVerbFixture(f *conformance.Fixture) conformance.Result {
 			return setup("prior node rejected, ledger[%d]: %v", i, err)
 		}
 	}
+	// A fixture that declares a real file set materializes those exact bytes
+	// and writes them as the scaffold commit's tree, so compare's live tree
+	// diff runs against the same content-addressed tree the generator baked
+	// into the fixture (AC-7 equality, re-checked here).
+	if len(f.FileSet) > 0 {
+		if err := materializeFiles(r.Root, f.FileSet); err != nil {
+			return setup("materialize file set: %v", err)
+		}
+	}
 	verbIn, err := substituteHead(r, input.In)
 	if err != nil {
 		return setup("resolve target: %v", err)
 	}
-	out, err := Registry().Invoke(&action.Call{Ctx: context.Background(), Env: &Env{Repo: r}}, input.Verb, verbIn)
+	out, err := Registry().Invoke(&action.Call{Ctx: context.Background(), Env: &Env{Repo: r}, Budget: input.Budget}, input.Verb, verbIn)
 	if err != nil {
-		return conformance.Result{Code: errs.Code(err), Err: err}
+		return judgeError(f, err)
 	}
 	return judgeVerb(f, out)
+}
+
+// materializeFiles writes the fixture's declared file set into the workspace
+// and rewrites HEAD's tree to it, so the repo's actual tree equals the digest
+// the generator baked into the fixture. It leaves git history (one amended
+// commit) and the durable ref pointing at that tree.
+func materializeFiles(dir string, files map[string]string) error {
+	names := make([]string, 0, len(files))
+	for name := range files {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(dir, name)), 0o755); err != nil {
+			return err
+		}
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(files[name]), 0o644); err != nil {
+			return err
+		}
+		if err := runGit(dir, "add", name); err != nil {
+			return err
+		}
+	}
+	return runGit(dir, "commit", "-q", "--amend", "-m", "fixture tree")
 }
 
 // scaffoldGit creates the fixture workspace's durable line: a main branch
@@ -194,6 +230,24 @@ func substituteHead(r *repo.Repo, in json.RawMessage) (json.RawMessage, error) {
 	return json.Marshal(m)
 }
 
+// judgeError judges a rejected invocation: the teaching-error object is part
+// of the verb contract (FR-802), so a fixture's contains/fields assertions
+// apply to the serialized error — a stub's why/example text, naming the task
+// that will implement the verb, is itself normative. Assertions that make no
+// sense on an error (record, redacted, chain, audit) belong on fixtures that
+// expect accept; the Judge's code check already covers the verdict.
+func judgeError(f *conformance.Fixture, err error) conformance.Result {
+	raw := errs.Wrap(err, "E_INTERNAL", "unexpected failure", "").JSON()
+	var m map[string]any
+	if err := json.Unmarshal(raw, &m); err != nil {
+		return conformance.Result{Code: "E_ASSERTION", Err: fmt.Errorf("error object is not JSON: %s", raw)}
+	}
+	if r := assertOn(f, raw, m); r.Code != "" {
+		return r
+	}
+	return conformance.Result{Code: errs.Code(err), Err: err}
+}
+
 // judgeVerb enforces the fixture's verb-level assertions against the raw
 // JSON output; any mismatch is an E_ASSERTION the Judge reports as a fail
 // with the reason.
@@ -231,15 +285,34 @@ func judgeVerb(f *conformance.Fixture, out []byte) conformance.Result {
 			}
 		}
 	}
-	for _, sub := range f.Expect.Contains {
-		if !strings.Contains(string(out), sub) {
-			return assert("output does not contain %q", sub)
-		}
-	}
 	if f.Expect.ChainMin > 0 {
 		chain, _ := m["chain"].([]any)
 		if len(chain) < f.Expect.ChainMin {
 			return assert("chain has %d nodes, want at least %d", len(chain), f.Expect.ChainMin)
+		}
+	}
+	if r := assertOn(f, out, m); r.Code != "" {
+		return r
+	}
+	if f.Expect.Audit {
+		if s, _ := m["audit"].(string); s == "" {
+			return assert("expected a recorded audit entry, got %v", m["audit"])
+		}
+	}
+	return res
+}
+
+// assertOn judges the contains and fields assertions against a serialized
+// answer — the success output or, on the error path, the teaching-error
+// object (FR-802). Dotted field paths index maps and arrays
+// ("siblings.0.claim").
+func assertOn(f *conformance.Fixture, raw []byte, m map[string]any) conformance.Result {
+	assert := func(format string, args ...any) conformance.Result {
+		return conformance.Result{Code: "E_ASSERTION", Err: fmt.Errorf(format, args...)}
+	}
+	for _, sub := range f.Expect.Contains {
+		if !strings.Contains(string(raw), sub) {
+			return assert("output does not contain %q", sub)
 		}
 	}
 	for path, want := range f.Expect.Fields {
@@ -251,12 +324,7 @@ func judgeVerb(f *conformance.Fixture, out []byte) conformance.Result {
 			return assert("field %q = %v, want %v", path, got, want)
 		}
 	}
-	if f.Expect.Audit {
-		if s, _ := m["audit"].(string); s == "" {
-			return assert("expected a recorded audit entry, got %v", m["audit"])
-		}
-	}
-	return res
+	return conformance.Result{}
 }
 
 // lookupPath reads a dotted path from decoded JSON ("siblings.0.claim").
