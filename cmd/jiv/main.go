@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
@@ -20,7 +21,9 @@ import (
 	_ "jiv.dev/jiv/internal/host/codexcloud" // register the codex-cloud adapter
 	"jiv.dev/jiv/internal/mcp"
 	"jiv.dev/jiv/internal/repo"
+	"jiv.dev/jiv/internal/sign"
 	"jiv.dev/jiv/internal/verbs"
+	"jiv.dev/jiv/internal/verifychain"
 )
 
 // verbFlags maps CLI flags to JSON input fields per verb. Positional
@@ -141,6 +144,12 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	}
 	if name == "forge" {
 		return runForge(filtered, stdout, human)
+	}
+	if name == "verify-chain" {
+		return runVerifyChain(filtered, stdout, human)
+	}
+	if name == "key-export" {
+		return runKeyExport(filtered, stdout, human)
 	}
 	if name == "mcp" {
 		return runMCP(filtered, stdin, stdout, stderr, human)
@@ -310,6 +319,121 @@ func runAdmin(args []string, stdin io.Reader, stdout io.Writer, human bool) int 
 		return fail(stdout, human, errs.Internal(err))
 	}
 	emit(stdout, human, b)
+	return 0
+}
+
+// runVerifyChain is the offline verifier's CLI entry (WS1.2, NFR-03):
+// chain integrity and DSSE signature checks from the ledger file and a
+// public key bundle alone. Tooling like init/admin, not a verb — it opens
+// no repo, consults no private keystore, and answers outside any repo.
+func runVerifyChain(args []string, stdout io.Writer, human bool) int {
+	ledgerPath, keysPath := filepath.Join(".jiv", "ledger.db"), ""
+	for i := 0; i < len(args); i++ {
+		switch args[i] {
+		case "--ledger":
+			if i+1 >= len(args) {
+				return fail(stdout, human, errs.New("E_SCHEMA", "--ledger needs a file path", "--ledger",
+					"verify-chain takes --ledger <file> and --keys <bundle.json>",
+					"jiv verify-chain --ledger .jiv/ledger.db --keys keys.public.json"))
+			}
+			ledgerPath, i = args[i+1], i+1
+		case "--keys":
+			if i+1 >= len(args) {
+				return fail(stdout, human, errs.New("E_SCHEMA", "--keys needs a bundle path", "--keys",
+					"verify-chain takes --ledger <file> and --keys <bundle.json>",
+					"jiv verify-chain --ledger .jiv/ledger.db --keys keys.public.json"))
+			}
+			keysPath, i = args[i+1], i+1
+		default:
+			return fail(stdout, human, errs.New("E_SCHEMA", "unknown flag for verify-chain", args[i],
+				"verify-chain takes --ledger <file> and --keys <bundle.json>; with no --keys it checks the chain only and reports signatures unchecked",
+				"jiv verify-chain --ledger .jiv/ledger.db --keys keys.public.json"))
+		}
+	}
+	opts := verifychain.Options{}
+	if keysPath != "" {
+		keys, err := verifychain.LoadBundle(keysPath)
+		if err != nil {
+			return fail(stdout, human, err)
+		}
+		opts.Keys, opts.KeysSource = keys, keysPath
+	}
+	rep, err := verifychain.Run(context.Background(), ledgerPath, opts)
+	if err != nil {
+		return fail(stdout, human, err)
+	}
+	if human {
+		fmt.Fprintln(stdout, rep.Text)
+		if rep.Error != "" {
+			fmt.Fprintf(stdout, "%s: %s\n", rep.Error, rep.Detail)
+		}
+		for _, pn := range rep.PerNode {
+			line := fmt.Sprintf("  seq %-3d %-9s chain %s sig %s", pn.Seq, pn.Kind, pn.Chain, pn.Signatures)
+			if len(pn.Signers) > 0 {
+				line += " (" + strings.Join(pn.Signers, ", ") + ")"
+			}
+			if pn.Error != "" {
+				line += " — " + pn.Error
+			}
+			fmt.Fprintln(stdout, line)
+		}
+		if !rep.OK {
+			return 1
+		}
+		return 0
+	}
+	b, err := json.Marshal(rep)
+	if err != nil {
+		return fail(stdout, human, errs.Internal(err))
+	}
+	emit(stdout, human, b)
+	if !rep.OK {
+		return 1
+	}
+	return 0
+}
+
+// runKeyExport writes the public half of the keystore: the bundle an
+// offline verifier holds. The private halves never leave .jiv/keys.
+func runKeyExport(args []string, stdout io.Writer, human bool) int {
+	out := ""
+	for i := 0; i < len(args); i++ {
+		switch args[i] {
+		case "--out":
+			if i+1 >= len(args) {
+				return fail(stdout, human, errs.New("E_SCHEMA", "--out needs a file path", "--out",
+					"key-export takes --out <bundle.json>; without it the bundle prints to stdout",
+					"jiv key-export --out keys.public.json"))
+			}
+			out, i = args[i+1], i+1
+		default:
+			return fail(stdout, human, errs.New("E_SCHEMA", "unknown flag for key-export", args[i],
+				"key-export takes --out <bundle.json>",
+				"jiv key-export --out keys.public.json"))
+		}
+	}
+	ks, err := sign.OpenKeystore(filepath.Join(".jiv", "keys"))
+	if err != nil {
+		return fail(stdout, human, err)
+	}
+	bundle, err := ks.ExportPublic()
+	if err != nil {
+		return fail(stdout, human, err)
+	}
+	b, err := json.MarshalIndent(bundle, "", "  ")
+	if err != nil {
+		return fail(stdout, human, errs.Internal(err))
+	}
+	b = append(b, '\n')
+	if out == "" {
+		stdout.Write(b)
+		return 0
+	}
+	if err := os.WriteFile(out, b, 0o644); err != nil {
+		return fail(stdout, human, errs.Internal(err))
+	}
+	summary, _ := json.Marshal(map[string]any{"wrote": out, "identities": len(bundle.Keys)})
+	emit(stdout, human, summary)
 	return 0
 }
 
@@ -514,6 +638,9 @@ func usage(w io.Writer) {
 	fmt.Fprintln(w, "  jiv forge scan [--durable-ref refs/heads/main] [--since sha]")
 	fmt.Fprintln(w, "                                     classify the durable line (SC-05); exits 3 when merges lack trailer'd admitted claims")
 	fmt.Fprintln(w)
+	fmt.Fprintln(w, "Offline verification (tooling like init/admin, not verbs — NFR-03: the chain and every signature check with public data alone, here or on any machine):")
+	fmt.Fprintln(w, "  jiv key-export [--out bundle.json]  write the public half of .jiv/keys — identities, issuers, public keys, never private material; without --out the bundle prints to stdout")
+	fmt.Fprintln(w, "  jiv verify-chain [--ledger f] [--keys bundle.json]  walk the ledger's hash chain offline; with --keys, check every node's DSSE signatures against the bundle's public keys; exit 1 on the first bad sequence or signature")
 	fmt.Fprintln(w, "MCP (a transport surface like forge — not an agent-facing verb; an MCP client launches jiv and speaks JSON-RPC 2.0 over stdio, FR-804):")
 	fmt.Fprintln(w, "  jiv mcp   serve the eight verbs as MCP tools: one tool per verb, schemas and descriptions derived from the action registry, tool results byte-identical to the CLI's JSON")
 	fmt.Fprintln(w)

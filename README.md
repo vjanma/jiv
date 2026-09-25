@@ -17,7 +17,7 @@ go test ./...
 
 ## The eight verbs
 
-`intend`, `adopt`, `claim`, `verify`, `compare`, `admit`, `revoke`, `why`. Every verb takes JSON (flags, `--json '{...}'`, or `-` for stdin), emits JSON, and accepts `--human` and `--budget <tokens>`. `jiv init` is the bootstrap command: it creates `.jiv/` and no ledger nodes. `compare` and `revoke` return `E_NOT_IMPLEMENTED` naming their spec tasks (T-51, T-52). `jiv help` lists every flag.
+`intend`, `adopt`, `claim`, `verify`, `compare`, `admit`, `revoke`, `why`. Every verb takes JSON (flags, `--json '{...}'`, or `-` for stdin), emits JSON, and accepts `--human` and `--budget <tokens>`. `jiv init` is the bootstrap command: it creates `.jiv/` and no ledger nodes. Two tooling commands stand beside init (not verbs): `jiv key-export` writes the public half of the keystore — identity, issuer, algorithm, public key, never private bytes — and `jiv verify-chain` walks the ledger's hash chain and checks every node's DSSE Ed25519 signature against that bundle, offline, with public tooling only (NFR-03). `jiv help` lists every flag.
 
 Errors are JSON objects with `code`, `message`, `what_failed`, `why` and `example`. Exit codes: 0 ok or admitted, 1 error, 3 denied, 4 routed to a person.
 
@@ -62,21 +62,23 @@ $ jiv init
     ".jiv/config.json",
     ".jiv/.gitignore",
     ".jiv/checks/README.md",
+    ".jiv/principals.json",
+    ".jiv/agents.json",
     ".jiv/ledger.db"
   ],
   "durable_ref": "refs/heads/main",
-  "ledger": "/private/tmp/jiv-quickstart/repo/.jiv/ledger.db",
+  "ledger": "/tmp/jiv-quickstart/repo/.jiv/ledger.db",
   "policy": {
     "ref": "default@0",
     "source": "builtin"
   },
   "principal": "user:vj@example.com",
-  "root": "/private/tmp/jiv-quickstart/repo"
+  "root": "/tmp/jiv-quickstart/repo"
 }
 
 $ jiv intend "make CSV parser streaming" --footprint "src/parser/**"
 {
-  "intent": "sha256:6a1237755ce2129d53abf9eaadb00557549c41e8cfab29eef2ed032b702bf024",
+  "intent": "sha256:4ee04171bb43b6d39c86d7f5119e1abd5974bcebe379063200a30dcc7fb7ca69",
   "goal": "make CSV parser streaming",
   "footprint": [
     "src/parser/**"
@@ -84,7 +86,7 @@ $ jiv intend "make CSV parser streaming" --footprint "src/parser/**"
   "external": [],
   "principal": "user:vj@example.com",
   "state": "open",
-  "created": "2026-09-03T10:07:03Z",
+  "created": "2026-09-25T00:17:16Z",
   "advice": {
     "overlapping": [],
     "overlapping_empty_because": "no other open intent has a footprint overlapping src/parser/**",
@@ -104,8 +106,8 @@ $ jiv intend "make CSV parser streaming" --footprint "src/parser/**"
 
 $ jiv adopt --host git-worktree --locator ../wt-a --intent $I
 {
-  "attempt": "sha256:3aeee0067718eae883c404a7f0f20fcdef08d0479352bc0e58555ecc5bef7f7b",
-  "intent": "sha256:6a1237755ce2129d53abf9eaadb00557549c41e8cfab29eef2ed032b702bf024",
+  "attempt": "sha256:19a062da61fa426a457e84b1e68b83f5e01949c94fa33644dc923bdabd1c9a82",
+  "intent": "sha256:4ee04171bb43b6d39c86d7f5119e1abd5974bcebe379063200a30dcc7fb7ca69",
   "producer": "agent:git-worktree/wt-a",
   "host": {
     "kind": "git-worktree",
@@ -118,21 +120,21 @@ $ jiv adopt --host git-worktree --locator ../wt-a --intent $I
     },
     "commit": {
       "kind": "git-commit-sha1",
-      "value": "3f240007f00e08b6c9f42edd241a9e824d09d84d"
+      "value": "1ea363ae64f908852f4fef68a5c9dcf627e45219"
     }
   },
   "coverage": "tree-only",
   "state": "adopted",
-  "created": "2026-09-03T10:07:03Z"
+  "created": "2026-09-25T00:17:16Z"
 }
 
 $ # ... agent edits in ../wt-a ...
 
 $ jiv claim --attempt $A --stamp --fulfills --rationale "stream lines instead of reading the whole file"
 {
-  "claim": "sha256:15c77af91f87ff5a043cfdc2965d169981b063bd6e75ada80624816b094cf2ed",
-  "intent": "sha256:6a1237755ce2129d53abf9eaadb00557549c41e8cfab29eef2ed032b702bf024",
-  "attempt": "sha256:3aeee0067718eae883c404a7f0f20fcdef08d0479352bc0e58555ecc5bef7f7b",
+  "claim": "sha256:40a75a65cc6013cba42fd91cc362c4e09d7287870ff408ac5d4f1223d214dc37",
+  "intent": "sha256:4ee04171bb43b6d39c86d7f5119e1abd5974bcebe379063200a30dcc7fb7ca69",
+  "attempt": "sha256:19a062da61fa426a457e84b1e68b83f5e01949c94fa33644dc923bdabd1c9a82",
   "producer": "agent:git-worktree/wt-a",
   "base": {
     "tree": {
@@ -141,7 +143,7 @@ $ jiv claim --attempt $A --stamp --fulfills --rationale "stream lines instead of
     },
     "commit": {
       "kind": "git-commit-sha1",
-      "value": "3f240007f00e08b6c9f42edd241a9e824d09d84d"
+      "value": "1ea363ae64f908852f4fef68a5c9dcf627e45219"
     }
   },
   "candidate": {
@@ -151,7 +153,7 @@ $ jiv claim --attempt $A --stamp --fulfills --rationale "stream lines instead of
     },
     "commit": {
       "kind": "git-commit-sha1",
-      "value": "f1aee66130ffb8574b2d6f5e4ab4c6579a438347"
+      "value": "81d79e405e3014c9b5baa2223df3c37618ca9b08"
     }
   },
   "changed_paths": [
@@ -162,26 +164,26 @@ $ jiv claim --attempt $A --stamp --fulfills --rationale "stream lines instead of
   "authorship": "unknown (tree-only)",
   "siblings": [],
   "siblings_empty_because": "no other attempt has claimed against this intent",
-  "tree_ref": "refs/jiv/claims/15c77af91f87ff5a043cfdc2965d169981b063bd6e75ada80624816b094cf2ed",
-  "expires": "2026-10-03T10:07:03Z",
+  "tree_ref": "refs/jiv/claims/40a75a65cc6013cba42fd91cc362c4e09d7287870ff408ac5d4f1223d214dc37",
+  "expires": "2026-10-25T00:17:16Z",
   "rationale": [
     "sha256:bb4291996363b4dd25fd6ed2a175014c2a8c1ccbac6d45cd03130ac842c55d7f"
   ],
   "commit": {
     "kind": "git-commit-sha1",
-    "value": "f1aee66130ffb8574b2d6f5e4ab4c6579a438347"
+    "value": "81d79e405e3014c9b5baa2223df3c37618ca9b08"
   },
-  "trailer": "Jiv-Claim: sha256:15c77af91f87ff5a043cfdc2965d169981b063bd6e75ada80624816b094cf2ed",
+  "trailer": "Jiv-Claim: sha256:40a75a65cc6013cba42fd91cc362c4e09d7287870ff408ac5d4f1223d214dc37",
   "state": "recorded",
   "fulfills": true,
-  "created": "2026-09-03T10:07:03Z",
+  "created": "2026-09-25T00:17:16Z",
   "swept_expired_refs": []
 }
 
 $ git -C ../wt-a log -1 --format=%B
 make CSV parser streaming
 
-Jiv-Claim: sha256:15c77af91f87ff5a043cfdc2965d169981b063bd6e75ada80624816b094cf2ed
+Jiv-Claim: sha256:40a75a65cc6013cba42fd91cc362c4e09d7287870ff408ac5d4f1223d214dc37
 
 
 $ jiv verify $C --wait
@@ -192,14 +194,14 @@ $ jiv verify $C --wait
   },
   "per_claim": [
     {
-      "claim": "sha256:15c77af91f87ff5a043cfdc2965d169981b063bd6e75ada80624816b094cf2ed",
+      "claim": "sha256:40a75a65cc6013cba42fd91cc362c4e09d7287870ff408ac5d4f1223d214dc37",
       "tier": "standard",
       "required": [
         "ci"
       ],
       "receipts": [
         {
-          "receipt": "sha256:2232b13b4545b2d45e6f9a93ba04a3a8b1c8283421871fddd05028f5d7065349",
+          "receipt": "sha256:688a8f175d576fff1fcc730728663e04ab777aeadc00291d6b8a261cab4449af",
           "check": "ci",
           "check_version": "1c63f1b6afd7",
           "verifier": "verifier:shell/ci",
@@ -213,10 +215,10 @@ $ jiv verify $C --wait
           "executions": 1,
           "reused": false,
           "evidence": [
-            "sha256:8229f6dd8005532743a1c562820a2e71a903c863380dd7809f4428e6f0ef2170"
+            "sha256:a9dc16f05b076eb72ae85da6f67438b646ef6a7f3408a081457a28cfb37ed81f"
           ],
-          "issued": "2026-09-03T10:07:03Z",
-          "expires": "2026-12-02T10:07:03Z"
+          "issued": "2026-09-25T00:17:16Z",
+          "expires": "2026-12-24T00:17:16Z"
         }
       ],
       "memo_hits": 0,
@@ -229,7 +231,7 @@ $ jiv verify $C --wait
 
 $ jiv admit $C --mode local
 {
-  "claim": "sha256:15c77af91f87ff5a043cfdc2965d169981b063bd6e75ada80624816b094cf2ed",
+  "claim": "sha256:40a75a65cc6013cba42fd91cc362c4e09d7287870ff408ac5d4f1223d214dc37",
   "decision": "admit",
   "policy": {
     "name": "default",
@@ -238,40 +240,40 @@ $ jiv admit $C --mode local
   },
   "unmet": [],
   "unmet_empty_because": "every rule of tier standard is satisfied",
-  "text": "admitted under policy default@0 (tier standard, 1 of 1 checks); refs/heads/main fast-forwarded to f1aee66130ff",
-  "admission": "sha256:9d97bdbb1edc91d95ec85c588e740e670588b6e63963fc216a7e6ba4b916182c",
+  "text": "admitted under policy default@0 (tier standard, 1 of 1 checks); refs/heads/main fast-forwarded to 81d79e405e30",
+  "admission": "sha256:3d4458f43f49e1567f41095f5abe5cba9524435fc1e94b714dd7f3f62d6b3d0c",
   "produced": {
     "commit": {
       "kind": "git-commit-sha1",
-      "value": "f1aee66130ffb8574b2d6f5e4ab4c6579a438347"
+      "value": "81d79e405e3014c9b5baa2223df3c37618ca9b08"
     },
     "ref": "refs/heads/main",
     "mover": "user:vj@example.com"
   },
   "state": "admitted",
   "intent": {
-    "intent": "sha256:6a1237755ce2129d53abf9eaadb00557549c41e8cfab29eef2ed032b702bf024",
+    "intent": "sha256:4ee04171bb43b6d39c86d7f5119e1abd5974bcebe379063200a30dcc7fb7ca69",
     "state": "fulfilled"
   },
   "siblings": [],
   "satisfied_by": [
-    "sha256:2232b13b4545b2d45e6f9a93ba04a3a8b1c8283421871fddd05028f5d7065349"
+    "sha256:688a8f175d576fff1fcc730728663e04ab777aeadc00291d6b8a261cab4449af"
   ],
   "mode": "local"
 }
 
 $ git log --oneline main
-f1aee66 make CSV parser streaming
-3f24000 initial parser
+81d79e4 make CSV parser streaming
+1ea363a initial parser
 
 $ jiv why src/parser/reader.py:1 --human
 record: chain
 admission:
   text: admitted under policy default@0 (tier standard)
   decision: admit
-  admission: sha256:9d97bdbb1edc91d95ec85c588e740e670588b6e63963fc216a7e6ba4b916182c
+  admission: sha256:3d4458f43f49e1567f41095f5abe5cba9524435fc1e94b714dd7f3f62d6b3d0c
   commit_reachable_from_durable_line: true
-  created: 2026-09-03T10:07:03Z
+  created: 2026-09-25T00:17:16Z
   mode: local
   policy:
     name: default
@@ -280,21 +282,21 @@ admission:
   produced:
     commit:
       kind: git-commit-sha1
-      value: f1aee66130ffb8574b2d6f5e4ab4c6579a438347
+      value: 81d79e405e3014c9b5baa2223df3c37618ca9b08
     mover: user:vj@example.com
     ref: refs/heads/main
-audit: sha256:ad3c6ac6fa8fd616e35cf276d92282d0adb73bc74cd3e253cef044caad50830b
+audit: sha256:b4da063f39f9275642c1aa63d497e0299dd534fedbbc275d0db7a6bbfdd628c0
 chain:
-  - sha256:15c77af91f87ff5a043cfdc2965d169981b063bd6e75ada80624816b094cf2ed
-  - sha256:9d97bdbb1edc91d95ec85c588e740e670588b6e63963fc216a7e6ba4b916182c
-  - sha256:6a1237755ce2129d53abf9eaadb00557549c41e8cfab29eef2ed032b702bf024
-  - sha256:2232b13b4545b2d45e6f9a93ba04a3a8b1c8283421871fddd05028f5d7065349
+  - sha256:40a75a65cc6013cba42fd91cc362c4e09d7287870ff408ac5d4f1223d214dc37
+  - sha256:3d4458f43f49e1567f41095f5abe5cba9524435fc1e94b714dd7f3f62d6b3d0c
+  - sha256:4ee04171bb43b6d39c86d7f5119e1abd5974bcebe379063200a30dcc7fb7ca69
+  - sha256:688a8f175d576fff1fcc730728663e04ab777aeadc00291d6b8a261cab4449af
 claim:
   state: admitted
   base:
     commit:
       kind: git-commit-sha1
-      value: 3f240007f00e08b6c9f42edd241a9e824d09d84d
+      value: 1ea363ae64f908852f4fef68a5c9dcf627e45219
     tree:
       kind: git-tree-sha1
       value: 852333f2211eaf8b7632fb111da6c4d26e8c1d00
@@ -304,9 +306,9 @@ claim:
       value: c56a4c9e53170b7d954fd3a38264da0badf703f6
   changed_paths:
     - src/parser/reader.py
-  claim: sha256:15c77af91f87ff5a043cfdc2965d169981b063bd6e75ada80624816b094cf2ed
+  claim: sha256:40a75a65cc6013cba42fd91cc362c4e09d7287870ff408ac5d4f1223d214dc37
   coverage: tree-only
-  created: 2026-09-03T10:07:03Z
+  created: 2026-09-25T00:17:16Z
   fulfills: true
   host: git-worktree:../wt-a
   principal: user:vj@example.com
@@ -315,35 +317,35 @@ claim:
     - producer-supplied sha256:bb4291996363b4dd25fd6ed2a175014c2a8c1ccbac6d45cd03130ac842c55d7f
 intent:
   state: fulfilled
-  created: 2026-09-03T10:07:03Z
+  created: 2026-09-25T00:17:16Z
   external: (none)
   footprint:
     - src/parser/**
   goal: make CSV parser streaming
-  intent: sha256:6a1237755ce2129d53abf9eaadb00557549c41e8cfab29eef2ed032b702bf024
+  intent: sha256:4ee04171bb43b6d39c86d7f5119e1abd5974bcebe379063200a30dcc7fb7ca69
   principal: user:vj@example.com
 receipts:
   -
     check: ci
     check_version: 1c63f1b6afd7
     evidence:
-      - sha256:8229f6dd8005532743a1c562820a2e71a903c863380dd7809f4428e6f0ef2170
+      - sha256:a9dc16f05b076eb72ae85da6f67438b646ef6a7f3408a081457a28cfb37ed81f
     executions: 1
-    expires: 2026-12-02T10:07:03Z
+    expires: 2026-12-24T00:17:16Z
     final_state: pass
-    issued: 2026-09-03T10:07:03Z
+    issued: 2026-09-25T00:17:16Z
     memo_key: 9dcde5944e7c3759c20e0f0f4ef6fdb8b9136264c1618b9af7315bbe847a3acc
     policy:
       name: default
       version: 0
-    receipt: sha256:2232b13b4545b2d45e6f9a93ba04a3a8b1c8283421871fddd05028f5d7065349
+    receipt: sha256:688a8f175d576fff1fcc730728663e04ab777aeadc00291d6b8a261cab4449af
     reused: false
     status: pass
     verifier: verifier:shell/ci
 resolved:
-  claim: sha256:15c77af91f87ff5a043cfdc2965d169981b063bd6e75ada80624816b094cf2ed
-  commit: f1aee66130ffb8574b2d6f5e4ab4c6579a438347
-  trailer: sha256:15c77af91f87ff5a043cfdc2965d169981b063bd6e75ada80624816b094cf2ed
+  claim: sha256:40a75a65cc6013cba42fd91cc362c4e09d7287870ff408ac5d4f1223d214dc37
+  commit: 81d79e405e3014c9b5baa2223df3c37618ca9b08
+  trailer: sha256:40a75a65cc6013cba42fd91cc362c4e09d7287870ff408ac5d4f1223d214dc37
 siblings_empty_because: no other claim serves this intent
 target: src/parser/reader.py:1
 
@@ -360,16 +362,16 @@ $ jiv why src/parser/reader.py:1 --budget 120
     }
   },
   "admission": {
-    "id": "sha256:9d97bdbb1edc91d95ec85c588e740e670588b6e63963fc216a7e6ba4b916182c",
+    "id": "sha256:3d4458f43f49e1567f41095f5abe5cba9524435fc1e94b714dd7f3f62d6b3d0c",
     "omitted": "object truncated"
   },
-  "audit": "sha256:785bedbc38aa826cadf59f906d29e351529e971bdb9b53a083bb029d74f117ba",
+  "audit": "sha256:52750aea294855d853972970186cbdd0646846679a5aa3ef0e09e9f68e19c3ea",
   "claim": {
-    "id": "sha256:15c77af91f87ff5a043cfdc2965d169981b063bd6e75ada80624816b094cf2ed",
+    "id": "sha256:40a75a65cc6013cba42fd91cc362c4e09d7287870ff408ac5d4f1223d214dc37",
     "omitted": "object truncated"
   },
   "intent": {
-    "id": "sha256:6a1237755ce2129d53abf9eaadb00557549c41e8cfab29eef2ed032b702bf024",
+    "id": "sha256:4ee04171bb43b6d39c86d7f5119e1abd5974bcebe379063200a30dcc7fb7ca69",
     "omitted": "object truncated"
   },
   "record": "chain",
@@ -377,10 +379,27 @@ $ jiv why src/parser/reader.py:1 --budget 120
 }
 
 $ jiv compare $C
-error E_NOT_IMPLEMENTED: compare is not implemented in this build
-  what failed: compare
-  why:         FR-704 (task T-51, Phase 5) aligns sibling claims by changed entities, receipt states per check id, cost and rationale; this build stops after Phase 3
-  try:         jiv why <claim-a> and jiv why <claim-b> show each claim's receipts and siblings until T-51 lands
+error E_SCHEMA: two or more claims are required, got 1
+  what failed: compare aligns sibling claims side by side (FR-704); a single claim has nothing to be compared against
+  why:         name at least two sibling claim ids
+  try:         jiv compare <claim-a> <claim-b>
+
+$ jiv key-export --out keys.public.json
+{
+  "identities": 4,
+  "wrote": "keys.public.json"
+}
+
+$ jiv verify-chain --keys keys.public.json --human
+chain ok: 8 nodes, 8 signatures ok against the key bundle (offline)
+  seq 1   intent    chain ok sig ok (user:vj@example.com)
+  seq 2   attempt   chain ok sig ok (agent:git-worktree/wt-a)
+  seq 3   claim     chain ok sig ok (agent:git-worktree/wt-a)
+  seq 4   policy-node chain ok sig ok (builtin:jiv)
+  seq 5   receipt   chain ok sig ok (verifier:shell/ci)
+  seq 6   admission chain ok sig ok (user:vj@example.com)
+  seq 7   audit     chain ok sig ok (user:vj@example.com)
+  seq 8   audit     chain ok sig ok (user:vj@example.com)
 
 $ # ledger and worktrees left at /tmp/jiv-quickstart
 ```
@@ -426,8 +445,8 @@ error E_NOT_IMPLEMENTED: compare is not implemented in this build
 | Path | What |
 |------|------|
 | `schemas/` | Frozen JSON Schemas for intent, attempt, event, claim, receipt, admission, revocation, lease, policy, policy-node, audit (T-01, T-02). |
-| `fixtures/conformance/` | 43 golden fixtures: valid, invalid, tampered, expired, stale, cyclic, single-writer, closed-intent, genesis and seeded-chain samples (T-03). Generated by `go run ./tools/genfixtures`. |
-| `conformance/` | The runner (T-05). `internal/graph` passes it; the empty stub fails all 43. |
+| `fixtures/conformance/` | 139 golden fixtures: valid, invalid, tampered, expired, stale, cyclic, single-writer, closed-intent, genesis and seeded-chain samples (T-03). Generated by `go run ./tools/genfixtures`. |
+| `conformance/` | The runner (T-05). `internal/graph` passes it; the empty stub fails all 139. |
 | `internal/canon` | JCS (RFC 8785) canonicalization with ES6 number formatting (T-10). |
 | `internal/digest` | `{kind, value}` digests and node ids (T-10). |
 | `internal/ledger` | Append-only SQLite ledger with prev chain, running chain hash, corruption and truncation detection on open (T-11). |
@@ -439,6 +458,8 @@ error E_NOT_IMPLEMENTED: compare is not implemented in this build
 | `internal/policy` | policy-v0 loader, signed `.jiv/policy.yaml` or built-in `default@0`, classifier (T-30). See [docs/policy-v0.md](docs/policy-v0.md). |
 | `internal/host` | Host adapter contract and the git-worktree adapter (T-22). |
 | `internal/verbs` | intend with advice and leases (T-20, T-21), adopt (T-22, T-25), claim (T-24), verify with the shell verifier (T-31), admit (T-34), why (part of T-50), stubs. |
+| `internal/verifychain` | Offline chain + signature verification over the raw SQLite ledger file: sequence continuity, prev links, statement digests, chain hashes, derived head, DSSE Ed25519 checks against an explicit public key bundle — no jiv-private state, answers outside any repo (WS1.2, NFR-03). |
+| `tools/verifychain` | The independent verifier: pure python3 stdlib, RFC 8032 Ed25519 from scratch (self-tested against the RFC vectors), DSSE PAE, same JSON report shape — shares no code with the Go implementation. A ledger the binary wrote verifies with this script alone (SC-04's ancestor). |
 | `cmd/jiv` | The thin CLI. |
 | `docs/` | SPEC.html, DESIGN-RATIONALE.html, PROMPT.md, policy-v0.md. |
 | `docs/site/` | Static docs site (WS11.1): quickstart-first landing page with the real transcript, five concept pages mapped to spec sections. No build framework; regenerate the transcript with `python3 scripts/update-site.py`. |

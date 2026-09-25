@@ -37,6 +37,7 @@ var extraReqs = map[string][]string{
 	"tampered-unsigned":           {"ART-VII"},
 	"valid-attempt":               {"FR-201"},
 	"valid-audit":                 {"FR-703"},
+	"valid-chain-signatures":      {"NFR-03"},
 	"valid-child-intent":          {"FR-106"},
 	"valid-event":                 {"FR-203", "ART-XII"},
 	"valid-intent":                {"FR-101", "VC-1"},
@@ -248,6 +249,16 @@ func designFixtures() []fixture {
 		c, i, _, cl := baseChain()
 		env, _ := c.stamp(auditStmt("src/parser/reader.py:1", []string{cl, i}), principal)
 		out = append(out, finish(c, "valid-audit", "An audit entry for a why query is accepted (FR-703).", []string{"G-8"}, ok(""), env))
+	}
+	// valid-chain-signatures (NFR-03 positive half): a four-node chain —
+	// intent, attempt, claim, then an audit entry over them — each
+	// carrying a DSSE Ed25519 signature. This is the ledger shape the
+	// offline verifiers (jiv verify-chain and tools/verifychain) walk;
+	// the rejection half lives in the tampered-* fixtures.
+	{
+		c, i, a, cl := baseChain()
+		env, _ := c.stamp(auditStmt("src/parser/reader.py:1", []string{cl, i, a}), principal)
+		out = append(out, finish(c, "valid-chain-signatures", "A four-node chain of signed statements — intent, attempt, claim, audit — is accepted; the positive half of offline verification (NFR-03): every node's id, chain hash, and Ed25519 signature hold.", []string{"G-7"}, ok(""), env))
 	}
 	// valid-supersedes
 	{

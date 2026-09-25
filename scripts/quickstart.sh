@@ -82,4 +82,14 @@ say "$JIV" why src/parser/reader.py:1 --budget 120
 say "$JIV" compare '$C'
 "$JIV" compare "$C" --human || true
 
+# --- offline verification (NFR-03): public tooling only ----------------------
+# Export the public half of the keystore; the bundle is what a third party
+# (or another machine) holds to verify the chain and signatures offline.
+
+say "$JIV" key-export --out keys.public.json
+"$JIV" key-export --out keys.public.json
+
+say "$JIV" verify-chain --keys keys.public.json --human
+"$JIV" verify-chain --keys keys.public.json --human
+
 printf '\n$ # ledger and worktrees left at %s\n' "$WORK"
