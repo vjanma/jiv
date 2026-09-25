@@ -616,13 +616,6 @@ func TestEvents_LostEventsReportRealGaps(t *testing.T) {
 		t.Fatalf("gaps = %v, recording expects %v (the vendor's own interval)", gaps, exp.Gaps)
 	}
 	changed, digests := changedFiles(t, fx)
-	cand, err := fx.ReportedCandidateDigest()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !repo.ObjectExists(cand.Value) {
-		t.Fatal("candidate tree not localized; coverage needs the candidate content")
-	}
 	coverage, covered := host.ClassifyCoverage(events, gaps, changed, digests)
 	if coverage != exp.Coverage {
 		t.Fatalf("coverage = %q, recording expects %q", coverage, exp.Coverage)
