@@ -96,6 +96,10 @@ type InitOptions struct {
 	DurableRef  string
 	SignPolicy  bool
 	Conformance bool
+	// Store overrides the local SQLite ledger with an already-open store —
+	// the server's boot path (T-40) passes the Postgres backend here. Init
+	// never closes a caller-supplied store.
+	Store ledger.Store
 }
 
 // Init bootstraps .jiv/ in the repository containing dir. It is idempotent.
@@ -198,7 +202,12 @@ func Init(dir string, opts InitOptions) (*Repo, map[string]any, error) {
 			created = append(created, ".jiv/conformance")
 		}
 	}
-	r, err := Open(g.Dir)
+	var r *Repo
+	if opts.Store != nil {
+		r, err = OpenWithStore(g.Dir, opts.Store)
+	} else {
+		r, err = Open(g.Dir)
+	}
 	if err != nil {
 		return nil, nil, err
 	}
@@ -296,39 +305,66 @@ func Open(dir string) (*Repo, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := r.finishOpen(); err != nil {
+		r.Ledger.Close() //nolint:errcheck // already failing
+		return nil, err
+	}
+	return r, nil
+}
+
+// finishOpen wires the presented token's write verification and the graph
+// over the repo's ledger. Shared by Open and OpenWithStore.
+func (r *Repo) finishOpen() error {
 	// A presented token (env first, then the token file) turns on write
 	// verification for every append in this process (contract §6).
 	envelope, err := presentedToken(r)
 	if err != nil {
-		r.Ledger.Close() //nolint:errcheck // already failing
-		return nil, err
+		return err
 	}
 	var authorize func(*graph.Node) error
 	if len(envelope) > 0 {
 		pr, err := identity.LoadPrincipals(filepath.Join(r.JivDir, "principals.json"))
 		if err != nil {
-			r.Ledger.Close() //nolint:errcheck // already failing
-			return nil, err
+			return err
 		}
 		ag, err := identity.LoadAgents(filepath.Join(r.JivDir, "agents.json"))
 		if err != nil {
-			r.Ledger.Close() //nolint:errcheck // already failing
-			return nil, err
+			return err
 		}
 		v, err := identity.NewVerifier(envelope, r.Keys, true, pr, ag, r.Now, nil)
 		if err != nil {
-			r.Ledger.Close() //nolint:errcheck // already failing
-			return nil, err
+			return err
 		}
 		r.Verifier = v
 		authorize = v.AuthorizeNode
 	}
 	gr, err := graph.Open(r.Ledger, graph.Options{Keys: r.Keys, Now: r.Now, DurableTree: r.DurableTree, Authorize: authorize})
 	if err != nil {
+		return err
+	}
+	r.Graph = gr
+	return nil
+}
+
+// OpenWithStore opens the repository over an already-open ledger store —
+// the server's boot path (T-40): the caller supplies the Postgres-backed
+// store (or any backend) and it stands in for the local SQLite file. The
+// repo never closes a caller-supplied store; its owner does.
+func OpenWithStore(dir string, store ledger.Store) (*Repo, error) {
+	r, err := openRepo(dir)
+	if err != nil {
+		return nil, err
+	}
+	if store != nil {
+		if err := r.Ledger.Close(); err != nil {
+			return nil, err
+		}
+		r.Ledger = store
+	}
+	if err := r.finishOpen(); err != nil {
 		r.Ledger.Close() //nolint:errcheck // already failing
 		return nil, err
 	}
-	r.Graph = gr
 	return r, nil
 }
 

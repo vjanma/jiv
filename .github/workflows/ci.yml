@@ -121,6 +121,35 @@ jobs:
       - name: CLI reference staleness guard (WS11.2)
         run: go run ./tools/gencliref -check
 
+      # WS6.4: the served contract answers — boot jiv serve (single-user
+      # local mode), probe health/readiness, and drive one registry verb
+      # through the HTTP boundary. Postgres boot is covered by the pg
+      # integration tests; this proves the shipped binary serves.
+      - name: Serve smoke — the binary answers the contract (WS6.4)
+        run: |
+          go build -o /tmp/jiv ./cmd/jiv
+          smoke=$(mktemp -d)
+          cd "$smoke"
+          git init -q -b main
+          git -C . -c user.email=smoke@example.com -c user.name=smoke commit -q --allow-empty -m init
+          JIV_PRINCIPAL=user:smoke@example.com /tmp/jiv init > /dev/null
+          JIV_PRINCIPAL=user:smoke@example.com /tmp/jiv serve --addr 127.0.0.1:8099 --dir . &
+          pid=$!
+          trap 'kill $pid 2>/dev/null || true' EXIT
+          for i in $(seq 1 40); do
+            curl -sf http://127.0.0.1:8099/healthz > /dev/null && break
+            sleep 0.5
+          done
+          curl -sf http://127.0.0.1:8099/healthz > /dev/null || { echo "::error::healthz failed"; exit 1; }
+          curl -sf http://127.0.0.1:8099/readyz > /dev/null || { echo "::error::readyz failed"; exit 1; }
+          curl -sf -X POST http://127.0.0.1:8099/v0/intend \
+            -d '{"goal":"serve smoke","footprint":["src/**"]}' > /dev/null \
+            || { echo "::error::intend through HTTP failed"; exit 1; }
+          # Unknown paths must teach (FR-802), not bare-404.
+          code=$(curl -s -o /tmp/noroute.json -w '%{http_code}' http://127.0.0.1:8099/no-such-path)
+          [ "$code" = "404" ] || { echo "::error::unknown path did not 404"; exit 1; }
+          grep -q 'E_' /tmp/noroute.json || { echo "::error::unknown path did not teach (FR-802)"; exit 1; }
+
   # WS9.2: the generated TS/Python clients are never hand-edited. CI
   # regenerates both from the frozen contract and fails on drift, then runs
   # each client's test suite against the shared contract fixtures.

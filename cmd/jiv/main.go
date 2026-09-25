@@ -139,6 +139,9 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if name == "auth" {
 		return runAuth(filtered, stdout, stderr, human)
 	}
+	if name == "serve" {
+		return runServe(filtered, stdout, stderr, human)
+	}
 	if name == "forge" {
 		return runForge(filtered, stdout, human)
 	}

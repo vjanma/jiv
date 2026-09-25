@@ -451,10 +451,49 @@ Branch protection is the gate's teeth; the scan is its audit trail. Both are too
 
 **The residual (SC-05), stated plainly: branch protection does not make the gate unconditional.** A human with bypass rights can merge without an admitted claim, and when they do, the merge lands. This is a residual of the current design — the spec's threat model says so — and nothing in jiv removes it; do not read the required check as "merges without claims are impossible". What the design offers instead is visibility: `jiv forge scan --durable-ref refs/heads/main` classifies every first-parent commit on the durable line and exits 3 when a merge is not covered — no `Jiv-Claim` trailer naming an admitted claim, and no recorded admission for the exact commit (the ledger is authoritative when a merge strategy rewrites messages). Each finding names the commit, the claim when there is one, and the unmet rules per FR-508's wording discipline; classifications are `unclaimed` (no trailer, no admission), `unknown_claim` (trailer naming a claim the ledger does not have), and `not_admitted` (the claim exists but never reached admission). `--since <sha>` scopes the walk to post-baseline history. Run the scan on a schedule; a bypass is a finding, never a silent success.
 
+## Serving the ledger (WS6.4)
+
+`jiv serve` runs the ledger over HTTP. It is a bootstrap command like `init` and `admin` — not a ninth verb — and it serves exactly what the frozen contract declares (`contracts/http/openapi.yaml`): the eight verbs and `init` as POST endpoints at `/v0/<verb>` carrying the registry's JSON shapes (Article VI — no server-only capability), teaching errors with `code`/`message`/`what_failed`/`why`/`example` on every failure including unknown paths, and the forge surfaces `POST /v0/check` (FR-505) and `POST /v0/webhook` (T-42) behind the same forge handler the check-run delivery uses. The frozen OpenAPI does not yet declare the two forge paths; [issue #20](https://github.com/vjanma/jiv/issues/20) tracks adding them.
+
+```bash
+jiv serve --addr 127.0.0.1:8080 --dir /path/to/repo   # local single-user mode
+```
+
+Local mode serves the repository's SQLite ledger under the CLI's own principal (no bearer required — CLI parity). Hosted mode enforces per-write bearer tokens (WS3) and can serve Postgres instead:
+
+| Variable | Meaning |
+|---------|---------|
+| `JIV_ADDR` | Listen address (`--addr` overrides; default `127.0.0.1:8080`) |
+| `JIV_REQUIRE_AUTH` | `1` refuses any request without a valid WS3 bearer token |
+| `JIV_DATABASE_URL` | Serve Postgres instead of SQLite (the WS6.2 store) |
+| `JIV_DATABASE_SCHEMA` | Tenant schema (default `jiv`; one schema per tenant, NFR-05) |
+| `JIV_SKIP_PROVISION` | `1` skips boot-time provisioning when it runs out of band |
+
+Boot-time provisioning applies the versioned migrations (WS6.3) and is idempotent (advisory-locked, safe on restart). Role-separated deployments create the app role once per cluster, run `pg.Provision` as the table owner, then start the server with `JIV_SKIP_PROVISION=1` and a restricted-role `JIV_DATABASE_URL`.
+
+Health and readiness: `GET /healthz` is liveness; `GET /readyz` answers only when the ledger answers (with Postgres, that the store is reachable).
+
+### Container (C-6)
+
+```bash
+docker build -t jiv .
+docker run -p 8080:8080 \
+  -e JIV_DATABASE_URL=postgres://jiv_app:...@db:5432/jiv?sslmode=disable \
+  -e JIV_DATABASE_SCHEMA=my-tenant \
+  -v /srv/jiv-repo:/data \
+  jiv
+```
+
+The image is a static no-cgo binary on alpine, runs as a non-root user, exposes 8080, and carries a `HEALTHCHECK` against `/healthz`. `/data` is the served repository: ledger, keys, signed policy, and the git content store live with the repo.
+
+### Resource envelope (NFR-01)
+
+Reference shape: one container serving one repository. Provisional sizing, **unmeasured** — the NFR-01 p95 latency target has never been benchmarked; WS6.7/WS10.4 own the first measurement on the 100k-claim synthetic corpus. Treat these as guidance, not a guarantee: 2 vCPU, 1 GiB RAM, disk sized to the ledger plus its git store (evidence trees live in git under `refs/jiv/claims/`). Re-measure with the WS10.4 harness before committing to SLOs.
+
 ## Working files
 
 `STATUS.md` (task table), `BUILD_LOG.md` (append-only log), `DECISIONS.md` (every decision the spec did not make, with the requirement it affects), `BLOCKED.md`.
 
 ## What this build does not do
 
-No HTTP API, Postgres, GitHub App, MCP server, `compare`, `revoke`, `adopt --from-claim`, Claude Code or Codex adapters, Sigstore keyless signing, evidence encryption, second-opinion or regeneration verifiers, per-node authorization in `why`. Each absence is a named error that cites the spec task.
+No GitHub App, `revoke`, `adopt --from-claim`, Sigstore keyless signing, evidence encryption, second-opinion or regeneration verifiers. Each absence is a named error that cites the spec task.

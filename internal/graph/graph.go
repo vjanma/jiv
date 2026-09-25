@@ -88,6 +88,16 @@ type Graph struct {
 	authorize func(*Node) error
 }
 
+// WithAuthorize returns a Graph view that authorizes appends with fn
+// instead of the instance's verifier gate — the HTTP server's per-request
+// token check (WS3.2: every write carries its own bearer token). Graph has
+// no mutable state beyond authorize, so a shallow copy is the whole story.
+func (g *Graph) WithAuthorize(fn func(*Node) error) *Graph {
+	c := *g
+	c.authorize = fn
+	return &c
+}
+
 const indexSQL = `
 CREATE TABLE IF NOT EXISTS edges (
   src TEXT NOT NULL, rel TEXT NOT NULL, dst TEXT NOT NULL, seq INTEGER NOT NULL

@@ -1,0 +1,12 @@
+# Keep the context to what the Go build consumes: sources, go.mod/go.sum,
+# and the embedded fixtures/ + schemas/ trees (both are linked into the
+# binary — go list -deps ./cmd/jiv confirms). Exclusions are the verified
+# unneeded heavyweights only.
+.git
+.github
+.jiv
+.gitignore
+clients/
+docs/
+tools/
+node_modules/
