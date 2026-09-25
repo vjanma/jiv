@@ -91,6 +91,12 @@ type CheckReq struct {
 	Check      string `json:"check"`
 	VersionMin string `json:"version_min,omitempty"`
 	TierCost   *int   `json:"tier_cost,omitempty"`
+	// Inputs declares the paths whose content the check consumes (FR-402's
+	// "declared inputs, per-path trees"). Empty means the whole candidate
+	// tree, the default. Declared inputs decide which re-verifications a
+	// base move actually re-runs: unchanged declared inputs reuse memoized
+	// executions (D-22).
+	Inputs []string `json:"inputs,omitempty"`
 }
 
 // Cost returns tier_cost with the default of 2.

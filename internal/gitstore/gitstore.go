@@ -534,6 +534,41 @@ func (r *Repo) FastForward(ref string, commit digest.Digest) error {
 	return nil
 }
 
+// RebaseOnto rebases the worktree's HEAD commits onto ref (FR-504's rebased
+// admission). The workspace must have no uncommitted tracked changes; a
+// replay that cannot merge is aborted so the workspace stays as it was, and
+// the failure is named (fail closed, Article VII).
+func (r *Repo) RebaseOnto(ref string) error {
+	if st, err := r.Git("status", "--porcelain", "--untracked-files=no"); err != nil {
+		return errs.Wrap(err, "E_STALE", "cannot read the workspace status", "")
+	} else if st != "" {
+		return errs.New("E_STALE", "attempt workspace has uncommitted tracked changes", r.Dir,
+			"the rebased admission (FR-504) replays committed work only; uncommitted changes would be silently dropped",
+			"commit the workspace changes and claim, or claim with --stamp, then admit again")
+	}
+	if _, err := r.Git("rebase", "--quiet", ref); err != nil {
+		cause := err.Error()
+		if _, abortErr := r.Git("rebase", "--abort"); abortErr != nil {
+			return errs.Wrap(err, "E_STALE", "rebase failed and the abort failed; the workspace is mid-rebase", "resolve the workspace by hand, then claim and admit again")
+		}
+		return errs.New("E_STALE", "the attempt's change does not replay onto the durable line", ref+" — "+cause,
+			"jiv cannot resolve the replay and fails closed (FR-504, C-5); the claim stays stale and nothing is admitted",
+			"rebase the attempt workspace by hand, resolve, commit, claim again, then admit")
+	}
+	return nil
+}
+
+// AmendMessage rewrites the HEAD commit's message and returns the new commit.
+// The rebased admission uses it to restamp the rebased commit with the
+// superseding claim's trailer, so the durable line keeps carrying the claim
+// id it names (decided C-7).
+func (r *Repo) AmendMessage(message string) (digest.Digest, error) {
+	if _, err := r.Git("commit", "--amend", "--quiet", "-m", message); err != nil {
+		return digest.Digest{}, errs.Wrap(err, "E_INTERNAL", "cannot restamp the rebased commit", "")
+	}
+	return r.CommitOf("HEAD")
+}
+
 // Blame returns the commit that last touched line of path at rev.
 func (r *Repo) Blame(path string, line int, rev string) (string, error) {
 	out, err := r.Git("blame", "-l", "-L", fmt.Sprintf("%d,%d", line, line), "--porcelain", rev, "--", path)

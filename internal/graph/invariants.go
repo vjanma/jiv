@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"jiv.dev/jiv/internal/canon"
+	"jiv.dev/jiv/internal/digest"
 	"jiv.dev/jiv/internal/errs"
 )
 
@@ -177,6 +178,9 @@ func (g *Graph) checkInvariants(ctx context.Context, n *Node) ([]edge, []string,
 				"run the check under a verifier identity, for example jiv verify "+claimID+" (jiv signs receipts as verifier:shell/<check>)")
 		}
 		if err := checkMemoKey(p); err != nil {
+			return nil, nil, nil, err
+		}
+		if err := checkWholeCandidateInput(p, cl); err != nil {
 			return nil, nil, nil, err
 		}
 		add("attests", claimID)
@@ -356,6 +360,31 @@ func checkMemoKey(p jm) error {
 		return errs.New("E_SCHEMA", "receipt memo_key does not match its check inputs",
 			fmt.Sprintf("memo_key %s, computed %s", p.str("memo_key"), want),
 			"memo_key = sha256(check.id || check.version || canonical(inputs)) so receipts are shared by content (FR-402)", "")
+	}
+	return nil
+}
+
+// checkWholeCandidateInput enforces the FR-402 whole-candidate invariant: a
+// receipt whose declared inputs carry the whole candidate tree attests
+// exactly its subject claim's candidate tree. A stale receipt — the shape a
+// base move would otherwise reuse silently — is refused at the ledger.
+func checkWholeCandidateInput(p jm, cl *Node) error {
+	for _, in := range p.obj("check").objs("inputs") {
+		if in.str("name") != "candidate" {
+			continue
+		}
+		want, err := cl.SubjectDigest()
+		if err != nil {
+			return errs.Internal(err)
+		}
+		d := in.obj("digest")
+		got := digest.Digest{Kind: d.str("kind"), Value: d.str("value")}
+		if got != want {
+			return errs.New("E_RECEIPT_MISMATCH", "receipt's whole-candidate input does not match its subject claim's candidate tree",
+				fmt.Sprintf("receipt candidate %s, claim candidate %s", got, want),
+				"a receipt attesting the whole candidate tree names exactly one candidate (FR-402); a base move changes the tree, so the old receipt cannot attest the rebased claim",
+				"re-run jiv verify on the superseding claim so checks whose inputs changed produce fresh receipts")
+		}
 	}
 	return nil
 }

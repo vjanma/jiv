@@ -14,6 +14,7 @@ import (
 
 	"jiv.dev/jiv/internal/action"
 	"jiv.dev/jiv/internal/errs"
+	"jiv.dev/jiv/internal/graph"
 	"jiv.dev/jiv/internal/repo"
 )
 
@@ -222,21 +223,310 @@ func TestDeniedWhenCheckFails(t *testing.T) {
 	}
 }
 
-func TestStaleBaseRejected(t *testing.T) {
+// TestRebasedAdmissionSupersedesAndReruns (FR-504, decided C-5): when the
+// durable line moves, admit does not fail — the claim is marked stale, the
+// attempt is rebased onto the current base, a superseding claim is recorded,
+// and the required check re-runs because its whole-tree default inputs
+// changed. The old claim reports superseded afterwards.
+func TestRebasedAdmissionSupersedesAndReruns(t *testing.T) {
 	h := newHarness(t)
-	wt := filepath.Join(filepath.Dir(h.dir), "wt-c")
+	wt := filepath.Join(filepath.Dir(h.dir), "wt-r")
+	counter := ciDouble(t, h.dir,
+		`{"status": "completed", "conclusion": "success", "url": "https://ci.example.com/runs/1"}`,
+		`{"status": "completed", "conclusion": "success", "url": "https://ci.example.com/runs/2"}`)
 	I := h.must("intend", IntendIn{Goal: "x", Footprint: []string{"src/**"}})["intent"].(string)
 	A := h.must("adopt", AdoptIn{Locator: wt, Intent: I})["attempt"].(string)
 	os.WriteFile(filepath.Join(wt, "src/parser/reader.py"), []byte("def read(path):\n    return list(open(path))\n"), 0o644)
-	C := h.must("claim", ClaimIn{Attempt: A, Stamp: true})["claim"].(string)
-	h.must("verify", VerifyIn{Claims: []string{C}})
-	// The durable line moves underneath.
+	C1 := h.must("claim", ClaimIn{Attempt: A, Stamp: true})["claim"].(string)
+	h.must("verify", VerifyIn{Claims: []string{C1}})
+	if n := ciRuns(t, counter); n != 1 {
+		t.Fatalf("first verify ran CI %d times, want 1", n)
+	}
+	// The durable line moves underneath: the claim is marked stale (FR-504).
 	os.WriteFile(filepath.Join(h.dir, "README.md"), []byte("moved\n"), 0o644)
 	git(t, h.dir, "add", "-A")
 	git(t, h.dir, "commit", "-q", "-m", "someone else landed")
-	if _, err := h.run("admit", AdmitIn{Claim: C}); !errs.Is(err, "E_STALE") {
-		t.Fatalf("want E_STALE, got %v", err)
+	if why := h.must("why", WhyIn{Target: C1}); why["claim"].(map[string]any)["state"] != "stale" {
+		t.Fatalf("moved base not marked stale in why: %v", why["claim"])
 	}
+	// Admit rebases: the superseding claim is admitted in the same run.
+	out := h.must("admit", AdmitIn{Claim: C1})
+	C2 := out["claim"].(string)
+	if C2 == "" || C2 == C1 {
+		t.Fatalf("admit did not produce a superseding claim: %v", out)
+	}
+	if out["decision"] != "admit" || out["produced"] == nil {
+		t.Fatalf("superseding claim not admitted with a produced commit: %v", out)
+	}
+	if n := ciRuns(t, counter); n != 2 {
+		t.Fatalf("whole-tree default check ran %d times after rebase, want 2 (inputs changed)", n)
+	}
+	n2, err := h.repo.Graph.Get(context.Background(), C2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if str(n2.Pred()["supersedes"]) != C1 {
+		t.Fatalf("superseding claim %s does not supersede %s", C2, C1)
+	}
+	if why := h.must("why", WhyIn{Target: C1}); why["claim"].(map[string]any)["state"] != "superseded" {
+		t.Fatalf("old claim state %v, want superseded", why["claim"].(map[string]any)["state"])
+	}
+}
+
+// TestRebasedAdmissionMemoDiffDeclaredInputs (FR-402 with declared inputs):
+// the check declared over src/parser/** keeps its memo key across the rebase
+// (the rebase changed only README), so its receipt is reused per D-22 — fresh
+// receipt node, copied executions, same memo key — while the whole-tree
+// default check re-runs. Only changed inputs re-run.
+func TestRebasedAdmissionMemoDiffDeclaredInputs(t *testing.T) {
+	h := newHarness(t)
+	wt := filepath.Join(filepath.Dir(h.dir), "wt-rm")
+	os.WriteFile(filepath.Join(h.dir, ".jiv/policy.yaml"), []byte(`name: team
+version: 1
+signed_by: role:security-owner
+tiers:
+  - name: standard
+    require_check: [{ check: ci, inputs: ["src/parser/**"] }, { check: lint }]
+retry: { max_inconclusive: 2 }
+`), 0o644)
+	if _, _, err := repo.Init(h.dir, repo.InitOptions{SignPolicy: true}); err != nil {
+		t.Fatal(err)
+	}
+	// The durable line carries the custom policy; the attempt's base is
+	// this commit, so the landing commit cannot collide with it.
+	git(t, h.dir, "add", "-A")
+	git(t, h.dir, "commit", "-q", "-m", "policy v1")
+	lintCounter := filepath.Join(t.TempDir(), "count")
+	lint := "#!/bin/sh\necho x >> " + lintCounter + "\necho lint ok\n"
+	if err := os.WriteFile(filepath.Join(h.dir, ".jiv/checks/lint.sh"), []byte(lint), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	ciCounter := ciDouble(t, h.dir,
+		`{"status": "completed", "conclusion": "success", "url": "https://ci.example.com/runs/1"}`,
+		`{"status": "completed", "conclusion": "success", "url": "https://ci.example.com/runs/2"}`)
+	I := h.must("intend", IntendIn{Goal: "x", Footprint: []string{"src/**"}})["intent"].(string)
+	A := h.must("adopt", AdoptIn{Locator: wt, Intent: I})["attempt"].(string)
+	os.WriteFile(filepath.Join(wt, "src/parser/reader.py"), []byte("def read(path):\n    return list(open(path))\n"), 0o644)
+	C1 := h.must("claim", ClaimIn{Attempt: A, Stamp: true})["claim"].(string)
+	v1 := h.must("verify", VerifyIn{Claims: []string{C1}})
+	if n := ciRuns(t, ciCounter); n != 1 {
+		t.Fatalf("ci ran %d times on first verify, want 1", n)
+	}
+	if n := lintRuns(lintCounter); n != 1 {
+		t.Fatalf("lint ran %d times on first verify, want 1", n)
+	}
+	// The declared check's receipt carries per-path inputs, not the whole candidate.
+	rc1 := receiptNodeByID(t, h, firstReceiptOf(t, v1))
+	inputs := rc1.Pred()["check"].(map[string]any)["inputs"].([]any)
+	found := false
+	for _, in := range inputs {
+		if in.(map[string]any)["name"] == "src/parser/**" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("declared check's inputs not per-path: %v", inputs)
+	}
+	// The durable line moves, outside the declared input paths. The custom
+	// policy itself was committed before adopt, so the landing commit does
+	// not collide with the attempt's change.
+	os.WriteFile(filepath.Join(h.dir, "README.md"), []byte("moved\n"), 0o644)
+	git(t, h.dir, "add", "-A")
+	git(t, h.dir, "commit", "-q", "-m", "someone else landed")
+	out := h.must("admit", AdmitIn{Claim: C1})
+	C2 := out["claim"].(string)
+	if C2 == "" || C2 == C1 {
+		t.Fatalf("admit did not produce a superseding claim: %v", out)
+	}
+	// Subset re-run: the declared check was reused (no re-execution), the
+	// whole-tree default check re-ran.
+	if n := ciRuns(t, ciCounter); n != 1 {
+		t.Fatalf("declared check re-ran after rebase (%d runs), want 1: its inputs did not change", n)
+	}
+	if n := lintRuns(lintCounter); n != 2 {
+		t.Fatalf("whole-tree check ran %d times, want 2: the candidate tree changed", n)
+	}
+	// D-22 reuse: a fresh receipt node for the superseding claim with the same
+	// memo key and the memoized executions copied in.
+	rc2 := firstReceiptOfClaim(t, h, C2, "ci")
+	if rc2.Pred()["memo_key"] != rc1.Pred()["memo_key"] {
+		t.Fatalf("reused receipt memo keys differ across an unchanged input set")
+	}
+	if got, want := receiptExecIDs(t, h, rc2.ID), receiptExecIDs(t, h, rc1.ID); !equalStrings(got, want) {
+		t.Fatalf("reused receipt executions %v, want memoized %v", got, want)
+	}
+	// memo_hits counted (FR-402/D-22): re-verifying the admitted claim reports reuse.
+	v2 := h.must("verify", VerifyIn{Claims: []string{C2}})
+	per := v2["per_claim"].([]any)[0].(map[string]any)
+	if per["memo_hits"].(float64) < 1 {
+		t.Fatalf("memo_hits not counted on reuse: %v", per)
+	}
+}
+
+// TestRebasedAdmissionPolicyEditHighestTier (FR-502 through a rebase): the
+// claim edits .jiv/policy.yaml and the base moves. The rebased superseding
+// claim is classified by the policy version current before it — the prior
+// version governs (the candidate's own edit never does) — into the highest
+// tier.
+func TestRebasedAdmissionPolicyEditHighestTier(t *testing.T) {
+	h := newHarness(t)
+	wt := filepath.Join(filepath.Dir(h.dir), "wt-rp")
+	os.WriteFile(filepath.Join(h.dir, ".jiv/policy.yaml"), []byte(`name: team
+version: 1
+signed_by: role:security-owner
+tiers:
+  - name: standard
+    classify: { max_lines: 1 }
+    require_check: [{ check: ci }]
+  - name: strict
+    require_check: [{ check: ci }, { check: lint }]
+retry: { max_inconclusive: 2 }
+`), 0o644)
+	if _, _, err := repo.Init(h.dir, repo.InitOptions{SignPolicy: true}); err != nil {
+		t.Fatal(err)
+	}
+	// The durable line carries policy v1; the attempt's base is this
+	// commit, so the landing commit cannot collide with the attempt's
+	// policy edit.
+	git(t, h.dir, "add", "-A")
+	git(t, h.dir, "commit", "-q", "-m", "policy v1")
+	lint := "#!/bin/sh\necho lint ok\n"
+	if err := os.WriteFile(filepath.Join(h.dir, ".jiv/checks/lint.sh"), []byte(lint), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	docs := []string{
+		`{"status": "completed", "conclusion": "success"}`, `{"status": "completed", "conclusion": "success"}`,
+		`{"status": "completed", "conclusion": "success"}`, `{"status": "completed", "conclusion": "success"}`,
+	}
+	ciDouble(t, h.dir, docs...)
+	I := h.must("intend", IntendIn{Goal: "x", Footprint: []string{"src/**"}})["intent"].(string)
+	A := h.must("adopt", AdoptIn{Locator: wt, Intent: I})["attempt"].(string)
+	// The agent edits the policy (a self-lowering v2) and the parser.
+	os.WriteFile(filepath.Join(wt, ".jiv/policy.yaml"), []byte("name: team\nversion: 2\nsigned_by: role:security-owner\ntiers:\n  - name: weak\n    require_check: []\n"), 0o644)
+	os.WriteFile(filepath.Join(wt, "src/parser/reader.py"), []byte("def read(path):\n    return list(open(path))\n"), 0o644)
+	C1 := h.must("claim", ClaimIn{Attempt: A, Stamp: true})["claim"].(string)
+	cv := h.must("verify", VerifyIn{Claims: []string{C1}})["per_claim"].([]any)[0].(map[string]any)
+	if cv["tier"] != "strict" {
+		t.Fatalf("policy-edit claim classified %v, want the highest tier strict", cv["tier"])
+	}
+	os.WriteFile(filepath.Join(h.dir, "README.md"), []byte("moved\n"), 0o644)
+	git(t, h.dir, "add", "-A")
+	git(t, h.dir, "commit", "-q", "-m", "someone else landed")
+	out := h.must("admit", AdmitIn{Claim: C1})
+	pol := out["policy"].(map[string]any)
+	if pol["tier"] != "strict" {
+		t.Fatalf("rebased admission tier %v, want strict (FR-502: policy edits are the highest tier)", pol)
+	}
+	if pol["version"].(float64) != 1 {
+		t.Fatalf("admission governed by policy version %v, want the prior version 1", pol["version"])
+	}
+}
+
+// TestRebasedAdmissionConflictFailsClosed: when the rebase cannot replay the
+// attempt's change, admit fails with a named error, the durable line stays,
+// and the claim remains stale — never superseded, never admitted.
+func TestRebasedAdmissionConflictFailsClosed(t *testing.T) {
+	h := newHarness(t)
+	wt := filepath.Join(filepath.Dir(h.dir), "wt-rc")
+	I := h.must("intend", IntendIn{Goal: "x", Footprint: []string{"src/**"}})["intent"].(string)
+	A := h.must("adopt", AdoptIn{Locator: wt, Intent: I})["attempt"].(string)
+	os.WriteFile(filepath.Join(wt, "src/parser/reader.py"), []byte("def read(path):\n    return list(open(path))\n"), 0o644)
+	C1 := h.must("claim", ClaimIn{Attempt: A, Stamp: true})["claim"].(string)
+	h.must("verify", VerifyIn{Claims: []string{C1}})
+	// The durable line rewrites the same file: the replay cannot merge.
+	os.WriteFile(filepath.Join(h.dir, "src/parser/reader.py"), []byte("def read(path):\n    return path\n"), 0o644)
+	git(t, h.dir, "add", "-A")
+	git(t, h.dir, "commit", "-q", "-m", "conflicting landing")
+	main := git(t, h.dir, "rev-parse", "HEAD")
+	if _, err := h.run("admit", AdmitIn{Claim: C1}); !errs.Is(err, "E_STALE") {
+		t.Fatalf("conflicted rebase admitted: %v", err)
+	}
+	if got := git(t, h.dir, "rev-parse", "HEAD"); got != main {
+		t.Fatalf("durable line moved on a failed rebase: %s", got)
+	}
+	if why := h.must("why", WhyIn{Target: C1}); why["claim"].(map[string]any)["state"] != "stale" {
+		t.Fatalf("failed rebase must leave the claim stale, got %v", why["claim"].(map[string]any)["state"])
+	}
+}
+
+// TestRebasedAdmissionDirtyWorkspaceFailsClosed: an attempt workspace with
+// uncommitted changes cannot be rebased; admit refuses with a named error.
+func TestRebasedAdmissionDirtyWorkspaceFailsClosed(t *testing.T) {
+	h := newHarness(t)
+	wt := filepath.Join(filepath.Dir(h.dir), "wt-rd")
+	I := h.must("intend", IntendIn{Goal: "x", Footprint: []string{"src/**"}})["intent"].(string)
+	A := h.must("adopt", AdoptIn{Locator: wt, Intent: I})["attempt"].(string)
+	os.WriteFile(filepath.Join(wt, "src/parser/reader.py"), []byte("def read(path):\n    return list(open(path))\n"), 0o644)
+	C1 := h.must("claim", ClaimIn{Attempt: A, Stamp: true})["claim"].(string)
+	h.must("verify", VerifyIn{Claims: []string{C1}})
+	os.WriteFile(filepath.Join(h.dir, "README.md"), []byte("moved\n"), 0o644)
+	git(t, h.dir, "add", "-A")
+	git(t, h.dir, "commit", "-q", "-m", "someone else landed")
+	os.WriteFile(filepath.Join(wt, "src/parser/test_reader.py"), []byte("from reader import read  # uncommitted\n"), 0o644)
+	if _, err := h.run("admit", AdmitIn{Claim: C1}); !errs.Is(err, "E_STALE") {
+		t.Fatalf("dirty workspace rebased: %v", err)
+	}
+}
+
+// firstReceiptOf returns the receipt id of the first receipt in a verify output.
+func firstReceiptOf(t *testing.T, out map[string]any) string {
+	t.Helper()
+	per := out["per_claim"].([]any)[0].(map[string]any)
+	rcs := per["receipts"].([]any)
+	if len(rcs) == 0 {
+		t.Fatalf("no receipts: %v", per)
+	}
+	return rcs[0].(map[string]any)["receipt"].(string)
+}
+
+func receiptNodeByID(t *testing.T, h *harness, id string) *graph.Node {
+	t.Helper()
+	n, err := h.repo.Graph.Get(context.Background(), id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return n
+}
+
+// firstReceiptOfClaim returns the ledger receipt node of a check that attests
+// a claim, via the claim's receipts.
+func firstReceiptOfClaim(t *testing.T, h *harness, claimID, check string) *graph.Node {
+	t.Helper()
+	rcs, err := h.repo.Graph.ReceiptsFor(context.Background(), claimID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, rc := range rcs {
+		if str(rc.Pred()["check"].(map[string]any)["id"]) == check {
+			return rc
+		}
+	}
+	t.Fatalf("no %s receipt for %s", check, claimID)
+	return nil
+}
+
+func lintRuns(counter string) int {
+	b, err := os.ReadFile(counter)
+	if err != nil {
+		return 0
+	}
+	s := strings.TrimSpace(string(b))
+	if s == "" {
+		return 0
+	}
+	return len(strings.Split(s, "\n"))
+}
+
+func equalStrings(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
 }
 
 func TestSiblingsAndLostState(t *testing.T) {
