@@ -16,6 +16,7 @@ import (
 	"strings"
 	"testing"
 
+	"jiv.dev/jiv/internal/errs"
 	"jiv.dev/jiv/internal/repo"
 )
 
@@ -243,5 +244,91 @@ func TestWhyExplainsStaleSibling(t *testing.T) {
 	}
 	if !warningsContain(w, "stale") {
 		t.Fatalf("why does not explain the sibling's staleness: %v", w["warnings"])
+	}
+}
+
+// verdictJourney walks the quickstart's intent → adopt → claim --stamp →
+// verify path and returns the claim id — the precondition every verdict
+// test starts from.
+func verdictJourney(t *testing.T, h *harness) string {
+	t.Helper()
+	wt := filepath.Join(filepath.Dir(h.dir), "wt-verdict")
+	intent := h.must("intend", IntendIn{Goal: "verdict journey", Footprint: []string{"src/parser/**"}})
+	attempt := h.must("adopt", AdoptIn{Host: "git-worktree", Locator: wt, Intent: intent["intent"].(string)})
+	os.WriteFile(filepath.Join(wt, "src/parser/reader.py"), []byte("import io\n\ndef read(path):\n    with io.open(path) as f:\n        for line in f:\n            yield line.rstrip('\\n')\n"), 0o644)
+	claim := h.must("claim", ClaimIn{Attempt: attempt["attempt"].(string), Stamp: true, Fulfills: true, Rationale: "verdict journey"})
+	C := claim["claim"].(string)
+	h.must("verify", VerifyIn{Claims: []string{C}, Wait: true})
+	return C
+}
+
+// TestEvaluateVerdictIsReadOnly: the verdict is the forge-mode evaluation
+// core (WS2.6) — it decides, but records nothing and moves nothing.
+func TestEvaluateVerdictIsReadOnly(t *testing.T) {
+	h := newHarness(t)
+	C := verdictJourney(t, h)
+	headBefore, err := h.repo.Graph.Head(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	v, err := EvaluateVerdict(context.Background(), h.repo, C)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v.Decision != "admit" {
+		t.Fatalf("decision %q, want admit (every required check passed)", v.Decision)
+	}
+	if v.Policy.Name != "default" || v.Policy.Version != 0 || v.Policy.Tier == "" {
+		t.Fatalf("policy ref %+v", v.Policy)
+	}
+	if len(v.Unmet) != 0 || v.Satisfied != 1 || v.Required != 1 {
+		t.Fatalf("verdict = satisfied %d / required %d, unmet %v", v.Satisfied, v.Required, v.Unmet)
+	}
+	if v.Route != "" {
+		t.Fatalf("route %q, want empty", v.Route)
+	}
+	headAfter, err := h.repo.Graph.Head(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if headAfter != headBefore {
+		t.Fatalf("EvaluateVerdict appended a node: head %s -> %s", headBefore[:12], headAfter[:12])
+	}
+	if _, err := h.run("admit", AdmitIn{Claim: C, Mode: "local"}); err != nil {
+		t.Fatalf("a read-only verdict must not admit: %v", err)
+	}
+}
+
+// TestEvaluateVerdictStaleBase: FR-504 — the claim's base must be the
+// durable line's current tree.
+func TestEvaluateVerdictStaleBase(t *testing.T) {
+	h := newHarness(t)
+	C := verdictJourney(t, h)
+	// The durable line moves under the claim.
+	os.WriteFile(filepath.Join(h.dir, "src/parser/other.py"), []byte("# drift\n"), 0o644)
+	git(t, h.dir, "add", "-A")
+	git(t, h.dir, "commit", "-q", "-m", "drift")
+	_, err := EvaluateVerdict(context.Background(), h.repo, C)
+	if !errs.Is(err, "E_STALE") {
+		t.Fatalf("stale base: %v", err)
+	}
+	if !strings.Contains(err.Error(), "durable line's current tree") {
+		t.Fatalf("teaching text: %v", err)
+	}
+}
+
+// TestEvaluateVerdictReadsRecordedAdmission: a claim the gate already
+// admitted reads the recorded verdict (G-4) instead of re-evaluating one
+// that could disagree with the ledger.
+func TestEvaluateVerdictReadsRecordedAdmission(t *testing.T) {
+	h := newHarness(t)
+	C := verdictJourney(t, h)
+	admit := h.must("admit", AdmitIn{Claim: C, Mode: "local"})
+	v, err := EvaluateVerdict(context.Background(), h.repo, C)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v.Decision != "admit" || v.Policy.Name != "default" || v.Satisfied != 1 {
+		t.Fatalf("recorded verdict: %+v (admission said %v)", v, admit["decision"])
 	}
 }
