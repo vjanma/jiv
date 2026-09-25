@@ -27,15 +27,15 @@ type route struct {
 }
 
 var routes = map[string]route{
-	"/packet":       {"why-claim-packet", "packet", "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"},
-	"/verdict":      {"why-claim-packet", "verdict", "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"},
-	"/trace":        {"why-claim-packet", "trace", "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"},
-	"/tree-only":    {"why-tree-only", "trace", "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"},
+	"/packet":       {"why-claim-packet", "packet", "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"},
+	"/verdict":      {"why-claim-packet", "verdict", "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"},
+	"/trace":        {"why-claim-packet", "trace", "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"},
+	"/tree-only":    {"why-tree-only", "trace", "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"},
 	"/no-record":    {"why-no-record", "packet", "9a8b7c6d9a8b7c6d9a8b7c6d9a8b7c6d9a8b7c6d"},
-	"/redacted":     {"why-redacted", "packet", "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"},
-	"/force-pushed": {"why-force-pushed", "verdict", "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"},
-	"/revoked":      {"why-revoked", "packet", "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"},
-	"/steered":      {"why-steered", "packet", "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"},
+	"/redacted":     {"why-redacted", "packet", "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"},
+	"/force-pushed": {"why-force-pushed", "verdict", "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"},
+	"/revoked":      {"why-revoked", "packet", "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"},
+	"/steered":      {"why-steered", "packet", "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"},
 	"/not-found":    {"error-e-not-found", "error", "sha256:deaddeaddeaddeaddeaddeaddeaddeaddeaddeaddeaddeaddeaddeaddeaddead"},
 	// WS7.3 routes: the DAG composes why calls through the manifest double;
 	// the diff reads the compare fixture (the same one the tests pin).
@@ -47,9 +47,9 @@ var routes = map[string]route{
 // manifest wires the DAG page's composed reads: the anchor target and its
 // The graph node ids the fixture doubles carry.
 const (
-	anchorID       = "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"
+	anchorID       = "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"
 	lostSiblingID  = "sha256:5105510551055105510551055105510551055105510551055105510551055105"
-	staleSiblingID = "sha256:57a157a157a157a157a157a157a157a157a157a157a157a157a157a157a1"
+	staleSiblingID = "sha256:57a157a157a157a157a157a157a157a157a157a157a157a157a157a157a157a1"
 )
 
 // dagManifest wires the DAG page's composed reads: the anchor target and
@@ -107,9 +107,9 @@ func render(w http.ResponseWriter, c *viewer.ReadClient, rt route) {
 	case "diff":
 		var ans viewer.CompareAnswer
 		ans, err = c.Compare(context.Background(), []string{
-			"sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1",
+			"sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1",
 			"sha256:5105510551055105510551055105510551055105510551055105510551055105",
-			"sha256:57a157a157a157a157a157a157a157a157a157a157a157a157a157a157a157a1",
+			"sha256:57a157a157a157a157a157a157a157a157a157a157a157a157a157a157a157a157a1",
 		})
 		if err == nil {
 			page, err = viewer.Diff(ans)
