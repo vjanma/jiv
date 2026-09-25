@@ -31,6 +31,7 @@ checked against live code, not snapshots) and fail on drift in either direction:
 | `TestTokenSchemaAcceptReject` / `TestTokenExpiryIsASemanticVerifierCheck` | WS3.1 token claim set: valid tokens accepted; unknown fields, out-of-registry verbs, unprefixed identities, malformed times rejected; expiry comparison documented as the verifier's semantic check (JSON Schema 2020-12 has no clock keyword). |
 | `TestOpenAPIParityWithRegistry` | `http/openapi.yaml` covers the live action registry one-to-one: path set, operation ids, request/response schema refs, default teaching-error response, `init`'s explicit no-auth override, bearer scheme, and the closed wire enums (D-07 mode, D-20 digest kinds, FR-204 coverage). Every In/Out component schema mirrors the Go struct's json fields exactly — names, kinds, and required-ness from `omitempty`. Falsifiable by construction: dropping an endpoint or renaming a field goes red. |
 | `TestCLIContractParity` | `cli/commands.yaml` matches the hand-written `verbFlags` mapping field-for-field (parsed from `cmd/jiv/main.go`), `runInit`'s flag switch, `run()`'s global flags, and the registry's `Describe` output for every summary and example. |
+| `TestWireLedgerContractParity` | `wire/ledger.md` is a projection of live code: the closed node-kind and edge-relation sets are extracted from `internal/graph/invariants.go`'s single write path and compared set-for-set; D-19's settled decision names mechanisms that must still exist (the pg advisory lock before the `prev==head` recheck, SQLite's write lock, invariant reads before `store.Append`, the `-race` proof test); every G-1..G-8 row quotes `requirements.yaml` verbatim and anchors to source containing the named enforcement points; tenant-scoping and push rules name real guards (`Provision`, `search_path`, `validIdent`, `E_CHAIN_BROKEN`, `E_DUPLICATE_NODE`), with a bidirectional drift trap on the push section's NOT IMPLEMENTED status (WS6.6). |
 
 ## Files
 
@@ -42,6 +43,7 @@ checked against live code, not snapshots) and fail on drift in either direction:
 | `schemas/token.schema.json` | WS3 | WS1, WS4, WS6, WS8, WS9 | Identity section (C-3), intersection rule |
 | `http/openapi.yaml` | WS6 | WS7, WS8, WS9 | Article VI, Article X, FR-801..803 |
 | `cli/commands.yaml` | WS5 | WS9, WS10, WS11 | Article VI, Article X, FR-801..804 |
+| `wire/ledger.md` | WS1 | WS6, WS7, WS9, WS10 | Part III § Design (G-1..G-8), Article V, Article VIII, Storage section, NFR-02, NFR-03, NFR-05, D-19 |
 
 ## Divergence notes (documented, not silently forked)
 
@@ -73,6 +75,13 @@ checked against live code, not snapshots) and fail on drift in either direction:
    pass against live code at `977b34a`; the only finding was transcription drift in the
    CLI table itself (truncated help strings), fixed by making the table the mirror and
    the test the enforcer.
+7. **G-4's per-intent half is not enforced in code.** `wire/ledger.md` quotes G-4
+   verbatim; the enforced half is the per-claim one (`E_DUPLICATE_ADMISSION` at append
+   and again in admit's pre-check). The per-intent limit — "at most one non-revoked
+   Admission per Intent unless the policy allows multiple (stacked claims)" — has no
+   enforcement point anywhere in `internal/` at `51ae128`. Prose follows code; a
+   stacked-claims implementation is a contract revision under the freeze procedure,
+   not silence.
 
 ## Not in this freeze
 

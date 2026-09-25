@@ -288,6 +288,17 @@ func runWhy(c *action.Call, in WhyIn) (WhyOut, error) {
 	cand, _ := claim.SubjectDigest()
 	state, _ := r.Graph.ClaimState(ctx, claim.ID)
 	paths, _ := r.Graph.PathsOf(ctx, claim.ID)
+	// FR-504: a recorded or routed claim whose base is not the durable
+	// line's tree is stale — the evidence was made against a base that no
+	// longer exists. Superseded, lost, and revoked states are the ledger's
+	// own; admit's rebase resolves staleness by supersession.
+	if state == "recorded" || state == "routed" {
+		if bt := digestFrom(baseMap["tree"]); !bt.IsZero() {
+			if durable, ok, err := r.DurableTree(ctx); err == nil && ok && durable != bt {
+				state = "stale"
+			}
+		}
+	}
 	var rationale []string
 	if rs, ok := cp["rationale"].([]any); ok {
 		for _, x := range rs {

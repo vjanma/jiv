@@ -278,13 +278,21 @@ func claimStmt(intentID, attemptID string, prod M, base, cand string, siblings [
 }
 
 func receiptStmt(claimID, verifier, state, expires string) M {
-	return receiptExecsStmt(claimID, verifier, []M{stdExec(state)}, expires)
+	return receiptExecsStmt(claimID, candTree, verifier, []M{stdExec(state)}, expires)
+}
+
+// receiptStmtFor is receiptStmt for a claim whose candidate tree differs
+// from the baseChain claim's: the receipt's whole-candidate input is the
+// subject claim's own candidate (FR-402), so a receipt attests exactly the
+// tree its claim names.
+func receiptStmtFor(claimID, cand, verifier, state, expires string) M {
+	return receiptExecsStmt(claimID, cand, verifier, []M{stdExec(state)}, expires)
 }
 
 // receiptExecsStmt is a receipt with a caller-supplied execution list; the
 // final state is the last execution's.
-func receiptExecsStmt(claimID, verifier string, execs []M, expires string) M {
-	inputs := []M{{"name": "candidate", "digest": treeDigest(candTree)}}
+func receiptExecsStmt(claimID, cand, verifier string, execs []M, expires string) M {
+	inputs := []M{{"name": "candidate", "digest": treeDigest(cand)}}
 	memo := sha256Hex("ci" + "1" + string(canon(inputs)))
 	return statement("receipt",
 		[]M{{"name": "claim", "digest": idDigestSet(claimID)}},

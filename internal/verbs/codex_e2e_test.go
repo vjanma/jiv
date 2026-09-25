@@ -16,6 +16,10 @@
 //     claim, producer-supplied rationale only, no events evidence blob, and
 //     the pipeline still admits (the fixture's recorded check runs through
 //     the python double).
+//   - TestCodexE2EEventGap — a stream that lost events mid-attempt (the
+//     vendor's own seq jump): coverage partial at adopt and claim with the
+//     loss interval on the attempt, the gap hunks unknown, and the
+//     pipeline still admits.
 //   - TestCodexE2EAllowlistOnlyLedger — a raw stream carrying argv, stdout
 //     tails and reasoning leaves nothing but allowlisted fields in any
 //     ledger statement or evidence blob.
@@ -48,10 +52,11 @@ type codexE2E struct {
 	fixture     string
 	goal        string
 	footprint   []string
-	rationale   string // producer-supplied note, as a user would state it
-	coverage    string // expected at adopt AND claim
-	authorship  string // expected claim authorship
-	rationales  int    // expected rationale entry count
+	rationale   string      // producer-supplied note, as a user would state it
+	coverage    string      // expected at adopt AND claim
+	authorship  string      // expected claim authorship
+	rationales  int         // expected rationale entry count
+	gaps        [][2]string // expected attempt gap intervals; empty = none reported
 	wantFile    string
 	wantContent string
 }
@@ -96,7 +101,11 @@ func (e codexE2E) run(t *testing.T) {
 	assertStampedClaim(t, h, claim2, C2, candDigest.Value)
 
 	assertRationale(t, h, C2, fx, e.rationales)
-	assertEventsEvidence(t, h, e.coverage == "events")
+	assertEventsEvidence(t, h, e.coverage != "tree-only")
+	if got := claim2["authorship"]; got != e.authorship {
+		t.Fatalf("claim authorship = %v, want %q", got, e.authorship)
+	}
+	assertAttemptGaps(t, h, C2, e.gaps)
 
 	v := h.must("verify", VerifyIn{Claims: []string{C1, C2}})
 	per := v["per_claim"].([]any)
@@ -215,6 +224,26 @@ func TestCodexE2ESDK(t *testing.T) {
 	}.run(t)
 }
 
+// TestCodexE2EEventGap proves the FR-502 edge case end to end: the run's
+// own seq numbering skips the window in which one changed file was edited —
+// coverage is partial at adopt and claim, the claim's attempt carries the
+// vendor's own loss interval, the gap hunks are unknown, and the pipeline
+// still admits on the surviving evidence.
+func TestCodexE2EEventGap(t *testing.T) {
+	codexE2E{
+		fixture:     "sdk-run-event-gap.json",
+		goal:        "retry client timeouts without hanging requests",
+		footprint:   []string{"src/**"},
+		rationale:   "user: cap the backoff so retries give up in time",
+		coverage:    "partial",
+		authorship:  "mixed (partial)",
+		rationales:  2,
+		gaps:        [][2]string{{"2026-09-24T14:01:05Z", "2026-09-24T14:06:30Z"}},
+		wantFile:    "src/tools/backoff.py",
+		wantContent: "min(n * 2, 30)",
+	}.run(t)
+}
+
 // TestCodexE2EGithub proves the product path: the PR projection supplies
 // trees and a final message but no event stream — coverage is honestly
 // tree-only at adopt and claim, rationale is producer-supplied only, no
@@ -308,6 +337,8 @@ func checkScript(fx *codexfake.Fixture) string {
 		return "#!/bin/sh\nset -e\ngrep -q 'yield line' src/parser/reader.py\ngrep -q 'assert list(read' src/parser/test_reader.py\necho ci ok\n"
 	case "sdk-run.json":
 		return "#!/bin/sh\nset -e\ngrep -q 'missing field' src/handler.py\ngrep -q 'lo must not exceed hi' src/tools/util.py\necho ci ok\n"
+	case "sdk-run-event-gap.json":
+		return "#!/bin/sh\nset -e\ngrep -q 'except Timeout' src/client.py\ngrep -q 'min(n \\* 2, 30)' src/tools/backoff.py\necho ci ok\n"
 	case "sdk-run-nonallowlisted-fields.json":
 		return "#!/bin/sh\nset -e\ngrep -q 'deploying {VERSION} to {env}' src/deploy.py\necho ci ok\n"
 	}
@@ -398,6 +429,43 @@ func assertRationale(t *testing.T, h *harness, claimID string, fx *codexfake.Fix
 		if string(blobBytes) != wantMsg {
 			t.Fatalf("adapter rationale = %q, want the recorded final message %q", blobBytes, wantMsg)
 		}
+	}
+}
+
+// assertAttemptGaps checks the claim's attempt predicate against the gaps
+// the host reported: the vendor's own loss interval when the stream
+// skipped events, and no gaps key at all when the host reports none
+// (FR-502 — silence is never turned into a fabricated interval).
+func assertAttemptGaps(t *testing.T, h *harness, claimID string, want [][2]string) {
+	t.Helper()
+	node, err := h.repo.Graph.Get(context.Background(), claimID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	attempt, ok := node.Pred()["attempt"].(map[string]any)
+	if !ok {
+		t.Fatalf("claim %s carries no attempt predicate", claimID)
+	}
+	got, has := attempt["gaps"]
+	if len(want) == 0 {
+		if has {
+			t.Fatalf("claim %s reports gaps %v, want none (the host reports no loss)", claimID, got)
+		}
+		return
+	}
+	if !has {
+		t.Fatalf("claim %s carries no gap intervals, want %v", claimID, want)
+	}
+	gotJSON, err := json.Marshal(got)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantJSON, err := json.Marshal(want)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(gotJSON) != string(wantJSON) {
+		t.Fatalf("claim %s gaps = %s, want %s (the vendor's own loss interval)", claimID, gotJSON, wantJSON)
 	}
 }
 
