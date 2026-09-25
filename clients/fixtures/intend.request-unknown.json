@@ -1,0 +1,5 @@
+{
+  "goal": "Fix the payment retry loop",
+  "footprint": ["payments/retry.go"],
+  "nonsense": true
+}
