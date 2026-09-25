@@ -193,7 +193,7 @@
     },
     {
       "name": "why",
-      "description": "Trace a path:line, commit or claim to its admission, claim, intent, receipts, siblings and any revocation.\n\nInputs: target (string)\nOutputs: record, target, why, resolved, admission, claim, intent, receipts, receipts_empty_because, siblings, siblings_empty_because, revocation, warnings, audit, chain\nExample: jiv why src/parser/reader.py:1",
+      "description": "Trace a path:line, commit or claim to its admission, claim, intent, receipts, siblings and any revocation.\n\nInputs: target (string)\nOutputs: record, target, why, resolved, admission, claim, intent, receipts, receipts_empty_because, siblings, siblings_empty_because, revocation, signer_revoked, warnings, audit, chain\nExample: jiv why src/parser/reader.py:1",
       "inputSchema": {
         "properties": {
           "target": {
