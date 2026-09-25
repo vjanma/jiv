@@ -265,10 +265,9 @@ func TestSchemaPerTenantIsolation(t *testing.T) {
 
 // TestConcurrentWritersChainIntegrity: under parallel appends the chain
 // check inside the append transaction must serialize writers so exactly
-// one prev wins the head. D-19 note (flagged, not decided): this pins the
-// append-time serialization the shared ledger needs for chain integrity;
-// whether the graph-level invariant checks move inside the transaction is
-// settled separately by WS1.4 in the wire contract.
+// one prev wins the head. D-19 is settled in contracts/wire/ledger.md as
+// serialize-writers — this test is the proof reference that decision
+// names; the graph-level invariant checks stay outside the transaction.
 func TestConcurrentWritersChainIntegrity(t *testing.T) {
 	schema := randSchema(t)
 	provisionSchema(t, schema)
