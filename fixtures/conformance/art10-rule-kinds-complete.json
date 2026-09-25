@@ -1,0 +1,34 @@
+{
+  "name": "art10-rule-kinds-complete",
+  "description": "A policy document naming all ten rule kinds is accepted: the vocabulary is complete at ten — the boundary of the closed set, from the inside (Article X, G-8).",
+  "type": "boundary",
+  "requirements": [
+    "ART-X",
+    "G-8"
+  ],
+  "invariants": [
+    "G-8"
+  ],
+  "expect": {
+    "ok": true
+  },
+  "keys": {
+    "role:security-owner": "iMqq0dFOOupv8M989PEh8d+ETx7VmObKyn2PO7+ZM2w="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "1111111111111111111111111111111111111111"
+  },
+  "ledger": null,
+  "input": {
+    "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwicG9saWN5Ijp7ImRlbnkiOnsicGF0aHMiOlsiLmppdi8qKiJdfSwiZXhwaXJ5Ijp7ImFkdmljZV9sb29rYmFjayI6IjE4MGQiLCJjbGFpbV90cmVlX3R0bCI6IjMwZCIsImV2aWRlbmNlX3R0bCI6IjkwZCJ9LCJsZWFzZSI6eyJwYXRocyI6WyIqKi9zY2hlbWEuanNvbiJdLCJ0dGwiOiIyaCJ9LCJuYW1lIjoiZGVmYXVsdCIsInJldHJ5Ijp7Im1heF9pbmNvbmNsdXNpdmUiOjJ9LCJzaWduZWRfYnkiOiJyb2xlOnNlY3VyaXR5LW93bmVyIiwidGllcnMiOlt7ImNsYXNzaWZ5Ijp7InBhdGhzIjpbInNyYy8qKiJdfSwibmFtZSI6InN0YW5kYXJkIiwicmVxdWlyZV9jaGVjayI6W3siY2hlY2siOiJjaSIsInRpZXJfY29zdCI6Mn1dLCJyZXF1aXJlX2Rpc3RpbmN0X3ZlcmlmaWVyIjp7ImRpbWVuc2lvbiI6ImlkZW50aXR5In0sInJlcXVpcmVfaHVtYW4iOnsicm9sZSI6Imh1bWFuLXJldmlldyJ9LCJyZXF1aXJlX3JlZ2VuZXJhdGlvbiI6eyJjaGVja3MiOlsiY2kiXX0sInJlcXVpcmVfc2Vjb25kX29waW5pb24iOnsiZmFtaWxpZXNfZXhjbHVkZWQiOltdLCJydWJyaWMiOiJzYWZldHkifX1dLCJ2ZXJzaW9uIjowfSwicHJldiI6bnVsbH0sInByZWRpY2F0ZVR5cGUiOiJodHRwczovL2ppdi5kZXYvcG9saWN5L3YwIiwic3ViamVjdCI6W3siZGlnZXN0Ijp7InNoYTI1NiI6IjVjMTlkNGI0MzJlMWNkNGRhZWYzMDlhNTczNGUxOTg4MDJjMWRkMGQ3NDdiYTUzNTFlNjAwNmNjODZkNDIxMTgifSwibmFtZSI6InBvbGljeSJ9XX0=",
+    "payloadType": "application/vnd.in-toto+json",
+    "signatures": [
+      {
+        "keyid": "role:security-owner",
+        "sig": "oJj/XPXJmbjei3C4hzur5m7u2MpCKtnKPEyWifxl3GCifXZLmfSzqr3Z9BKA9lQ0gHl6mbuEjYmRyeU68fnzCA=="
+      }
+    ]
+  }
+}

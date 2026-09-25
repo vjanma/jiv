@@ -1,0 +1,35 @@
+{
+  "name": "art10-rule-kind-unknown",
+  "description": "A policy tier carrying an eleventh rule kind is refused by the closed schema: the vocabulary of rules is closed at ten — new rules are new versions of the law, not extensions of it (Article X, G-8).",
+  "type": "adversarial",
+  "requirements": [
+    "ART-X",
+    "G-8"
+  ],
+  "invariants": [
+    "G-8"
+  ],
+  "expect": {
+    "error": "E_SCHEMA",
+    "ok": false
+  },
+  "keys": {
+    "role:security-owner": "iMqq0dFOOupv8M989PEh8d+ETx7VmObKyn2PO7+ZM2w="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "1111111111111111111111111111111111111111"
+  },
+  "ledger": null,
+  "input": {
+    "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwicG9saWN5Ijp7ImV4cGlyeSI6eyJhZHZpY2VfbG9va2JhY2siOiIxODBkIiwiY2xhaW1fdHJlZV90dGwiOiIzMGQiLCJldmlkZW5jZV90dGwiOiI5MGQifSwibmFtZSI6ImRlZmF1bHQiLCJyZXRyeSI6eyJtYXhfaW5jb25jbHVzaXZlIjoyfSwic2lnbmVkX2J5Ijoicm9sZTpzZWN1cml0eS1vd25lciIsInRpZXJzIjpbeyJuYW1lIjoic3RhbmRhcmQiLCJyZXF1aXJlX2NoZWNrIjpbeyJjaGVjayI6ImNpIiwidGllcl9jb3N0IjoyfV0sInJlcXVpcmVfZGlzdGluY3RfdmVyaWZpZXIiOnsiZGltZW5zaW9uIjoiaWRlbnRpdHkifSwicmVxdWlyZV92aWJlcyI6W3siY2hlY2siOiJ2aWJlcyIsInRpZXJfY29zdCI6MX1dfV0sInZlcnNpb24iOjB9LCJwcmV2IjpudWxsfSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vaml2LmRldi9wb2xpY3kvdjAiLCJzdWJqZWN0IjpbeyJkaWdlc3QiOnsic2hhMjU2IjoiMWU1ODY1MjhiZmQ4MmExOWNlYjkxN2U4MjMzNWQ5ZDVjZjA2MGMxNGRiOTY3ZDEwMGI1N2I5MDMwZTJlMTBhYiJ9LCJuYW1lIjoicG9saWN5In1dfQ==",
+    "payloadType": "application/vnd.in-toto+json",
+    "signatures": [
+      {
+        "keyid": "role:security-owner",
+        "sig": "GefKLDKO6EUzfVgBV6J+JK4aX941FEfZM2/3lgrdkalUZLtsR2r23ywhc07ak5NNJ6NdfEEpJacFb+NXQoVTCg=="
+      }
+    ]
+  }
+}
