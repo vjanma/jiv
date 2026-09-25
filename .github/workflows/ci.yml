@@ -121,6 +121,12 @@ jobs:
       - name: CLI reference staleness guard (WS11.2)
         run: go run ./tools/gencliref -check
 
+      # WS11.3: the adapter and verifier guides are generated from scenarios
+      # executed against the real jiv binary and its hook sidecar — never
+      # hand-edited. Same guard: regenerate in memory, fail on divergence.
+      - name: Guide pages staleness guard (WS11.3)
+        run: go run ./tools/genguides -check
+
   # WS9.2: the generated TS/Python clients are never hand-edited. CI
   # regenerates both from the frozen contract and fails on drift, then runs
   # each client's test suite against the shared contract fixtures.

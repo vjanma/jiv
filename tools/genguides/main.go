@@ -44,7 +44,8 @@ var guidePages = []string{
 
 // Generate runs the full pipeline: build binaries, execute the scenarios,
 // render the pages. Deterministic: two runs on the same inputs render
-// byte-identical HTML.
+// byte-identical HTML (the scratch directory is fresh per run and the
+// normalizer maps it to the canonical display token).
 func Generate(opts GenerateOpts) (map[string][]byte, error) {
 	jivBin, hookBin := opts.JivBin, opts.HookBin
 	if jivBin == "" || hookBin == "" {
@@ -54,6 +55,16 @@ func Generate(opts GenerateOpts) (map[string][]byte, error) {
 			return nil, err
 		}
 	}
+	// Fresh scratch per run: adapters derive stable workspace paths from the
+	// repository location, so a fixed scratch path would collide with
+	// workspaces left behind by an earlier (interrupted) run whose repo was
+	// since deleted. The normalizer keeps the displayed paths canonical.
+	scratch, err := os.MkdirTemp("", "jiv-guides-")
+	if err != nil {
+		return nil, err
+	}
+	defer os.RemoveAll(scratch)
+	opts.Work = scratch
 	pages := map[string][]byte{
 		"adapters/index.html":       renderAdaptersIndex(adaptersIndexScenario(opts, jivBin)),
 		"adapters/git-worktree.html": renderGuide(gitWorktreeScenario(opts, jivBin)),

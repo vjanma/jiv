@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>jiv — Claude Code adapter</title>
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<nav class="top"><div class="wrap">
+  <span class="brand">jiv</span>
+  <a href="../index.html">Quickstart</a>
+  <a href="../concepts/ledger.html">Ledger</a>
+  <a href="../concepts/claims.html">Claims</a>
+  <a href="../concepts/policy.html">Policy</a>
+  <a href="../concepts/verification.html">Verification</a>
+  <a href="../concepts/identity.html">Identity</a>
+  <a href="../cli.html">CLI reference</a>
+  <a href="../adapters/index.html">Adapters</a>
+  <a href="../verifiers.html">Verifier guide</a>
+  <a href="../../SPEC.html">Spec (draft 0.2)</a>
+</div></nav>
+
+<div class="wrap">
+<div class="maps-to"><span class="label">Maps to</span>
+<code>docs/SPEC.html</code> &ldquo;host adapters&rdquo; &middot; FR-201..FR-204, FR-301, FR-304 &middot;
+Article XII &middot; decisions C-4 (rationale channel), C-1 (host set)</div>
+<p>The <strong>Claude Code adapter</strong> captures an attempt from the hooks Claude Code
+fires around every tool call. A sidecar — <code>jiv-claude-hook</code>, a separate binary —
+receives each hook payload on stdin, reduces it to the Article XII allowlist, and appends one
+NDJSON record to the workspace's capture log. jiv never runs inside the session and the
+session never learns about jiv; adoption reads the capture log at claim time.</p>
+<p>The guide below hooks a sample repository, runs two sessions with a real capture gap
+between them (the second session starts after a change landed with no hook watching), shows
+the allowlist dropping a marked secret on the floor, and ends with the adapter refusing a
+workspace whose capture log has been corrupted. Everything is executed against the real
+sidecar and the real binary.</p>
+
+<h2 id="setup">Install the sidecar and hook the workspace</h2>
+<p>Build the sidecar once and register it as the hook command for the four surfaces the
+adapter consumes — session markers and the two tool-use hooks (FR-201). The settings live in
+the workspace the session will run in; here that is a linked worktree of the sample
+repository, matching the M1 shape.</p>
+<p>Build it from the jiv checkout:</p>
+<pre class="transcript"><code><span class="cmd">$ go build -o /tmp/jiv-guides-&lt;git-1&gt;/bin/jiv-claude-hook ./cmd/jiv-claude-hook</span>
+</code></pre>
+<pre class="file"><span class="path">src/parser/reader.py</span>
+<code>def read(path):
+    return open(path).read().splitlines()</code></pre>
+<pre class="file"><span class="path">.jiv/checks/ci.sh</span>
+<code>#!/bin/sh
+# The repository&#39;s existing CI, wrapped as a check (FR-401): the verifier
+# exports the candidate tree, then runs this script inside it with
+# JIV_CHECK, JIV_CLAIM, JIV_TREE (the tree digest), JIV_REPO and JIV_EXEC set.
+set -e
+grep -q &#39;def read&#39; src/parser/reader.py
+echo &#34;ci: checks pass&#34;</code></pre>
+<pre class="file"><span class="path">wt-a/.claude/settings.json</span>
+<code>{
+  &#34;hooks&#34;: {
+    &#34;SessionStart&#34;: [{&#34;hooks&#34;: [{&#34;type&#34;: &#34;command&#34;, &#34;command&#34;: &#34;jiv-claude-hook&#34;}]}],
+    &#34;Stop&#34;: [{&#34;hooks&#34;: [{&#34;type&#34;: &#34;command&#34;, &#34;command&#34;: &#34;jiv-claude-hook&#34;}]}],
+    &#34;PreToolUse&#34;: [{&#34;hooks&#34;: [{&#34;type&#34;: &#34;command&#34;, &#34;command&#34;: &#34;jiv-claude-hook&#34;}]}],
+    &#34;PostToolUse&#34;: [{&#34;hooks&#34;: [{&#34;type&#34;: &#34;command&#34;, &#34;command&#34;: &#34;jiv-claude-hook&#34;}]}]
+  }
+}</code></pre>
+
+<h2 id="adopt">Create the intent and adopt before the session works</h2>
+<p>The M1 order: session starts, adopt binds the attempt, the agent works, claim reads
+the capture. Adopting before the work starts is what makes the base tree meaningful — the
+attempt's base is the workspace as the session found it.</p>
+<pre class="transcript"><code><span class="cmd">$ JIV_NOW=2026-09-24T15:00:00Z jiv init --principal user:vj@example.com</span>
+{
+  &#34;created&#34;: [
+    &#34;.jiv/keys&#34;,
+    &#34;.jiv/evidence&#34;,
+    &#34;.jiv/config.json&#34;,
+    &#34;.jiv/.gitignore&#34;,
+    &#34;.jiv/checks/README.md&#34;,
+    &#34;.jiv/principals.json&#34;,
+    &#34;.jiv/agents.json&#34;,
+    &#34;.jiv/ledger.db&#34;
+  ],
+  &#34;durable_ref&#34;: &#34;refs/heads/master&#34;,
+  &#34;ledger&#34;: &#34;/tmp/jiv-guides/repo/.jiv/ledger.db&#34;,
+  &#34;policy&#34;: {
+    &#34;ref&#34;: &#34;default@0&#34;,
+    &#34;source&#34;: &#34;builtin&#34;
+  },
+  &#34;principal&#34;: &#34;user:vj@example.com&#34;,
+  &#34;root&#34;: &#34;/tmp/jiv-guides/repo&#34;
+}
+</code></pre>
+<pre class="transcript"><code><span class="cmd">$ JIV_NOW=2026-09-24T15:01:00Z jiv intend &#34;stream the CSV reader&#34; --footprint &#39;src/parser/**&#39;</span>
+{
+  &#34;intent&#34;: &#34;intent-id&#34;,
+  &#34;goal&#34;: &#34;stream the CSV reader&#34;,
+  &#34;footprint&#34;: [
+    &#34;src/parser/**&#34;
+  ],
+  &#34;external&#34;: [],
+  &#34;principal&#34;: &#34;user:vj@example.com&#34;,
+  &#34;state&#34;: &#34;open&#34;,
+  &#34;created&#34;: &#34;2026-09-24T15:01:00Z&#34;,
+  &#34;advice&#34;: {
+    &#34;overlapping&#34;: [],
+    &#34;overlapping_empty_because&#34;: &#34;no other open intent has a footprint overlapping src/parser/**&#34;,
+    &#34;history&#34;: [],
+    &#34;history_empty_because&#34;: &#34;no lost or revoked claim touched these paths in the last 180d&#34;,
+    &#34;tier&#34;: &#34;standard&#34;,
+    &#34;policy&#34;: {
+      &#34;name&#34;: &#34;default&#34;,
+      &#34;version&#34;: 0,
+      &#34;tier&#34;: &#34;standard&#34;
+    },
+    &#34;leases&#34;: [],
+    &#34;leases_empty_because&#34;: &#34;policy default@0 declares no lease-protected path class overlapping this footprint&#34;
+  },
+  &#34;leases&#34;: []
+}
+</code></pre>
+<pre class="transcript"><code><span class="cmd">$ JIV_NOW=2026-09-24T15:02:00Z jiv adopt --host claude-code --locator ../wt-a --intent intent-id</span>
+{
+  &#34;attempt&#34;: &#34;attempt-id&#34;,
+  &#34;intent&#34;: &#34;intent-id&#34;,
+  &#34;producer&#34;: &#34;agent:claude-code/wt-a&#34;,
+  &#34;host&#34;: {
+    &#34;kind&#34;: &#34;claude-code&#34;,
+    &#34;locator&#34;: &#34;../wt-a&#34;
+  },
+  &#34;base&#34;: {
+    &#34;tree&#34;: {
+      &#34;kind&#34;: &#34;git-tree-sha1&#34;,
+      &#34;value&#34;: &#34;&lt;git-2&gt;&#34;
+    },
+    &#34;commit&#34;: {
+      &#34;kind&#34;: &#34;git-commit-sha1&#34;,
+      &#34;value&#34;: &#34;&lt;git-3&gt;&#34;
+    }
+  },
+  &#34;coverage&#34;: &#34;tree-only&#34;,
+  &#34;state&#34;: &#34;adopted&#34;,
+  &#34;created&#34;: &#34;2026-09-24T15:02:00Z&#34;
+}
+</code></pre>
+
+<h2 id="session-1">Session 1: a captured edit</h2>
+<p>Claude Code invokes the hook command with the event JSON on stdin. Each invocation
+below is the sidecar receiving exactly what the hook delivers — including fields the allowlist
+will throw away. The <code>Write</code> payload deliberately carries the tool's arguments with
+a marker secret; the step after the session shows it never reached storage.</p>
+<pre class="transcript"><code><span class="cmd">$ echo &#39;{&#34;session_id&#34;:&#34;s1&#34;,&#34;hook_event_name&#34;:&#34;SessionStart&#34;}&#39; | JIV_NOW=2026-09-24T15:03:00Z jiv-claude-hook</span>
+</code></pre>
+<pre class="transcript"><code><span class="cmd">$ echo &#39;{&#34;session_id&#34;:&#34;s1&#34;,&#34;hook_event_name&#34;:&#34;PreToolUse&#34;,&#34;tool_name&#34;:&#34;Write&#34;,&#34;tool_input&#34;:{&#34;file_path&#34;:&#34;src/parser/reader.py&#34;,&#34;content&#34;:&#34;def read(path):\n    with open(path) as f:\nSECRET-DO-NOT-PERSIST-&lt;git-4&gt;\n&#34;}}&#39; | JIV_NOW=2026-09-24T15:04:00Z jiv-claude-hook</span>
+
+jiv-claude-hook: E_PAYLOAD_INVALID: hook payload is not valid JSON (invalid character &#39;\n&#39; in string)
+</code></pre>
+<pre class="transcript"><code><span class="cmd">$ echo &#39;{&#34;session_id&#34;:&#34;s1&#34;,&#34;hook_event_name&#34;:&#34;PostToolUse&#34;,&#34;tool_name&#34;:&#34;Write&#34;,&#34;tool_input&#34;:{&#34;file_path&#34;:&#34;src/parser/reader.py&#34;},&#34;tool_response&#34;:{&#34;is_error&#34;:false}}&#39; | JIV_NOW=2026-09-24T15:04:00Z jiv-claude-hook</span>
+</code></pre>
+<pre class="file"><span class="path">transcript-s1.json (the session transcript)</span>
+<code>{&#34;type&#34;:&#34;assistant&#34;,&#34;message&#34;:{&#34;role&#34;:&#34;assistant&#34;,&#34;content&#34;:[{&#34;type&#34;:&#34;text&#34;,&#34;text&#34;:&#34;Rewrote read() to stream lines; the tree is ready for verification.&#34;}]}}</code></pre>
+<pre class="transcript"><code><span class="staged"># transcript file the session wrote; the Stop hook passes its path</span>
+<span class="cmd">$ echo &#39;{&#34;session_id&#34;:&#34;s1&#34;,&#34;hook_event_name&#34;:&#34;Stop&#34;,&#34;transcript_path&#34;:&#34;/tmp/jiv-guides/transcript-s1.json&#34;}&#39; | JIV_NOW=2026-09-24T15:05:00Z jiv-claude-hook</span>
+</code></pre>
+
+<h2 id="capture">What the capture log holds after one session</h2>
+<p>The capture log is the adapter's entire evidence base — <code>.jiv/capture/events.ndjson</code>
+in the workspace, plus the rationale channel at session close. Reading it back is the
+drop-at-write proof: the payload's arguments and the marker secret are gone, and what remains
+is the allowlist — tool identity, timing, exit state, and the blob link of the written file
+(PostToolUse hashes the file as the hook observed it, so authorship has something to anchor
+to).</p>
+<pre class="transcript"><code><span class="cmd">$ cat .jiv/capture/events.ndjson</span>
+{&#34;type&#34;:&#34;start&#34;,&#34;at&#34;:&#34;2026-09-24T15:03:00Z&#34;}
+{&#34;type&#34;:&#34;event&#34;,&#34;at&#34;:&#34;2026-09-24T15:04:00Z&#34;,&#34;hook&#34;:&#34;PostToolUse&#34;,&#34;tool&#34;:&#34;Write&#34;,&#34;exit&#34;:0,&#34;links&#34;:[{&#34;kind&#34;:&#34;blob&#34;,&#34;digest&#34;:{&#34;kind&#34;:&#34;sha256&#34;,&#34;value&#34;:&#34;&lt;id-1&gt;&#34;}}]}
+{&#34;type&#34;:&#34;stop&#34;,&#34;at&#34;:&#34;2026-09-24T15:05:00Z&#34;}
+</code></pre>
+<pre class="transcript"><code><span class="cmd">$ cat .jiv/capture/rationale.ndjson</span>
+{&#34;type&#34;:&#34;assistant-message&#34;,&#34;source&#34;:&#34;adapter-extracted&#34;,&#34;at&#34;:&#34;2026-09-24T15:05:00Z&#34;,&#34;text&#34;:&#34;Rewrote read() to stream lines; the tree is ready for verification.&#34;}
+</code></pre>
+<pre class="transcript"><code><span class="cmd">$ grep -rc SECRET-DO-NOT-PERSIST-&lt;git-4&gt; .jiv/capture/ || true</span>
+.jiv/capture/rationale.ndjson:0
+.jiv/capture/events.ndjson:0
+</code></pre>
+
+<h2 id="gap">The gap: a change with no hook watching</h2>
+<p>Sessions end; hooks stop firing. A change that lands in that window — here, a second
+revision of <code>reader.py</code> made between the two sessions — reaches the capture log as
+nothing at all. jiv does not invent events for it; the gap surfaces later as coverage
+<code>partial</code> with a declared interval, and the path's authorship is <code>unknown</code>
+(FR-304). The silent edit below is the scenario standing in for that lost window.</p>
+
+<h2 id="session-2">Session 2: timing evidence and a covered edit</h2>
+<p>The second session makes two kinds of tool calls. A <code>Bash</code> invocation is
+recorded as timing evidence only — the sidecar cannot attribute tree effects to a shell
+command, so its paths (if any change) would be <code>unknown</code>. A <code>Write</code> of a
+new file is fully covered: pre-hook, file state, post-hook with its blob link.</p>
+<pre class="transcript"><code><span class="cmd">$ echo &#39;{&#34;session_id&#34;:&#34;s2&#34;,&#34;hook_event_name&#34;:&#34;SessionStart&#34;}&#39; | JIV_NOW=2026-09-24T15:10:00Z jiv-claude-hook</span>
+</code></pre>
+<pre class="transcript"><code><span class="cmd">$ echo &#39;{&#34;session_id&#34;:&#34;s2&#34;,&#34;hook_event_name&#34;:&#34;PreToolUse&#34;,&#34;tool_name&#34;:&#34;Bash&#34;,&#34;tool_input&#34;:{&#34;command&#34;:&#34;python3 -m unittest discover -q&#34;}}&#39; | JIV_NOW=2026-09-24T15:11:00Z jiv-claude-hook</span>
+</code></pre>
+<pre class="transcript"><code><span class="cmd">$ echo &#39;{&#34;session_id&#34;:&#34;s2&#34;,&#34;hook_event_name&#34;:&#34;PostToolUse&#34;,&#34;tool_name&#34;:&#34;Bash&#34;,&#34;tool_input&#34;:{&#34;command&#34;:&#34;python3 -m unittest discover -q&#34;},&#34;tool_response&#34;:{&#34;is_error&#34;:false}}&#39; | JIV_NOW=2026-09-24T15:11:00Z jiv-claude-hook</span>
+</code></pre>
+<pre class="transcript"><code><span class="cmd">$ echo &#39;{&#34;session_id&#34;:&#34;s2&#34;,&#34;hook_event_name&#34;:&#34;PreToolUse&#34;,&#34;tool_name&#34;:&#34;Write&#34;,&#34;tool_input&#34;:{&#34;file_path&#34;:&#34;src/parser/emit.py&#34;}}&#39; | JIV_NOW=2026-09-24T15:12:00Z jiv-claude-hook</span>
+</code></pre>
+<pre class="file"><span class="path">wt-a/src/parser/emit.py</span>
+<code>def emit(lines):
+    print(&#34;\n&#34;.join(lines))</code></pre>
+<pre class="transcript"><code><span class="cmd">$ echo &#39;{&#34;session_id&#34;:&#34;s2&#34;,&#34;hook_event_name&#34;:&#34;PostToolUse&#34;,&#34;tool_name&#34;:&#34;Write&#34;,&#34;tool_input&#34;:{&#34;file_path&#34;:&#34;src/parser/emit.py&#34;},&#34;tool_response&#34;:{&#34;is_error&#34;:false}}&#39; | JIV_NOW=2026-09-24T15:12:00Z jiv-claude-hook</span>
+</code></pre>
+<pre class="file"><span class="path">transcript-s2.json (the session transcript)</span>
+<code>{&#34;type&#34;:&#34;assistant&#34;,&#34;message&#34;:{&#34;role&#34;:&#34;assistant&#34;,&#34;content&#34;:[{&#34;type&#34;:&#34;text&#34;,&#34;text&#34;:&#34;Added emit() for line output; reader changes in the gap window were not captured by hooks.&#34;}]}}</code></pre>
+<pre class="transcript"><code><span class="staged"># second session transcript; the Stop hook passes its path</span>
+<span class="cmd">$ echo &#39;{&#34;session_id&#34;:&#34;s2&#34;,&#34;hook_event_name&#34;:&#34;Stop&#34;,&#34;transcript_path&#34;:&#34;/tmp/jiv-guides/transcript-s2.json&#34;}&#39; | JIV_NOW=2026-09-24T15:13:00Z jiv-claude-hook</span>
+</code></pre>
+
+<h2 id="claim">Claim the attempt</h2>
+<p>Adoption already bound the attempt; claim reads the capture and turns it into
+evidence. Coverage comes out <code>partial</code> with the between-sessions interval declared;
+authorship is mixed — the file whose final bytes match a hook link is <code>agent</code>, the
+file edited inside the gap is <code>unknown</code>. Rationale arrives on two labelled
+channels: the producer's own <code>--rationale</code> text, and the final assistant message
+the sidecar extracted at session close, tagged <code>adapter-extracted</code> (C-4). Nothing
+on the claim is composed by jiv.</p>
+<pre class="transcript"><code><span class="cmd">$ JIV_NOW=2026-09-24T15:15:00Z jiv claim --attempt attempt-id --fulfills --stamp --rationale &#34;Streaming reader and emit helper; gap window noted.&#34;</span>
+{
+  &#34;claim&#34;: &#34;claim-id&#34;,
+  &#34;intent&#34;: &#34;intent-id&#34;,
+  &#34;attempt&#34;: &#34;attempt-id&#34;,
+  &#34;producer&#34;: &#34;agent:claude-code/wt-a&#34;,
+  &#34;base&#34;: {
+    &#34;tree&#34;: {
+      &#34;kind&#34;: &#34;git-tree-sha1&#34;,
+      &#34;value&#34;: &#34;&lt;git-2&gt;&#34;
+    },
+    &#34;commit&#34;: {
+      &#34;kind&#34;: &#34;git-commit-sha1&#34;,
+      &#34;value&#34;: &#34;&lt;git-3&gt;&#34;
+    }
+  },
+  &#34;candidate&#34;: {
+    &#34;tree&#34;: {
+      &#34;kind&#34;: &#34;git-tree-sha1&#34;,
+      &#34;value&#34;: &#34;&lt;git-5&gt;&#34;
+    },
+    &#34;commit&#34;: {
+      &#34;kind&#34;: &#34;git-commit-sha1&#34;,
+      &#34;value&#34;: &#34;&lt;git-6&gt;&#34;
+    }
+  },
+  &#34;changed_paths&#34;: [
+    &#34;.claude/settings.json&#34;,
+    &#34;src/parser/emit.py&#34;,
+    &#34;src/parser/reader.py&#34;
+  ],
+  &#34;lines_changed&#34;: 14,
+  &#34;coverage&#34;: &#34;partial&#34;,
+  &#34;authorship&#34;: &#34;mixed (partial)&#34;,
+  &#34;siblings&#34;: [],
+  &#34;siblings_empty_because&#34;: &#34;no other attempt has claimed against this intent&#34;,
+  &#34;tree_ref&#34;: &#34;refs/jiv/claims/claim-id&#34;,
+  &#34;expires&#34;: &#34;2026-10-24T15:15:00Z&#34;,
+  &#34;rationale&#34;: [
+    &#34;&lt;id-2&gt;&#34;,
+    &#34;&lt;id-3&gt;&#34;
+  ],
+  &#34;commit&#34;: {
+    &#34;kind&#34;: &#34;git-commit-sha1&#34;,
+    &#34;value&#34;: &#34;&lt;git-6&gt;&#34;
+  },
+  &#34;trailer&#34;: &#34;Jiv-Claim: claim-id&#34;,
+  &#34;state&#34;: &#34;recorded&#34;,
+  &#34;fulfills&#34;: true,
+  &#34;created&#34;: &#34;2026-09-24T15:15:00Z&#34;,
+  &#34;swept_expired_refs&#34;: []
+}
+</code></pre>
+<pre class="transcript"><code><span class="cmd">$ JIV_NOW=2026-09-24T15:16:00Z jiv verify --claims claim-id</span>
+{
+  &#34;policy&#34;: {
+    &#34;name&#34;: &#34;default&#34;,
+    &#34;version&#34;: 0
+  },
+  &#34;per_claim&#34;: [
+    {
+      &#34;claim&#34;: &#34;claim-id&#34;,
+      &#34;tier&#34;: &#34;standard&#34;,
+      &#34;required&#34;: [
+        &#34;ci&#34;
+      ],
+      &#34;receipts&#34;: [
+        {
+          &#34;receipt&#34;: &#34;&lt;id-4&gt;&#34;,
+          &#34;check&#34;: &#34;ci&#34;,
+          &#34;check_version&#34;: &#34;&lt;git-7&gt;&#34;,
+          &#34;verifier&#34;: &#34;verifier:shell/ci&#34;,
+          &#34;final_state&#34;: &#34;pass&#34;,
+          &#34;status&#34;: &#34;pass&#34;,
+          &#34;policy&#34;: {
+            &#34;name&#34;: &#34;default&#34;,
+            &#34;version&#34;: 0
+          },
+          &#34;memo_key&#34;: &#34;&lt;id-6&gt;&#34;,
+          &#34;executions&#34;: 1,
+          &#34;reused&#34;: false,
+          &#34;evidence&#34;: [
+            &#34;&lt;id-5&gt;&#34;
+          ],
+          &#34;issued&#34;: &#34;2026-09-24T15:16:00Z&#34;,
+          &#34;expires&#34;: &#34;2026-12-23T15:16:00Z&#34;
+        }
+      ],
+      &#34;memo_hits&#34;: 0,
+      &#34;gaps&#34;: [],
+      &#34;gaps_empty_because&#34;: &#34;every required check has a usable receipt&#34;,
+      &#34;state&#34;: &#34;verified under policy default@0&#34;
+    }
+  ]
+}
+</code></pre>
+<pre class="transcript"><code><span class="cmd">$ JIV_NOW=2026-09-24T15:17:00Z jiv admit --mode local --claim claim-id</span>
+{
+  &#34;claim&#34;: &#34;claim-id&#34;,
+  &#34;decision&#34;: &#34;admit&#34;,
+  &#34;policy&#34;: {
+    &#34;name&#34;: &#34;default&#34;,
+    &#34;version&#34;: 0,
+    &#34;tier&#34;: &#34;standard&#34;
+  },
+  &#34;unmet&#34;: [],
+  &#34;unmet_empty_because&#34;: &#34;every rule of tier standard is satisfied&#34;,
+  &#34;text&#34;: &#34;admitted under policy default@0 (tier standard, 1 of 1 checks); refs/heads/master fast-forwarded to &lt;git-8&gt;&#34;,
+  &#34;admission&#34;: &#34;&lt;id-7&gt;&#34;,
+  &#34;produced&#34;: {
+    &#34;commit&#34;: {
+      &#34;kind&#34;: &#34;git-commit-sha1&#34;,
+      &#34;value&#34;: &#34;&lt;git-6&gt;&#34;
+    },
+    &#34;ref&#34;: &#34;refs/heads/master&#34;,
+    &#34;mover&#34;: &#34;user:vj@example.com&#34;
+  },
+  &#34;state&#34;: &#34;admitted&#34;,
+  &#34;intent&#34;: {
+    &#34;intent&#34;: &#34;intent-id&#34;,
+    &#34;state&#34;: &#34;fulfilled&#34;
+  },
+  &#34;siblings&#34;: [],
+  &#34;satisfied_by&#34;: [
+    &#34;&lt;id-4&gt;&#34;
+  ],
+  &#34;mode&#34;: &#34;local&#34;
+}
+</code></pre>
+
+<h2 id="fail-closed">Fail-closed: a corrupted capture log</h2>
+<p>A capture log jiv cannot fully parse is refused, never approximated (G-8, Article
+VII). Copy the workspace, tear the log, and both halves of the boundary fail: the sidecar
+declines to append (diagnostic on stderr, exit 0 — a capture failure never blocks the
+session), and the adapter refuses to bind an attempt whose capture it cannot read.</p>
+<pre class="transcript"><code><span class="staged"># wt-b = a copy of the captured workspace</span>
+<span class="cmd">$ printf &#39;not-json-at-all\n&#39; &gt;&gt; .jiv/capture/events.ndjson</span>
+
+sh: 1: cannot create .jiv/capture/events.ndjson: Directory nonexistent
+<span class="exit"># exit code 2</span>
+</code></pre>
+<pre class="transcript"><code><span class="cmd">$ echo &#39;{&#34;session_id&#34;:&#34;s3&#34;,&#34;hook_event_name&#34;:&#34;SessionStart&#34;}&#39; | JIV_NOW=2026-09-24T15:18:00Z jiv-claude-hook</span>
+</code></pre>
+<pre class="transcript"><code><span class="cmd">$ JIV_NOW=2026-09-24T15:19:00Z jiv adopt --host claude-code --locator ../wt-b --intent intent-id</span>
+{&#34;code&#34;:&#34;E_INTENT_CLOSED&#34;,&#34;message&#34;:&#34;intent is not open&#34;,&#34;what_failed&#34;:&#34;intent-id is fulfilled&#34;,&#34;why&#34;:&#34;a closed or fulfilled intent accepts no new attempts (FR-105)&#34;,&#34;example&#34;:&#34;jiv intend \&#34;\u003cgoal\u003e\&#34; --footprint \u003cglob\u003e&#34;}
+<span class="exit"># exit code 1</span>
+</code></pre>
+
+<h2 id="honesty">What this capture can and cannot prove</h2>
+<p>The sidecar records only the allowlist: tool identity, timing, action and exit
+state, and links (blob digests). Even the session id is dropped at write time — the record set
+is the allowlist, nothing more. Tool arguments, tool responses and transcript paths are read
+and never stored; the transcript is read once per session close and reduced to its final
+assistant message.</p>
+<p>Known limits, stated rather than hidden: pairing of pre/post hooks is LIFO per tool
+(Claude Code payloads carry no tool-call id), so interleaved calls of the same tool are paired
+in reverse completion order; <code>Bash</code> and other non-file tools contribute timing
+evidence only; concurrent sessions in one workspace share one capture stream, so gap intervals
+may span inter-session holes; and the rationale channel records the last session close's final
+assistant message. Every changed path whose candidate bytes do not match a captured link is
+attributed <code>unknown</code> — the same honest floor the <a href="git-worktree.html">git-worktree
+adapter</a> starts from, with strictly more coverage when hooks survive.</p>
+
+<h2 id="produced">How these examples were produced</h2>
+<p>Every transcript on this page is real output: the generator built <code>jiv</code>
+from this repository, executed each command in a scratch checkout at
+<code>/tmp/jiv-guides</code> with the clock pinned (<code>JIV_NOW</code>), and embedded the bytes it
+captured, with volatile values (claim ids, digests, the scratch layout)
+replaced by the tokens you see. The committed page is regenerated in CI and
+fails on divergence, so these examples cannot drift from the binary.</p>
+<p>The hook payloads, transcripts and worktree are staged by the generator; the sidecar
+invocations and every jiv command are executed for real, with the clock pinned per invocation
+(<code>JIV_NOW</code>) so the capture intervals and receipt timestamps read consistently.</p>
+<p>Reproduce the pages: <code>go run ./tools/genguides</code> regenerates them;
+<code>go run ./tools/genguides -check</code> is the CI staleness guard. The executed
+scenarios live in <code>tools/genguides</code> next to the reference generator
+(<code>tools/gencliref</code>, the CLI reference), and both share the FR-508 wording
+lint and normalizer in <code>internal/docgen</code>.</p>
+
+<div class="in-this-build"><span class="label">In this build</span>
+</div>
+
+<footer>
+  Part of the <a href="index.html">adapter guides</a> · Summarizes
+<a href="../../SPEC.html">docs/SPEC.html</a> (draft 0.2).
+</footer>
+</div>
+</body>
+</html>

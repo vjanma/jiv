@@ -73,10 +73,13 @@ func appendErr(stdout, stderr string) string {
 }
 
 // gitIdentity are the env vars every scenario's git invocations need (the
-// scratch environment has no global git identity).
+// scratch environment has no global git identity) plus pinned commit dates —
+// unpinned dates would make commit SHAs (and everything downstream that
+// prints them) nondeterministic, which the staleness guard forbids.
 var gitIdentity = []string{
 	"GIT_AUTHOR_NAME=vj", "GIT_AUTHOR_EMAIL=vj@example.com",
 	"GIT_COMMITTER_NAME=vj", "GIT_COMMITTER_EMAIL=vj@example.com",
+	"GIT_AUTHOR_DATE=2026-09-24T13:50:00Z", "GIT_COMMITTER_DATE=2026-09-24T13:50:00Z",
 }
 
 // baseEnv is the inherited environment for every scenario command: git

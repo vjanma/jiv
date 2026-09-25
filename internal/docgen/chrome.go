@@ -27,7 +27,7 @@ var nav = []navEntry{
 	{"CLI reference", "cli.html"},
 	{"Adapters", "adapters/index.html"},
 	{"Verifier guide", "verifiers.html"},
-	{"Spec (draft 0.2)", "SPEC.html"},
+	{"Spec (draft 0.2)", "../SPEC.html"},
 }
 
 // PageHead renders the doctype through the nav bar. prefix turns

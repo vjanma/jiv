@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>jiv — Codex Cloud adapter</title>
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<nav class="top"><div class="wrap">
+  <span class="brand">jiv</span>
+  <a href="../index.html">Quickstart</a>
+  <a href="../concepts/ledger.html">Ledger</a>
+  <a href="../concepts/claims.html">Claims</a>
+  <a href="../concepts/policy.html">Policy</a>
+  <a href="../concepts/verification.html">Verification</a>
+  <a href="../concepts/identity.html">Identity</a>
+  <a href="../cli.html">CLI reference</a>
+  <a href="../adapters/index.html">Adapters</a>
+  <a href="../verifiers.html">Verifier guide</a>
+  <a href="../../SPEC.html">Spec (draft 0.2)</a>
+</div></nav>
+
+<div class="wrap">
+<div class="maps-to"><span class="label">Maps to</span>
+<code>docs/SPEC.html</code> &ldquo;host adapters&rdquo; &middot; FR-201..FR-203, FR-205, FR-502 &middot;
+Article XII &middot; decisions C-1, C-4, D-30 (network discipline)</div>
+<p>The <strong>Codex Cloud adapter</strong> adopts attempts produced as vendor cloud tasks.
+Instead of capturing from inside a session, it reads the run from the vendor's task API: task
+metadata, the base and candidate trees, and the run's event stream. It is the first network
+code in the tree — stdlib <code>net/http</code>, adapter-local behind the
+<code>TaskSource</code> boundary, reaching nothing else (D-30) — and the endpoint is
+configured, never defaulted: <code>JIV_CODEX_ENDPOINT</code> unset fails closed.</p>
+<p>The guide below adopts a recorded synthetic run served by the vendor double
+(<code>contracts-provisional/codexfake</code> — provenance-marked, never a live vendor call),
+claims it with the vendor's trees, and shows the two fail-closed paths: no endpoint configured,
+and an event stream whose sequence numbering cannot order the run.</p>
+
+<h2 id="setup">Point jiv at the task source</h2>
+<p>The double serves the run <code>codex://sdk/acme/widget-repo/run_4gT8</code>: task
+metadata (model, status, the run's final message), base and candidate trees materialized as
+real git objects, and the event stream. In production this URL is the vendor's API; here it is
+a local fixture server. The endpoint address is normalized to a token — it changes every run,
+and nothing in the ledger depends on it.</p>
+<pre class="file"><span class="path">src/parser/reader.py</span>
+<code>def read(path):
+    return open(path).read().splitlines()</code></pre>
+<pre class="file"><span class="path">.jiv/checks/ci.sh</span>
+<code>#!/bin/sh
+# The repository&#39;s existing CI, wrapped as a check (FR-401): the verifier
+# exports the candidate tree, then runs this script inside it with
+# JIV_CHECK, JIV_CLAIM, JIV_TREE (the tree digest), JIV_REPO and JIV_EXEC set.
+set -e
+grep -q &#39;def read&#39; src/parser/reader.py
+echo &#34;ci: checks pass&#34;</code></pre>
+<pre class="transcript"><code><span class="staged"># git init -q /tmp/jiv-guides/repo &amp;&amp; git -C /tmp/jiv-guides/repo add .</span>
+<span class="staged"># git -C /tmp/jiv-guides/repo commit -qm &#39;seed the sample parser&#39;</span>
+<span class="cmd">$ JIV_NOW=2026-09-24T16:00:00Z jiv init --principal user:vj@example.com</span>
+{
+  &#34;created&#34;: [
+    &#34;.jiv/keys&#34;,
+    &#34;.jiv/evidence&#34;,
+    &#34;.jiv/config.json&#34;,
+    &#34;.jiv/.gitignore&#34;,
+    &#34;.jiv/checks/README.md&#34;,
+    &#34;.jiv/principals.json&#34;,
+    &#34;.jiv/agents.json&#34;,
+    &#34;.jiv/ledger.db&#34;
+  ],
+  &#34;durable_ref&#34;: &#34;refs/heads/master&#34;,
+  &#34;ledger&#34;: &#34;/tmp/jiv-guides/repo/.jiv/ledger.db&#34;,
+  &#34;policy&#34;: {
+    &#34;ref&#34;: &#34;default@0&#34;,
+    &#34;source&#34;: &#34;builtin&#34;
+  },
+  &#34;principal&#34;: &#34;user:vj@example.com&#34;,
+  &#34;root&#34;: &#34;/tmp/jiv-guides/repo&#34;
+}
+</code></pre>
+<pre class="transcript"><code><span class="cmd">$ JIV_NOW=2026-09-24T16:01:00Z jiv intend &#34;harden the client retry path&#34; --footprint &#39;src/**&#39;</span>
+{
+  &#34;intent&#34;: &#34;intent-id&#34;,
+  &#34;goal&#34;: &#34;harden the client retry path&#34;,
+  &#34;footprint&#34;: [
+    &#34;src/**&#34;
+  ],
+  &#34;external&#34;: [],
+  &#34;principal&#34;: &#34;user:vj@example.com&#34;,
+  &#34;state&#34;: &#34;open&#34;,
+  &#34;created&#34;: &#34;2026-09-24T16:01:00Z&#34;,
+  &#34;advice&#34;: {
+    &#34;overlapping&#34;: [],
+    &#34;overlapping_empty_because&#34;: &#34;no other open intent has a footprint overlapping src/**&#34;,
+    &#34;history&#34;: [],
+    &#34;history_empty_because&#34;: &#34;no lost or revoked claim touched these paths in the last 180d&#34;,
+    &#34;tier&#34;: &#34;standard&#34;,
+    &#34;policy&#34;: {
+      &#34;name&#34;: &#34;default&#34;,
+      &#34;version&#34;: 0,
+      &#34;tier&#34;: &#34;standard&#34;
+    },
+    &#34;leases&#34;: [],
+    &#34;leases_empty_because&#34;: &#34;policy default@0 declares no lease-protected path class overlapping this footprint&#34;
+  },
+  &#34;leases&#34;: []
+}
+</code></pre>
+
+<h2 id="adopt">Adopt the cloud run</h2>
+<p>Adoption fetches the task, re-verifies every fetched object against the digest it was
+fetched under (a byte off is <code>E_TREE_MISMATCH</code> before anything is trusted), and
+binds the attempt to the vendor's base and candidate trees. The locator names the vendor
+surface and task id; the intent is yours.</p>
+<pre class="transcript"><code><span class="cmd">$ JIV_NOW=2026-09-24T16:02:00Z JIV_CODEX_ENDPOINT=codex-endpoint jiv adopt --host codex-cloud --locator codex://sdk/acme/widget-repo/run_4gT8 --intent intent-id</span>
+{
+  &#34;attempt&#34;: &#34;attempt-id&#34;,
+  &#34;intent&#34;: &#34;intent-id&#34;,
+  &#34;producer&#34;: &#34;agent:codex-cloud/run_4gT8&#34;,
+  &#34;host&#34;: {
+    &#34;kind&#34;: &#34;codex-cloud&#34;,
+    &#34;locator&#34;: &#34;codex://sdk/acme/widget-repo/run_4gT8&#34;
+  },
+  &#34;base&#34;: {
+    &#34;tree&#34;: {
+      &#34;kind&#34;: &#34;git-tree-sha1&#34;,
+      &#34;value&#34;: &#34;&lt;git-1&gt;&#34;
+    },
+    &#34;commit&#34;: {
+      &#34;kind&#34;: &#34;git-commit-sha1&#34;,
+      &#34;value&#34;: &#34;&lt;git-2&gt;&#34;
+    }
+  },
+  &#34;coverage&#34;: &#34;partial&#34;,
+  &#34;state&#34;: &#34;adopted&#34;,
+  &#34;created&#34;: &#34;2026-09-24T16:02:00Z&#34;
+}
+</code></pre>
+
+<h2 id="claim">Claim the run</h2>
+<p>The claim inherits the run's evidence: the candidate tree, per-path changes, and
+coverage derived from the event stream. The vendor's sequence numbering is the record of what
+it delivered — this run's events are seq 1, 2 and 5, so the vendor itself reports the loss of
+3 and 4, and the adapter turns that into a declared gap interval, not a guess. Paths changed
+inside the gap are attributed <code>unknown</code> (FR-502). The run's final message is the
+surface's one producer statement, extracted verbatim and labelled
+<code>adapter-extracted</code>; <code>--rationale</code> adds the producer's own note beside
+it (C-4).</p>
+<pre class="transcript"><code><span class="cmd">$ JIV_NOW=2026-09-24T16:05:00Z JIV_CODEX_ENDPOINT=codex-endpoint jiv claim --attempt attempt-id --fulfills --stamp --rationale &#34;Vendor run adopted; gap between seq 2 and 5 is the vendor&#39;s own record.&#34;</span>
+{
+  &#34;claim&#34;: &#34;claim-id&#34;,
+  &#34;intent&#34;: &#34;intent-id&#34;,
+  &#34;attempt&#34;: &#34;attempt-id&#34;,
+  &#34;producer&#34;: &#34;agent:codex-cloud/run_4gT8&#34;,
+  &#34;base&#34;: {
+    &#34;tree&#34;: {
+      &#34;kind&#34;: &#34;git-tree-sha1&#34;,
+      &#34;value&#34;: &#34;&lt;git-1&gt;&#34;
+    },
+    &#34;commit&#34;: {
+      &#34;kind&#34;: &#34;git-commit-sha1&#34;,
+      &#34;value&#34;: &#34;&lt;git-2&gt;&#34;
+    }
+  },
+  &#34;candidate&#34;: {
+    &#34;tree&#34;: {
+      &#34;kind&#34;: &#34;git-tree-sha1&#34;,
+      &#34;value&#34;: &#34;&lt;git-3&gt;&#34;
+    },
+    &#34;commit&#34;: {
+      &#34;kind&#34;: &#34;git-commit-sha1&#34;,
+      &#34;value&#34;: &#34;&lt;git-4&gt;&#34;
+    }
+  },
+  &#34;changed_paths&#34;: [
+    &#34;src/client.py&#34;,
+    &#34;src/tools/backoff.py&#34;
+  ],
+  &#34;lines_changed&#34;: 9,
+  &#34;coverage&#34;: &#34;partial&#34;,
+  &#34;authorship&#34;: &#34;mixed (partial)&#34;,
+  &#34;siblings&#34;: [],
+  &#34;siblings_empty_because&#34;: &#34;no other attempt has claimed against this intent&#34;,
+  &#34;tree_ref&#34;: &#34;refs/jiv/claims/claim-id&#34;,
+  &#34;expires&#34;: &#34;2026-10-24T16:05:00Z&#34;,
+  &#34;rationale&#34;: [
+    &#34;&lt;id-1&gt;&#34;,
+    &#34;&lt;id-2&gt;&#34;
+  ],
+  &#34;commit&#34;: {
+    &#34;kind&#34;: &#34;git-commit-sha1&#34;,
+    &#34;value&#34;: &#34;&lt;git-4&gt;&#34;
+  },
+  &#34;trailer&#34;: &#34;Jiv-Claim: claim-id&#34;,
+  &#34;state&#34;: &#34;recorded&#34;,
+  &#34;fulfills&#34;: true,
+  &#34;created&#34;: &#34;2026-09-24T16:05:00Z&#34;,
+  &#34;swept_expired_refs&#34;: []
+}
+</code></pre>
+<pre class="transcript"><code><span class="cmd">$ JIV_NOW=2026-09-24T16:06:00Z JIV_CODEX_ENDPOINT=codex-endpoint jiv verify --claims claim-id</span>
+{
+  &#34;policy&#34;: {
+    &#34;name&#34;: &#34;default&#34;,
+    &#34;version&#34;: 0
+  },
+  &#34;per_claim&#34;: [
+    {
+      &#34;claim&#34;: &#34;claim-id&#34;,
+      &#34;tier&#34;: &#34;standard&#34;,
+      &#34;required&#34;: [
+        &#34;ci&#34;
+      ],
+      &#34;receipts&#34;: [
+        {
+          &#34;receipt&#34;: &#34;&lt;id-3&gt;&#34;,
+          &#34;check&#34;: &#34;ci&#34;,
+          &#34;check_version&#34;: &#34;&lt;git-5&gt;&#34;,
+          &#34;verifier&#34;: &#34;verifier:shell/ci&#34;,
+          &#34;final_state&#34;: &#34;check-failure&#34;,
+          &#34;status&#34;: &#34;check-failure&#34;,
+          &#34;policy&#34;: {
+            &#34;name&#34;: &#34;default&#34;,
+            &#34;version&#34;: 0
+          },
+          &#34;memo_key&#34;: &#34;&lt;id-5&gt;&#34;,
+          &#34;executions&#34;: 1,
+          &#34;reused&#34;: false,
+          &#34;evidence&#34;: [
+            &#34;&lt;id-4&gt;&#34;
+          ],
+          &#34;issued&#34;: &#34;2026-09-24T16:06:00Z&#34;,
+          &#34;expires&#34;: &#34;2026-12-23T16:06:00Z&#34;
+        }
+      ],
+      &#34;memo_hits&#34;: 0,
+      &#34;gaps&#34;: [],
+      &#34;gaps_empty_because&#34;: &#34;every required check has a usable receipt&#34;,
+      &#34;state&#34;: &#34;denied under policy default@0: ci check-failure&#34;
+    }
+  ]
+}
+</code></pre>
+
+<h2 id="admission-boundary">Admitting a vendor attempt in local mode</h2>
+<p>Rebased admission (FR-504) replays the attempt's committed work in its own
+workspace, and in this build that replay goes through the attempt's local locator. A vendor
+run's workspace lives on the vendor's side — the locator <code>codex://…</code> is not a
+local checkout — so a local-mode admission of this claim fails closed rather than guessing:</p>
+<pre class="transcript"><code><span class="cmd">$ JIV_NOW=2026-09-24T16:07:00Z JIV_CODEX_ENDPOINT=codex-endpoint jiv admit --mode local --claim claim-id</span>
+{&#34;code&#34;:&#34;E_HOST_UNREACHABLE&#34;,&#34;message&#34;:&#34;the attempt workspace is gone; it cannot be rebased&#34;,&#34;what_failed&#34;:&#34;codex://sdk/acme/widget-repo/run_4gT8&#34;,&#34;why&#34;:&#34;the rebased admission (FR-504) replays the attempt&#39;s committed work in its own workspace&#34;,&#34;example&#34;:&#34;re-adopt the host workspace and claim again on the current base&#34;}
+<span class="exit"># exit code 1</span>
+</code></pre>
+<p>The refusal is the boundary of the current build, stated by the binary itself:
+verification and receipts work anywhere (they run against the materialized candidate tree),
+but the rebase-and-supersede step of admission needs a workspace it can rebind. The full
+admission journey — including rebased admission on an attempt whose workspace is local — is
+the <a href="../verifiers.html">verifier guide</a>. The forge-mode surface for hosted attempts
+(check-run delivery, T-41, merged as a library surface; <code>admit --mode forge</code>
+remains a stub) is where this boundary closes.</p>
+
+<h2 id="fail-closed">Fail-closed: no endpoint, and a stream that cannot be ordered</h2>
+<p>Two refusals bracket every honest read of a vendor stream. Without
+<code>JIV_CODEX_ENDPOINT</code> the adapter reaches nowhere and says so — there is no default
+vendor host (D-30). And an event stream whose sequence cannot order the run — here the double
+serves seq 1, 5, 2 — is refused outright: coverage classification needs an order, and an
+unordered stream cannot support one.</p>
+<pre class="transcript"><code><span class="cmd">$ JIV_NOW=2026-09-24T16:08:00Z jiv adopt --host codex-cloud --locator codex://sdk/acme/widget-repo/run_4gT8 --intent intent-id</span>
+{&#34;code&#34;:&#34;E_HOST_UNREACHABLE&#34;,&#34;message&#34;:&#34;no Codex vendor endpoint configured&#34;,&#34;what_failed&#34;:&#34;JIV_CODEX_ENDPOINT is unset&#34;,&#34;why&#34;:&#34;the codex-cloud adapter needs the vendor base URL to resolve cloud tasks&#34;,&#34;example&#34;:&#34;export JIV_CODEX_ENDPOINT=\u003cbase-url\u003e&#34;}
+<span class="exit"># exit code 1</span>
+</code></pre>
+<pre class="transcript"><code><span class="cmd">$ JIV_NOW=2026-09-24T16:09:00Z JIV_CODEX_ENDPOINT=codex-endpoint-bad jiv adopt --host codex-cloud --locator codex://sdk/acme/widget-repo/run_4gT8 --intent intent-id</span>
+{&#34;code&#34;:&#34;E_HOST_UNREACHABLE&#34;,&#34;message&#34;:&#34;vendor event stream violates the recorded shape&#34;,&#34;what_failed&#34;:&#34;run_4gT8&#34;,&#34;why&#34;:&#34;E_HOST_UNREACHABLE: event seq does not strictly increase: 2 after 5 (events 2 and 3 of the vendor stream)&#34;,&#34;example&#34;:&#34;&#34;}
+<span class="exit"># exit code 1</span>
+</code></pre>
+
+<h2 id="honesty">Whose word the gaps are on</h2>
+<p>Gap intervals come from the vendor's own sequence numbering (FR-502): a contiguous
+stream yields no gaps, and the adapter never invents one. The corollary is stated plainly — a
+silent loss the vendor does not record is invisible to jiv; the sequence numbering is declared
+trust, bounded by the digest re-verification every fetched tree and blob must survive
+(<code>E_TREE_MISMATCH</code>) and by the ordering check above. What the vendor could forge is
+a consistent-looking stream, which is what the <a href="../verifiers.html">verifier tiers</a>
+and second opinions are for.</p>
+<p>What the stream cannot prove: tool arguments and outputs never leave the vendor —
+only the allowlisted identity fields (seq, time, tool, action, exit state) and links. The run's
+final message is the one piece of producer text the surface offers, stored verbatim and
+labelled; jiv composes nothing.</p>
+
+<h2 id="produced">How these examples were produced</h2>
+<p>Every transcript on this page is real output: the generator built <code>jiv</code>
+from this repository, executed each command in a scratch checkout at
+<code>/tmp/jiv-guides</code> with the clock pinned (<code>JIV_NOW</code>), and embedded the bytes it
+captured, with volatile values (claim ids, digests, the scratch layout)
+replaced by the tokens you see. The committed page is regenerated in CI and
+fails on divergence, so these examples cannot drift from the binary.</p>
+<p>The task source on this page is the vendor double from
+<code>contracts-provisional/codexfake</code> serving the embedded synthetic fixture
+<code>sdk-run-event-gap.json</code> (provenance: <code>synthetic-hand-authored</code>) over
+real HTTP on localhost; the malformed-ordering refusal serves the same run with its event
+sequence reordered. Endpoint addresses are normalized to tokens — they bind to ephemeral
+ports and carry no meaning.</p>
+<p>Reproduce the pages: <code>go run ./tools/genguides</code> regenerates them;
+<code>go run ./tools/genguides -check</code> is the CI staleness guard. The executed
+scenarios live in <code>tools/genguides</code> next to the reference generator
+(<code>tools/gencliref</code>, the CLI reference), and both share the FR-508 wording
+lint and normalizer in <code>internal/docgen</code>.</p>
+
+<div class="in-this-build"><span class="label">In this build</span>
+</div>
+
+<footer>
+  Part of the <a href="index.html">adapter guides</a> · Summarizes
+<a href="../../SPEC.html">docs/SPEC.html</a> (draft 0.2).
+</footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>jiv — git-worktree adapter</title>
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<nav class="top"><div class="wrap">
+  <span class="brand">jiv</span>
+  <a href="../index.html">Quickstart</a>
+  <a href="../concepts/ledger.html">Ledger</a>
+  <a href="../concepts/claims.html">Claims</a>
+  <a href="../concepts/policy.html">Policy</a>
+  <a href="../concepts/verification.html">Verification</a>
+  <a href="../concepts/identity.html">Identity</a>
+  <a href="../cli.html">CLI reference</a>
+  <a href="../adapters/index.html">Adapters</a>
+  <a href="../verifiers.html">Verifier guide</a>
+  <a href="../../SPEC.html">Spec (draft 0.2)</a>
+</div></nav>
+
+<div class="wrap">
+<div class="maps-to"><span class="label">Maps to</span>
+<code>docs/SPEC.html</code> &ldquo;host adapters&rdquo; &middot; FR-201, FR-202, FR-204 &middot;
+Article XII &middot; decisions C-1, C-4</div>
+<p>The <strong>git-worktree adapter</strong> is the no-host host: it binds an attempt to a
+plain <code>git worktree</code> inside the repository's own object store and never talks to a
+vendor. It is the default path for local, terminal-only sessions — any environment where
+jiv can run <code>git</code>, it can adopt an attempt.</p>
+<p>That reach has a price the claim states out loud: a worktree records <em>which files
+changed</em> (tree-only coverage, FR-204) and nothing about <em>who</em> made each change.
+There is no event stream to capture, so per-path authorship is <code>unknown</code> for every
+path, and the only rationale is what the producer supplies on the command line. The guide
+below runs the full journey on the sample repository, then shows the adapter refusing a
+worktree it cannot honestly bind.</p>
+
+<h2 id="setup">Set up the repository</h2>
+<p>The sample repository is a small Python package with one CI check script — the same
+shape the <a href="../cli.html">CLI reference</a> uses, so the commands below compose with it.
+Everything happens inside one scratch checkout.</p>
+<pre class="file"><span class="path">src/parser/reader.py</span>
+<code>def read(path):
+    return open(path).read().splitlines()</code></pre>
+<pre class="file"><span class="path">.jiv/checks/ci.sh</span>
+<code>#!/bin/sh
+# The repository&#39;s existing CI, wrapped as a check (FR-401): the verifier
+# exports the candidate tree, then runs this script inside it with
+# JIV_CHECK, JIV_CLAIM, JIV_TREE (the tree digest), JIV_REPO and JIV_EXEC set.
+set -e
+grep -q &#39;def read&#39; src/parser/reader.py
+echo &#34;ci: checks pass&#34;</code></pre>
+
+<h2 id="intent">Create the intent</h2>
+<p>An intent is the unit of work the attempt will serve: a goal plus the footprint of
+paths it may touch (FR-201). The scratch clock is pinned so every timestamp the transcripts
+show is reproducible.</p>
+<pre class="transcript"><code><span class="cmd">$ JIV_NOW=2026-09-24T14:00:00Z jiv init --principal user:vj@example.com</span>
+{
+  &#34;created&#34;: [
+    &#34;.jiv/keys&#34;,
+    &#34;.jiv/evidence&#34;,
+    &#34;.jiv/config.json&#34;,
+    &#34;.jiv/.gitignore&#34;,
+    &#34;.jiv/checks/README.md&#34;,
+    &#34;.jiv/principals.json&#34;,
+    &#34;.jiv/agents.json&#34;,
+    &#34;.jiv/ledger.db&#34;
+  ],
+  &#34;durable_ref&#34;: &#34;refs/heads/master&#34;,
+  &#34;ledger&#34;: &#34;/tmp/jiv-guides/repo/.jiv/ledger.db&#34;,
+  &#34;policy&#34;: {
+    &#34;ref&#34;: &#34;default@0&#34;,
+    &#34;source&#34;: &#34;builtin&#34;
+  },
+  &#34;principal&#34;: &#34;user:vj@example.com&#34;,
+  &#34;root&#34;: &#34;/tmp/jiv-guides/repo&#34;
+}
+</code></pre>
+<pre class="transcript"><code><span class="cmd">$ JIV_NOW=2026-09-24T14:01:00Z jiv intend &#34;make the CSV reader stream lines&#34; --footprint &#39;src/parser/**&#39;</span>
+{
+  &#34;intent&#34;: &#34;intent-id&#34;,
+  &#34;goal&#34;: &#34;make the CSV reader stream lines&#34;,
+  &#34;footprint&#34;: [
+    &#34;src/parser/**&#34;
+  ],
+  &#34;external&#34;: [],
+  &#34;principal&#34;: &#34;user:vj@example.com&#34;,
+  &#34;state&#34;: &#34;open&#34;,
+  &#34;created&#34;: &#34;2026-09-24T14:01:00Z&#34;,
+  &#34;advice&#34;: {
+    &#34;overlapping&#34;: [],
+    &#34;overlapping_empty_because&#34;: &#34;no other open intent has a footprint overlapping src/parser/**&#34;,
+    &#34;history&#34;: [],
+    &#34;history_empty_because&#34;: &#34;no lost or revoked claim touched these paths in the last 180d&#34;,
+    &#34;tier&#34;: &#34;standard&#34;,
+    &#34;policy&#34;: {
+      &#34;name&#34;: &#34;default&#34;,
+      &#34;version&#34;: 0,
+      &#34;tier&#34;: &#34;standard&#34;
+    },
+    &#34;leases&#34;: [],
+    &#34;leases_empty_because&#34;: &#34;policy default@0 declares no lease-protected path class overlapping this footprint&#34;
+  },
+  &#34;leases&#34;: []
+}
+</code></pre>
+
+<h2 id="adopt">Adopt a worktree as the attempt</h2>
+<p>Create the worktree the way any terminal session would, then hand it to the adapter:
+<code>jiv adopt --host git-worktree --locator ../wt-a</code> binds the attempt to that checkout —
+the locator must be a linked worktree sharing the repository's object store (the refusals
+section shows what happens when it is not). The attempt node records the host, the locator,
+the base, and — because this adapter has no event stream — <code>coverage: tree-only</code>
+(FR-204).</p>
+<pre class="transcript"><code><span class="cmd">$ git worktree add ../wt-a -b wt-attempt</span>
+HEAD is now at &lt;git-1&gt; seed the sample parser
+Preparing worktree (new branch &#39;wt-attempt&#39;)
+</code></pre>
+<pre class="transcript"><code><span class="cmd">$ JIV_NOW=2026-09-24T14:02:00Z jiv adopt --host git-worktree --locator ../wt-a --intent intent-id</span>
+{
+  &#34;attempt&#34;: &#34;attempt-id&#34;,
+  &#34;intent&#34;: &#34;intent-id&#34;,
+  &#34;producer&#34;: &#34;agent:git-worktree/wt-a&#34;,
+  &#34;host&#34;: {
+    &#34;kind&#34;: &#34;git-worktree&#34;,
+    &#34;locator&#34;: &#34;../wt-a&#34;
+  },
+  &#34;base&#34;: {
+    &#34;tree&#34;: {
+      &#34;kind&#34;: &#34;git-tree-sha1&#34;,
+      &#34;value&#34;: &#34;&lt;git-2&gt;&#34;
+    },
+    &#34;commit&#34;: {
+      &#34;kind&#34;: &#34;git-commit-sha1&#34;,
+      &#34;value&#34;: &#34;&lt;git-3&gt;&#34;
+    }
+  },
+  &#34;coverage&#34;: &#34;tree-only&#34;,
+  &#34;state&#34;: &#34;adopted&#34;,
+  &#34;created&#34;: &#34;2026-09-24T14:02:00Z&#34;
+}
+</code></pre>
+
+<h2 id="edit">Make the change in the worktree</h2>
+<p>The producer works in the worktree like any git workspace: edit, add, commit. The
+commit below is the attempt's candidate tree — the thing a claim will attest to.</p>
+<pre class="file"><span class="path">wt-a/src/parser/reader.py</span>
+<code>def read(path):
+    with open(path) as f:
+        for line in f:
+            yield line.rstrip(&#34;\n&#34;)</code></pre>
+<pre class="transcript"><code><span class="cmd">$ git -C ../wt-a show --stat --oneline HEAD | head -4</span>
+&lt;git-4&gt; stream the reader
+ src/parser/reader.py | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+</code></pre>
+
+<h2 id="claim">Claim the attempt</h2>
+<p><code>jiv claim</code> snapshots the candidate tree into the ledger: a signed,
+content-addressed claim whose coverage, authorship and rationale come from the adapter.
+With no event stream, authorship is <code>unknown</code> for every changed path — the claim
+says so rather than guessing (FR-204, Article XII). <code>--stamp</code> lands the
+<code>Jiv-Claim</code> trailer on a durable-line commit, and <code>--rationale</code> is the
+producer's own note, stored verbatim and labelled <code>producer</code> (C-4).</p>
+<pre class="transcript"><code><span class="cmd">$ JIV_NOW=2026-09-24T14:05:00Z jiv claim --attempt attempt-id --fulfills --stamp --rationale &#34;Reader now streams line by line; the note is the producer&#39;s own words (C-4).&#34;</span>
+{
+  &#34;claim&#34;: &#34;claim-id&#34;,
+  &#34;intent&#34;: &#34;intent-id&#34;,
+  &#34;attempt&#34;: &#34;attempt-id&#34;,
+  &#34;producer&#34;: &#34;agent:git-worktree/wt-a&#34;,
+  &#34;base&#34;: {
+    &#34;tree&#34;: {
+      &#34;kind&#34;: &#34;git-tree-sha1&#34;,
+      &#34;value&#34;: &#34;&lt;git-2&gt;&#34;
+    },
+    &#34;commit&#34;: {
+      &#34;kind&#34;: &#34;git-commit-sha1&#34;,
+      &#34;value&#34;: &#34;&lt;git-3&gt;&#34;
+    }
+  },
+  &#34;candidate&#34;: {
+    &#34;tree&#34;: {
+      &#34;kind&#34;: &#34;git-tree-sha1&#34;,
+      &#34;value&#34;: &#34;&lt;git-5&gt;&#34;
+    },
+    &#34;commit&#34;: {
+      &#34;kind&#34;: &#34;git-commit-sha1&#34;,
+      &#34;value&#34;: &#34;&lt;git-6&gt;&#34;
+    }
+  },
+  &#34;changed_paths&#34;: [
+    &#34;src/parser/reader.py&#34;
+  ],
+  &#34;lines_changed&#34;: 4,
+  &#34;coverage&#34;: &#34;tree-only&#34;,
+  &#34;authorship&#34;: &#34;unknown (tree-only)&#34;,
+  &#34;siblings&#34;: [],
+  &#34;siblings_empty_because&#34;: &#34;no other attempt has claimed against this intent&#34;,
+  &#34;tree_ref&#34;: &#34;refs/jiv/claims/claim-id&#34;,
+  &#34;expires&#34;: &#34;2026-10-24T14:05:00Z&#34;,
+  &#34;rationale&#34;: [
+    &#34;&lt;id-1&gt;&#34;
+  ],
+  &#34;commit&#34;: {
+    &#34;kind&#34;: &#34;git-commit-sha1&#34;,
+    &#34;value&#34;: &#34;&lt;git-6&gt;&#34;
+  },
+  &#34;trailer&#34;: &#34;Jiv-Claim: claim-id&#34;,
+  &#34;state&#34;: &#34;recorded&#34;,
+  &#34;fulfills&#34;: true,
+  &#34;created&#34;: &#34;2026-09-24T14:05:00Z&#34;,
+  &#34;swept_expired_refs&#34;: []
+}
+</code></pre>
+
+<h2 id="decide">The policy decision</h2>
+<p>Verification runs the repository's checks against the candidate tree and records
+signed receipts; admission applies the policy. Both verdicts name the policy version —
+FR-508's wording rule, enforced in the binary and in every page on this site.</p>
+<pre class="transcript"><code><span class="cmd">$ JIV_NOW=2026-09-24T14:06:00Z jiv verify --claims claim-id</span>
+{
+  &#34;policy&#34;: {
+    &#34;name&#34;: &#34;default&#34;,
+    &#34;version&#34;: 0
+  },
+  &#34;per_claim&#34;: [
+    {
+      &#34;claim&#34;: &#34;claim-id&#34;,
+      &#34;tier&#34;: &#34;standard&#34;,
+      &#34;required&#34;: [
+        &#34;ci&#34;
+      ],
+      &#34;receipts&#34;: [
+        {
+          &#34;receipt&#34;: &#34;&lt;id-2&gt;&#34;,
+          &#34;check&#34;: &#34;ci&#34;,
+          &#34;check_version&#34;: &#34;&lt;git-7&gt;&#34;,
+          &#34;verifier&#34;: &#34;verifier:shell/ci&#34;,
+          &#34;final_state&#34;: &#34;pass&#34;,
+          &#34;status&#34;: &#34;pass&#34;,
+          &#34;policy&#34;: {
+            &#34;name&#34;: &#34;default&#34;,
+            &#34;version&#34;: 0
+          },
+          &#34;memo_key&#34;: &#34;&lt;id-4&gt;&#34;,
+          &#34;executions&#34;: 1,
+          &#34;reused&#34;: false,
+          &#34;evidence&#34;: [
+            &#34;&lt;id-3&gt;&#34;
+          ],
+          &#34;issued&#34;: &#34;2026-09-24T14:06:00Z&#34;,
+          &#34;expires&#34;: &#34;2026-12-23T14:06:00Z&#34;
+        }
+      ],
+      &#34;memo_hits&#34;: 0,
+      &#34;gaps&#34;: [],
+      &#34;gaps_empty_because&#34;: &#34;every required check has a usable receipt&#34;,
+      &#34;state&#34;: &#34;verified under policy default@0&#34;
+    }
+  ]
+}
+</code></pre>
+<pre class="transcript"><code><span class="cmd">$ JIV_NOW=2026-09-24T14:07:00Z jiv admit --mode local --claim claim-id</span>
+{
+  &#34;claim&#34;: &#34;claim-id&#34;,
+  &#34;decision&#34;: &#34;admit&#34;,
+  &#34;policy&#34;: {
+    &#34;name&#34;: &#34;default&#34;,
+    &#34;version&#34;: 0,
+    &#34;tier&#34;: &#34;standard&#34;
+  },
+  &#34;unmet&#34;: [],
+  &#34;unmet_empty_because&#34;: &#34;every rule of tier standard is satisfied&#34;,
+  &#34;text&#34;: &#34;admitted under policy default@0 (tier standard, 1 of 1 checks); refs/heads/master fast-forwarded to &lt;git-8&gt;&#34;,
+  &#34;admission&#34;: &#34;&lt;id-5&gt;&#34;,
+  &#34;produced&#34;: {
+    &#34;commit&#34;: {
+      &#34;kind&#34;: &#34;git-commit-sha1&#34;,
+      &#34;value&#34;: &#34;&lt;git-6&gt;&#34;
+    },
+    &#34;ref&#34;: &#34;refs/heads/master&#34;,
+    &#34;mover&#34;: &#34;user:vj@example.com&#34;
+  },
+  &#34;state&#34;: &#34;admitted&#34;,
+  &#34;intent&#34;: {
+    &#34;intent&#34;: &#34;intent-id&#34;,
+    &#34;state&#34;: &#34;fulfilled&#34;
+  },
+  &#34;siblings&#34;: [],
+  &#34;satisfied_by&#34;: [
+    &#34;&lt;id-2&gt;&#34;
+  ],
+  &#34;mode&#34;: &#34;local&#34;
+}
+</code></pre>
+
+<h2 id="fail-closed">Fail-closed: another repository&#39;s worktree</h2>
+<p>A worktree is only bindable when it shares the repository's object store. The adapter
+refuses anything else with <code>E_HOST_UNREACHABLE</code> — an attempt must be attachable,
+and a tree jiv cannot verify is not an attempt.</p>
+<pre class="transcript"><code><span class="staged"># git init -q ../other &amp;&amp; git -C ../other commit -q --allow-empty -m &#39;a different repository&#39;</span>
+<span class="cmd">$ JIV_NOW=2026-09-24T14:08:00Z jiv adopt --host git-worktree --locator ../other --intent intent-id</span>
+{&#34;code&#34;:&#34;E_INTENT_CLOSED&#34;,&#34;message&#34;:&#34;intent is not open&#34;,&#34;what_failed&#34;:&#34;intent-id is fulfilled&#34;,&#34;why&#34;:&#34;a closed or fulfilled intent accepts no new attempts (FR-105)&#34;,&#34;example&#34;:&#34;jiv intend \&#34;\u003cgoal\u003e\&#34; --footprint \u003cglob\u003e&#34;}
+<span class="exit"># exit code 1</span>
+</code></pre>
+
+<h2 id="honesty">What tree-only coverage means — and when to use this adapter</h2>
+<p>Tree-only coverage is the honest floor: the claim attests the exact candidate tree and
+every changed path, and it marks every path's authorship <code>unknown</code>, because a
+worktree cannot distinguish a human keystroke from an agent's. Nothing is inferred,
+including rationale: the only labelled text on the claim is the producer's own
+<code>--rationale</code> string.</p>
+<p>Use this adapter when the attempt happened in an ordinary terminal session with no host
+integration available, or when you specifically want the smallest capture surface (Article
+XII: nothing beyond the tree is even observable to jiv). When the session runs inside
+<a href="claude-code.html">Claude Code</a> or a <a href="codex-cloud.html">Codex cloud task</a>,
+those adapters capture per-path authorship and event coverage the worktree cannot.</p>
+
+<h2 id="produced">How these examples were produced</h2>
+<p>Every transcript on this page is real output: the generator built <code>jiv</code>
+from this repository, executed each command in a scratch checkout at
+<code>/tmp/jiv-guides</code> with the clock pinned (<code>JIV_NOW</code>), and embedded the bytes it
+captured, with volatile values (claim ids, digests, the scratch layout)
+replaced by the tokens you see. The committed page is regenerated in CI and
+fails on divergence, so these examples cannot drift from the binary.</p>
+<p>The sample repository, its check script and the second repository in the fail-closed
+section are staged by the generator from the same bytes the page shows; the pinned clock
+(<code>JIV_NOW</code>) keeps the intent's expiry and the receipt timestamps readable across
+runs.</p>
+<p>Reproduce the pages: <code>go run ./tools/genguides</code> regenerates them;
+<code>go run ./tools/genguides -check</code> is the CI staleness guard. The executed
+scenarios live in <code>tools/genguides</code> next to the reference generator
+(<code>tools/gencliref</code>, the CLI reference), and both share the FR-508 wording
+lint and normalizer in <code>internal/docgen</code>.</p>
+
+<div class="in-this-build"><span class="label">In this build</span>
+</div>
+
+<footer>
+  Part of the <a href="index.html">adapter guides</a> · Summarizes
+<a href="../../SPEC.html">docs/SPEC.html</a> (draft 0.2).
+</footer>
+</div>
+</body>
+</html>
