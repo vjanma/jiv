@@ -46,6 +46,11 @@ type Repo struct {
 	// token is presented (the local single-user mode). When set, every
 	// graph append is authorized through it.
 	Verifier *identity.Verifier
+	// Revocations is the ledger-backed token-revocation list (WS3.3): the
+	// audit records with action token-revoke, distributed with the ledger
+	// itself. Set on every open — reads (why) consult it too, not just the
+	// write path.
+	Revocations identity.RevocationLookup
 }
 
 // Principal is the human identity the process runs as.
@@ -303,6 +308,17 @@ func Open(dir string) (*Repo, error) {
 		r.Ledger.Close() //nolint:errcheck // already failing
 		return nil, err
 	}
+	// The token-revocation list rides the ledger (WS3.3, contract §5): it
+	// is loaded on every open, whether or not a token is presented — the
+	// write path refuses revoked pairs and why displays them (spec edge
+	// case). A ledger whose revocation records are unreadable is
+	// corruption; refuse it (NFR-02).
+	revocations, err := identity.LedgerRevocations(context.Background(), r.Ledger)
+	if err != nil {
+		r.Ledger.Close() //nolint:errcheck // already failing
+		return nil, err
+	}
+	r.Revocations = revocations
 	var authorize func(*graph.Node) error
 	if len(envelope) > 0 {
 		pr, err := identity.LoadPrincipals(filepath.Join(r.JivDir, "principals.json"))
@@ -315,7 +331,7 @@ func Open(dir string) (*Repo, error) {
 			r.Ledger.Close() //nolint:errcheck // already failing
 			return nil, err
 		}
-		v, err := identity.NewVerifier(envelope, r.Keys, true, pr, ag, r.Now, nil)
+		v, err := identity.NewVerifier(envelope, r.Keys, true, pr, ag, r.Now, r.Revocations)
 		if err != nil {
 			r.Ledger.Close() //nolint:errcheck // already failing
 			return nil, err
