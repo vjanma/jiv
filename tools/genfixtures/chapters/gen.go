@@ -76,6 +76,16 @@ func writeCanon(b *bytes.Buffer, v any) {
 			writeCanon(b, e)
 		}
 		b.WriteByte(']')
+	case []int:
+		// Authorship hunk ranges (claim-v0: a 2-integer line range).
+		b.WriteByte('[')
+		for i, e := range x {
+			if i > 0 {
+				b.WriteByte(',')
+			}
+			writeCanon(b, e)
+		}
+		b.WriteByte(']')
 	case M:
 		keys := make([]string, 0, len(x))
 		for k := range x {
