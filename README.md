@@ -6,7 +6,7 @@ The specification is [docs/SPEC.html](docs/SPEC.html) (v0, draft 0.2). This buil
 
 ## Build
 
-Go 1.22 or later and a `git` binary on the path. No cgo.
+Go 1.26 or later and a `git` binary on the path. No cgo.
 
 ```bash
 go build -o bin/jiv ./cmd/jiv
