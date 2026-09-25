@@ -65,7 +65,7 @@ type AgentRegistration struct {
 
 // AgentRegistry is .jiv/agents.json.
 type AgentRegistry struct {
-	Version int                  `json:"version"`
+	Version int                 `json:"version"`
 	Agents  []AgentRegistration `json:"agents"`
 }
 

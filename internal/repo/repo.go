@@ -308,17 +308,12 @@ func Open(dir string) (*Repo, error) {
 		r.Ledger.Close() //nolint:errcheck // already failing
 		return nil, err
 	}
-	// The token-revocation list rides the ledger (WS3.3, contract §5): it
-	// is loaded on every open, whether or not a token is presented — the
-	// write path refuses revoked pairs and why displays them (spec edge
-	// case). A ledger whose revocation records are unreadable is
-	// corruption; refuse it (NFR-02).
-	revocations, err := identity.LedgerRevocations(context.Background(), r.Ledger)
-	if err != nil {
-		r.Ledger.Close() //nolint:errcheck // already failing
-		return nil, err
-	}
-	r.Revocations = revocations
+	// The token-revocation list rides the ledger (WS3.3, contract §5):
+	// every verifier reads it live per write — a revocation recorded
+	// while this process runs governs its later writes, and why displays
+	// revoked signers (spec edge case). A ledger whose revocation records
+	// cannot be read fails closed at first use (NFR-02).
+	r.Revocations = identity.LiveRevocations(r.Ledger)
 	var authorize func(*graph.Node) error
 	if len(envelope) > 0 {
 		pr, err := identity.LoadPrincipals(filepath.Join(r.JivDir, "principals.json"))

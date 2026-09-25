@@ -27,7 +27,7 @@ const revAgent = "agent:claude-code/run-42"
 func writeTokenRevocation(t *testing.T, g *graph.Graph, s sign.Signer, principal, agentID, at, reason string) string {
 	t.Helper()
 	n, err := g.Write(context.Background(), s, "audit",
-		[]map[string]any{graph.SubjectOf("token", digest.SHA256([]byte("token:" + agentID)))},
+		[]map[string]any{graph.SubjectOf("token", digest.SHA256([]byte("token:"+agentID)))},
 		map[string]any{
 			"caller":   principal,
 			"target":   "token:" + agentID,
@@ -91,7 +91,11 @@ func TestTokenRevocationsFromLedger(t *testing.T) {
 	if len(recs) != 3 {
 		t.Fatalf("got %d revocation records, want 3: %+v", len(recs), recs)
 	}
-	want := []struct{ agent, reason string; at time.Time; node string }{
+	want := []struct {
+		agent, reason string
+		at            time.Time
+		node          string
+	}{
 		{revAgent, "session ended", t0.Add(time.Minute), idA1},
 		{revAgent, "re-issued in error", t0.Add(2 * time.Minute), idA2},
 		{other, "offboarded", t0.Add(3 * time.Minute), idB},
@@ -107,11 +111,10 @@ func TestTokenRevocationsFromLedger(t *testing.T) {
 	}
 
 	// The lookup the verifier consumes: the earliest revocation governs —
-	// once revoked, the token is revoked from that instant on.
-	lookup, err := LedgerRevocations(context.Background(), store)
-	if err != nil {
-		t.Fatal(err)
-	}
+	// once revoked, the token is revoked from that instant on. The live
+	// lookup re-reads the ledger per call (contract §5 decides per write,
+	// not per open).
+	lookup := LiveRevocations(store)
 	rec, ok := lookup(testPrincipal, revAgent)
 	if !ok {
 		t.Fatal("the revoked pair is not reported revoked")
@@ -132,16 +135,13 @@ func TestTokenRevocationsFromLedger(t *testing.T) {
 }
 
 // An empty ledger yields a lookup that revokes nothing.
-func TestLedgerRevocationsEmptyLedger(t *testing.T) {
+func TestLiveRevocationsEmptyLedger(t *testing.T) {
 	store, _, _ := revocationGraph(t)
 	recs, err := TokenRevocations(context.Background(), store)
 	if err != nil || len(recs) != 0 {
 		t.Fatalf("empty ledger: %d records, err %v", len(recs), err)
 	}
-	lookup, err := LedgerRevocations(context.Background(), store)
-	if err != nil {
-		t.Fatal(err)
-	}
+	lookup := LiveRevocations(store)
 	if _, ok := lookup(testPrincipal, revAgent); ok {
 		t.Fatal("an empty ledger revoked a token")
 	}
@@ -156,10 +156,7 @@ func TestVerifierRefusesWithLedgerRevocations(t *testing.T) {
 	pr, ag := openPrincipalsAll(t)
 	store, g, s := revocationGraph(t)
 	writeTokenRevocation(t, g, s, testPrincipal, revAgent, t0.Add(30*time.Minute).Format(time.RFC3339), "session ended")
-	lookup, err := LedgerRevocations(context.Background(), store)
-	if err != nil {
-		t.Fatal(err)
-	}
+	lookup := LiveRevocations(store)
 	clock := t0.Add(time.Minute)
 	v := verifierFor(t, ks, fullScope(), pr, ag, func() time.Time { return clock }, lookup)
 	if err := v.AuthorizeNode(intentNode()); err != nil {

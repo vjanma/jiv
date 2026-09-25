@@ -61,28 +61,49 @@ func TokenRevocations(ctx context.Context, store ledger.Store) ([]RevocationReco
 	return recs, nil
 }
 
-// LedgerRevocations builds the RevocationLookup the write-path verifier
-// consults: the earliest revocation record for a pair governs — once
-// revoked, the token is revoked from that instant on (contract §5).
-func LedgerRevocations(ctx context.Context, store ledger.Store) (RevocationLookup, error) {
+// SignerRevocation returns the governing revocation record for one
+// principal+agent pair — the earliest recorded (contract §5: once
+// revoked, the token is revoked from that instant on) — or nil when the
+// pair is not revoked.
+func SignerRevocation(ctx context.Context, store ledger.Store, principal, agentID string) (*RevocationRecord, error) {
 	recs, err := TokenRevocations(ctx, store)
 	if err != nil {
 		return nil, err
 	}
-	earliest := map[string]RevocationRecord{}
-	for _, r := range recs {
-		key := r.Principal + " " + r.AgentID
-		if cur, ok := earliest[key]; !ok || r.RevokedAt.Before(cur.RevokedAt) {
-			earliest[key] = r
+	var out *RevocationRecord
+	for i := range recs {
+		r := recs[i]
+		if r.Principal != principal || r.AgentID != agentID {
+			continue
+		}
+		if out == nil || r.RevokedAt.Before(out.RevokedAt) {
+			out = &r
 		}
 	}
+	return out, nil
+}
+
+// LiveRevocations is a RevocationLookup that re-reads the ledger on
+// every call: a revocation recorded while this process runs governs its
+// later writes (contract §5 decides per write, not per open). A ledger
+// whose revocation records cannot be read fails closed (NFR-02): the
+// lookup reports the pair revoked with a zero time, which every
+// verifier clock is after.
+func LiveRevocations(store ledger.Store) RevocationLookup {
 	return func(principal, agentID string) (*RevocationRecord, bool) {
-		r, ok := earliest[principal+" "+agentID]
-		if !ok {
+		rec, err := SignerRevocation(context.Background(), store, principal, agentID)
+		if err != nil {
+			return &RevocationRecord{
+				Principal: principal,
+				AgentID:   agentID,
+				Reason:    "the ledger's revocation records are unreadable; refusing writes (NFR-02)",
+			}, true
+		}
+		if rec == nil {
 			return nil, false
 		}
-		return &r, true
-	}, nil
+		return rec, true
+	}
 }
 
 func stringAt(pred map[string]any, key string) string {

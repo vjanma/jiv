@@ -48,8 +48,8 @@ func Identity() []fixture {
 			"The signing identity is revoked after admission (EC-8): the admission stands and its signature stays valid, while why names the revocation with its time.",
 			nil,
 			M{"ok": true, "record": "chain",
-				"fields":   M{"signer_revoked.revoked_at": t5, "signer_revoked.agent_id": producerA},
-				"contains": []string{"signer revoked after admission"},
+				"fields":    M{"signer_revoked.revoked_at": t5, "signer_revoked.agent_id": producerA},
+				"contains":  []string{"signer revoked after admission"},
 				"chain_min": 5, "audit": true},
 			nil)
 		f.Type = "verb"

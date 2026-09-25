@@ -26,7 +26,7 @@ func revokeTokenFor(t *testing.T, h *harness, principal, agentID string, revoked
 		t.Fatal(err)
 	}
 	n, err := h.repo.Graph.Write(context.Background(), signer, "audit",
-		[]map[string]any{graph.SubjectOf("token", digest.SHA256([]byte("token:" + agentID)))},
+		[]map[string]any{graph.SubjectOf("token", digest.SHA256([]byte("token:"+agentID)))},
 		map[string]any{
 			"caller":   principal,
 			"target":   "token:" + agentID,

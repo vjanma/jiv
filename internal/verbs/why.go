@@ -14,6 +14,7 @@ import (
 	"jiv.dev/jiv/internal/errs"
 	"jiv.dev/jiv/internal/gitstore"
 	"jiv.dev/jiv/internal/graph"
+	"jiv.dev/jiv/internal/identity"
 	"jiv.dev/jiv/internal/repo"
 )
 
@@ -40,8 +41,8 @@ type WhyOut struct {
 	// the signature stands (Article V); the token cannot write again.
 	SignerRevoked *SignerRevokedOut `json:"signer_revoked,omitempty"`
 	Warnings      []string          `json:"warnings,omitempty"`
-	Audit      string         `json:"audit"`
-	Chain      []string       `json:"chain,omitempty"`
+	Audit         string            `json:"audit"`
+	Chain         []string          `json:"chain,omitempty"`
 }
 
 // ResolvedOut says how the target was resolved.
@@ -126,15 +127,16 @@ type SignerRevokedOut struct {
 // displaySignerRevoked consults the ledger-backed revocation list for the
 // claim's signing pair and words the display by when the revocation
 // happened relative to the records (contract §5, including the
-// stale-view anomaly). Ledger times are RFC 3339 UTC, so the string
-// comparison is chronological.
-func displaySignerRevoked(r *repo.Repo, cs *ClaimSummary, adm *graph.Node) (*SignerRevokedOut, string, bool) {
-	if r.Revocations == nil {
-		return nil, "", false
+// stale-view anomaly). The read is live — a revocation recorded after
+// this query's repo opened still displays. Ledger times are RFC 3339
+// UTC, so the string comparison is chronological.
+func displaySignerRevoked(ctx context.Context, r *repo.Repo, cs *ClaimSummary, adm *graph.Node) (*SignerRevokedOut, string, bool, error) {
+	rec, err := identity.SignerRevocation(ctx, r.Ledger, cs.Principal, cs.Producer)
+	if err != nil {
+		return nil, "", false, err
 	}
-	rec, ok := r.Revocations(cs.Principal, cs.Producer)
-	if !ok {
-		return nil, "", false
+	if rec == nil {
+		return nil, "", false, nil
 	}
 	revokedAt := rec.RevokedAt.UTC().Format(time.RFC3339)
 	var note string
@@ -153,7 +155,7 @@ func displaySignerRevoked(r *repo.Repo, cs *ClaimSummary, adm *graph.Node) (*Sig
 		Reason:    rec.Reason,
 		Record:    rec.Node,
 		Note:      note,
-	}, rec.Node, true
+	}, rec.Node, true, nil
 }
 
 // ---- per-node authorization and redaction (FR-703) ----
@@ -424,7 +426,11 @@ func runWhy(c *action.Call, in WhyIn) (WhyOut, error) {
 	// V) while the revocation rides the walked chain (FR-701). Redacted
 	// positions say nothing about the signer (FR-703).
 	if claimVisible {
-		if sr, recNode, revoked := displaySignerRevoked(r, cs, adm); revoked {
+		sr, recNode, revoked, err := displaySignerRevoked(ctx, r, cs, adm)
+		if err != nil {
+			return WhyOut{}, err
+		}
+		if revoked {
 			visited = append(visited, recNode)
 			out.SignerRevoked = sr
 			out.Warnings = append(out.Warnings, "signer revoked after signing ("+cs.Principal+" / "+cs.Producer+" at "+sr.RevokedAt+"); the recorded signature and any admission stand (Article V)")

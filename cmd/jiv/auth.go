@@ -18,19 +18,32 @@ import (
 	"jiv.dev/jiv/internal/repo"
 )
 
-// runAuth is the auth bootstrap family (like init): `jiv auth login`
-// exchanges a human OIDC session for a scoped, per-run agent token
-// (WS3.2, FR-301; contracts/identity/tokens.md). It is not one of the
+// runAuth is the auth bootstrap family (like init). It is not one of the
 // eight agent-facing verbs (Article X), and it never presents a token:
-// the mint cannot require the thing it creates.
+// the bootstrap commands cannot require the thing they create.
 func runAuth(args []string, stdout, stderr io.Writer, human bool) int {
-	if len(args) == 0 || args[0] != "login" {
-		return fail(stdout, human, errs.New("E_SCHEMA", "unknown auth command", strings.Join(args, " "),
-			"auth currently exposes exactly one command, login: exchange an OIDC session for a scoped agent token",
+	if len(args) == 0 {
+		return fail(stdout, human, errs.New("E_SCHEMA", "unknown auth command", "",
+			"auth exposes login (exchange an OIDC session for a scoped agent token, WS3.2) and revoke (revoke one principal's agent pair, WS3.3)",
 			"jiv auth login --issuer https://accounts.example.com --agent agent:claude-code/run-1 --scope '[...]'"))
 	}
+	switch args[0] {
+	case "login":
+		return runAuthLogin(args[1:], stdout, stderr, human)
+	case "revoke":
+		return runAuthRevoke(args[1:], stdout, stderr, human)
+	default:
+		return fail(stdout, human, errs.New("E_SCHEMA", "unknown auth command", strings.Join(args, " "),
+			"auth exposes login (exchange an OIDC session for a scoped agent token, WS3.2) and revoke (revoke one principal's agent pair, WS3.3)",
+			"jiv auth login --issuer https://accounts.example.com --agent agent:claude-code/run-1 --scope '[...]'"))
+	}
+}
+
+// runAuthLogin exchanges a human OIDC session for a scoped, per-run agent
+// token (WS3.2, FR-301; contracts/identity/tokens.md).
+func runAuthLogin(args []string, stdout, stderr io.Writer, human bool) int {
 	flags := map[string]string{}
-	for i := 1; i < len(args); i++ {
+	for i := 0; i < len(args); i++ {
 		key, val, hasVal := strings.Cut(strings.TrimPrefix(args[i], "--"), "=")
 		if !hasVal {
 			if i+1 >= len(args) {
@@ -182,4 +195,89 @@ func parseScope(scopeRaw, scopeFile string) ([]identity.ScopeGrant, error) {
 			`--scope '[{"verb":"intend","path":"src/**"},{"verb":"claim","path":"src/**"}]'`)
 	}
 	return scope, nil
+}
+
+// runAuthRevoke revokes one principal's agent token pair (WS3.3, T-52,
+// contract §5): a signed audit record with action token-revoke, appended
+// in the bootstrap context like the mint — no token gates the write that
+// takes a token away. The revocation list rides the ledger, so every
+// verifier that opens the repository sees it; a signature made before
+// the revocation stays valid and why displays it (spec edge case).
+func runAuthRevoke(args []string, stdout, stderr io.Writer, human bool) int {
+	flags := map[string]string{}
+	for i := 0; i < len(args); i++ {
+		key, val, hasVal := strings.Cut(strings.TrimPrefix(args[i], "--"), "=")
+		if !hasVal {
+			if i+1 >= len(args) {
+				return fail(stdout, human, errs.New("E_SCHEMA", "--"+key+" needs a value", args[i],
+					"auth revoke takes --agent and --reason",
+					"jiv auth revoke --agent agent:claude-code/run-1 --reason 'session ended'"))
+			}
+			val = args[i+1]
+			i++
+		}
+		switch key {
+		case "agent", "reason":
+			flags[key] = val
+		default:
+			return fail(stdout, human, errs.New("E_SCHEMA", "unknown flag for auth revoke", "--"+key,
+				"auth revoke takes --agent and --reason",
+				"jiv auth revoke --agent agent:claude-code/run-1 --reason 'session ended'"))
+		}
+	}
+	agentID := flags["agent"]
+	if agentID == "" {
+		return fail(stdout, human, errs.New("E_SCHEMA", "--agent names the pair to revoke", "--agent is empty",
+			"revocation is per principal+agent pair (contract §5): the token minted for that pair stops authorizing writes; --agent takes the agent: id",
+			"jiv auth revoke --agent agent:claude-code/run-1 --reason 'session ended'"))
+	}
+	if !strings.HasPrefix(agentID, "agent:") {
+		return fail(stdout, human, errs.New("E_SCHEMA", "--agent takes an agent: id", agentID,
+			"the revocation names the token pair's agent identity, which is always agent:<host>/<run>",
+			"jiv auth revoke --agent agent:claude-code/run-1 --reason 'session ended'"))
+	}
+	reason := flags["reason"]
+	if reason == "" {
+		return fail(stdout, human, errs.New("E_SCHEMA", "--reason is required", "--reason is empty",
+			"the revocation is audit state other verifiers read; a revocation without a reason cannot be audited",
+			"jiv auth revoke --agent agent:claude-code/run-1 --reason 'session ended'"))
+	}
+	r, err := repo.OpenBootstrap(".")
+	if err != nil {
+		return fail(stdout, human, err)
+	}
+	defer func() { _ = r.Close() }()
+	signer, err := r.Signer(r.Principal())
+	if err != nil {
+		return fail(stdout, human, err)
+	}
+	revokedAt := r.NowString()
+	n, err := r.Graph.Write(context.Background(), signer, "audit",
+		[]map[string]any{graph.SubjectOf("token", digest.SHA256([]byte("token:"+agentID)))},
+		map[string]any{
+			"caller":   r.Principal(),
+			"target":   "token:" + agentID,
+			"nodes":    []any{},
+			"at":       revokedAt,
+			"result":   digest.SHA256([]byte("token-revocation " + r.Principal() + " " + agentID)),
+			"action":   "token-revoke",
+			"identity": map[string]any{"principal": r.Principal(), "agent": agentID},
+			"detail":   reason,
+		})
+	if err != nil {
+		return fail(stdout, human, err)
+	}
+	b, err := json.Marshal(map[string]any{
+		"principal":  r.Principal(),
+		"agent_id":   agentID,
+		"revoked_at": revokedAt,
+		"reason":     reason,
+		"revocation": n.ID,
+		"note":       "writes attempted by this token pair after the revocation time are refused with E_TOKEN_REVOKED; signatures made before it stay valid and display in why (spec edge case)",
+	})
+	if err != nil {
+		return fail(stdout, human, errs.Internal(err))
+	}
+	emit(stdout, human, b)
+	return 0
 }
