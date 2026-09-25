@@ -40,6 +40,11 @@ var extraReqs = map[string][]string{
 	"valid-lease":                 {"FR-103"},
 	"valid-revocation":            {"FR-603"},
 	"valid-supersedes":            {"FR-306"},
+	// valid-claim is also the NFR-04 instrument: the corpus generator is a
+	// second implementation (no jiv internals, own canonical encoder,
+	// seeded keys), so its claim-v0 fixture accepted by the binary under
+	// test is one implementation producing and another verifying.
+	"valid-claim": {"NFR-04"},
 }
 
 // Design builds the design chapter's fixtures: the G-invariant corpus
