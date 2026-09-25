@@ -115,6 +115,23 @@ type CompareInput = verbs.CompareIn
 // CompareOutput is the aligned comparison (FR-704).
 type CompareOutput = verbs.CompareOut
 
+// CompareClaimOut is one claim's side of [CompareOutput]: paths, entities,
+// receipt states by check id, cost and rationale. Part of the frozen
+// CompareOut surface — SDK consumers decode the element type too.
+type CompareClaimOut = verbs.CompareClaimOut
+
+// EntityOut is one line-level entity: a changed line range in the candidate
+// tree, as the tree diff reports it.
+type EntityOut = verbs.EntityOut
+
+// RationaleOut is one rationale entry exactly as the claim records it (C-4):
+// kind carries the assertion label, source names who supplied it, blob
+// points at the producer's own bytes.
+type RationaleOut = verbs.RationaleOut
+
+// BlobRef is a digest pointer into the content-addressed blob space.
+type BlobRef = verbs.BlobRef
+
 // ---- admit (FR-503..508) ----
 
 // AdmitInput is the input of [Client.Admit]: the claim, the mode (local in

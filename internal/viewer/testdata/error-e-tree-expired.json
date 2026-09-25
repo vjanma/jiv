@@ -1,0 +1,7 @@
+{
+  "code": "E_TREE_EXPIRED",
+  "message": "the claim's candidate tree is no longer in the content store",
+  "what_failed": "sha256:5105510551055105510551055105510551055105510551055105510551055105 needs the candidate tree b0b5b0b5b0b5b0b5b0b5b0b5b0b5b0b5b0b5b0b5",
+  "why": "its claim ref expired or was swept; the claim record still exists and why answers from it",
+  "example": "jiv why sha256:5105510551055105510551055105510551055105510551055105510551055105"
+}

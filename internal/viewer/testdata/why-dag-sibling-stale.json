@@ -1,0 +1,40 @@
+{
+  "record": "chain",
+  "target": "sha256:57a157a157a157a157a157a157a157a157a157a157a157a157a157a157a157a1",
+  "resolved": {
+    "claim": "sha256:57a157a157a157a157a157a157a157a157a157a157a157a157a157a157a157a1"
+  },
+  "claim": {
+    "claim": "sha256:57a157a157a157a157a157a157a157a157a157a157a157a157a157a157a157a1",
+    "state": "stale",
+    "producer": "agent:claude-code",
+    "principal": "human:vj",
+    "host": "git-worktree:/srv/checkout-2",
+    "base": { "tree": { "kind": "git-tree-sha1", "value": "0ba5ed1e0ba5ed1e0ba5ed1e0ba5ed1e0ba5ed1e" } },
+    "candidate": { "tree": { "kind": "git-tree-sha1", "value": "dada1234dada1234dada1234dada1234dada1234" } },
+    "changed_paths": ["src/parser/reader.py"],
+    "coverage": "tree-only",
+    "rationale": [],
+    "fulfills": false,
+    "created": "2026-09-24T09:15:00Z"
+  },
+  "intent": {
+    "intent": "sha256:1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e",
+    "goal": "Stream-parse large CSV inputs without loading the whole file",
+    "footprint": ["src/parser/**"],
+    "external": [],
+    "principal": "human:vj",
+    "state": "fulfilled",
+    "created": "2026-09-24T09:00:00Z"
+  },
+  "receipts": [],
+  "receipts_empty_because": "no receipt attests this claim; run jiv verify sha256:57a157a157a157a157a157a157a157a157a157a157a157a157a157a157a157a1",
+  "siblings": [
+    { "claim": "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1", "state": "admitted" }
+  ],
+  "audit": "sha256:4ad3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3",
+  "chain": [
+    "sha256:57a157a157a157a157a157a157a157a157a157a157a157a157a157a157a157a1",
+    "sha256:1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e"
+  ]
+}

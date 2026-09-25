@@ -1,8 +1,8 @@
 {
   "record": "chain",
-  "target": "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1",
+  "target": "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1",
   "resolved": {
-    "claim": "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"
+    "claim": "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"
   },
   "admission": {
     "admission": "sha256:ad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1a",
@@ -13,7 +13,7 @@
     "created": "2026-09-24T09:41:00Z"
   },
   "claim": {
-    "claim": "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1",
+    "claim": "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1",
     "state": "admitted",
     "producer": "agent:claude-code",
     "principal": "human:vj",
