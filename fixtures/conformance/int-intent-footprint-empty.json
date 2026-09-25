@@ -1,0 +1,32 @@
+{
+  "name": "int-intent-footprint-empty",
+  "description": "Intending with no footprint is refused with E_FOOTPRINT_EMPTY at the verb layer: the registry cannot answer who else is in no paths (FR-101, FR-102). The envelope layer rejects the same node with E_SCHEMA — the verb's teaching error is the finer refusal.",
+  "type": "verb",
+  "requirements": [
+    "FR-101",
+    "FR-102"
+  ],
+  "invariants": null,
+  "expect": {
+    "error": "E_FOOTPRINT_EMPTY",
+    "ok": false
+  },
+  "keys": {
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "a353ca9f1490b3419ec34f0e09287ea8fa56774c"
+  },
+  "ledger": null,
+  "class": "adversarial",
+  "invocation": {
+    "caller": "user:fixture@jiv.dev",
+    "in": {
+      "footprint": [],
+      "goal": "unscoped work"
+    },
+    "verb": "intend"
+  }
+}

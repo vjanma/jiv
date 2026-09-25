@@ -1,0 +1,43 @@
+{
+  "name": "int-adopt-host-codex-cloud",
+  "description": "Adopting the codex-cloud host is refused with E_HOST_UNREACHABLE in a conformance environment — the vendor task surface (T-61) is unreachable without its endpoint; conformant builds surface the same refusal rather than guessing a base tree (FR-202).",
+  "type": "verb",
+  "requirements": [
+    "FR-202"
+  ],
+  "invariants": null,
+  "expect": {
+    "error": "E_HOST_UNREACHABLE",
+    "ok": false
+  },
+  "keys": {
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "a353ca9f1490b3419ec34f0e09287ea8fa56774c"
+  },
+  "ledger": [
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzcmMvKioiXSwiZ29hbCI6ImNsb3VkLXNpZGUgcmVmYWN0b3IiLCJwcmV2IjpudWxsLCJwcmluY2lwYWwiOiJ1c2VyOmZpeHR1cmVAaml2LmRldiJ9LCJwcmVkaWNhdGVUeXBlIjoiaHR0cHM6Ly9qaXYuZGV2L2ludGVudC92MCIsInN1YmplY3QiOlt7ImRpZ2VzdCI6eyJzaGEyNTYiOiI4N2I1MTMzMDUzMTE2YzBiYjE4NGE1ODliZmI3MjEyMGViYTQ4MzEwMWJhOTUyNzZlZjY5MTA4YWI2YjhjOWY4In0sIm5hbWUiOiJnb2FsIn1dfQ==",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "L3akqxtvwT4A3fb8VZSjo7sLVK5VjuVtrfYP0mG+Jmk53F1l2KpBP4jPSa6CpF0M79J/oMOsB1cVx6RuAmNZBA=="
+        }
+      ]
+    }
+  ],
+  "class": "adversarial",
+  "invocation": {
+    "caller": "user:fixture@jiv.dev",
+    "in": {
+      "host": "codex-cloud",
+      "intent": "sha256:c16678e82610288346c6d878814663e691e510c475b687c3dade9c3e397050e9",
+      "locator": "codex://agents-api/acme/repo/task-42"
+    },
+    "verb": "adopt"
+  }
+}

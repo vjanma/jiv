@@ -1,0 +1,53 @@
+{
+  "name": "int-adopt-closed-intent",
+  "description": "Adopting an intent closed by an intent.close event is refused (FR-105).",
+  "type": "verb",
+  "requirements": [
+    "FR-105"
+  ],
+  "invariants": null,
+  "expect": {
+    "error": "E_INTENT_CLOSED",
+    "ok": false
+  },
+  "keys": {
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "a353ca9f1490b3419ec34f0e09287ea8fa56774c"
+  },
+  "ledger": [
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzcmMvcGFyc2VyLyoqIl0sImdvYWwiOiJtYWtlIENTViBwYXJzZXIgc3RyZWFtaW5nIiwicHJldiI6bnVsbCwicHJpbmNpcGFsIjoidXNlcjpmaXh0dXJlQGppdi5kZXYifSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vaml2LmRldi9pbnRlbnQvdjAiLCJzdWJqZWN0IjpbeyJkaWdlc3QiOnsic2hhMjU2IjoiM2UzOWMyYjEzMzU2MDA5OGEzZWQyM2M0ZDU1YzM4ZDAxODRiYTMzMmFhMGZmMTllZDNkZTIyZDgxYzg2MGU1ZiJ9LCJuYW1lIjoiZ29hbCJ9XX0=",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "BVFtKxGvN9FrKapTQw19EHtMYaxjM/NBRU/Q706XZ2f+TWno7yju9ywW/N+lLxtU5Jtrqem9L7LfWyCrFxdABg=="
+        }
+      ]
+    },
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiYWN0aW9uIjoiaW50ZW50LmNsb3NlIiwiYXQiOiIyMDI2LTA5LTAzVDEwOjA1OjAwWiIsImV4aXQiOjAsIm9mIjp7ImlkIjoic2hhMjU2OjAyMmU0NDAzMmMyMWM0OTJiNzgxZjBiM2VhZDQ2OTljYzMzYzFjMDA3YmU3MWZkMzRmZGQ2NTM2YjhkZWUwMWQiLCJraW5kIjoiaW50ZW50In0sInByZXYiOiJzaGEyNTY6MDIyZTQ0MDMyYzIxYzQ5MmI3ODFmMGIzZWFkNDY5OWNjMzNjMWMwMDdiZTcxZmQzNGZkZDY1MzZiOGRlZTAxZCIsInNlcSI6MCwidG9vbCI6eyJuYW1lIjoiaml2In19LCJwcmVkaWNhdGVUeXBlIjoiaHR0cHM6Ly9qaXYuZGV2L2V2ZW50L3YwIiwic3ViamVjdCI6W3siZGlnZXN0Ijp7InNoYTI1NiI6IjAyMmU0NDAzMmMyMWM0OTJiNzgxZjBiM2VhZDQ2OTljYzMzYzFjMDA3YmU3MWZkMzRmZGQ2NTM2YjhkZWUwMWQifSwibmFtZSI6ImludGVudCJ9XX0=",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "y+tN5YXG3V6hryIkjdELFZsFeo3THnfc2r0rTQFBFEFlcUwkB8/o9Zo1wVPFO5lmtf4unPOKM0jfI3BW3A+IAw=="
+        }
+      ]
+    }
+  ],
+  "class": "adversarial",
+  "invocation": {
+    "caller": "user:fixture@jiv.dev",
+    "in": {
+      "host": "git-worktree",
+      "intent": "sha256:022e44032c21c492b781f0b3ead4699cc33c1c007be71fd34fdd6536b8dee01d",
+      "locator": "wt-b"
+    },
+    "verb": "adopt"
+  }
+}

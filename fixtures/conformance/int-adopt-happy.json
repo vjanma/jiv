@@ -1,0 +1,53 @@
+{
+  "name": "int-adopt-happy",
+  "description": "Adopting an open intent onto the git-worktree host creates the detached worktree from the durable line and records an attempt naming the intent, the locator-derived producer, the real base tree and tree-only coverage (FR-201).",
+  "type": "verb",
+  "requirements": [
+    "FR-201",
+    "FR-204"
+  ],
+  "invariants": null,
+  "expect": {
+    "fields": {
+      "base.tree": {
+        "kind": "git-tree-sha1",
+        "value": "a353ca9f1490b3419ec34f0e09287ea8fa56774c"
+      },
+      "coverage": "tree-only",
+      "intent": "sha256:022e44032c21c492b781f0b3ead4699cc33c1c007be71fd34fdd6536b8dee01d",
+      "producer": "agent:git-worktree/wt-b",
+      "state": "adopted"
+    },
+    "ok": true
+  },
+  "keys": {
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "a353ca9f1490b3419ec34f0e09287ea8fa56774c"
+  },
+  "ledger": [
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzcmMvcGFyc2VyLyoqIl0sImdvYWwiOiJtYWtlIENTViBwYXJzZXIgc3RyZWFtaW5nIiwicHJldiI6bnVsbCwicHJpbmNpcGFsIjoidXNlcjpmaXh0dXJlQGppdi5kZXYifSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vaml2LmRldi9pbnRlbnQvdjAiLCJzdWJqZWN0IjpbeyJkaWdlc3QiOnsic2hhMjU2IjoiM2UzOWMyYjEzMzU2MDA5OGEzZWQyM2M0ZDU1YzM4ZDAxODRiYTMzMmFhMGZmMTllZDNkZTIyZDgxYzg2MGU1ZiJ9LCJuYW1lIjoiZ29hbCJ9XX0=",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "BVFtKxGvN9FrKapTQw19EHtMYaxjM/NBRU/Q706XZ2f+TWno7yju9ywW/N+lLxtU5Jtrqem9L7LfWyCrFxdABg=="
+        }
+      ]
+    }
+  ],
+  "class": "happy",
+  "invocation": {
+    "caller": "user:fixture@jiv.dev",
+    "in": {
+      "host": "git-worktree",
+      "intent": "sha256:022e44032c21c492b781f0b3ead4699cc33c1c007be71fd34fdd6536b8dee01d",
+      "locator": "wt-b"
+    },
+    "verb": "adopt"
+  }
+}

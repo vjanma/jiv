@@ -1,0 +1,31 @@
+{
+  "name": "int-intent-externals",
+  "description": "An intent whose footprint mixes path globs and whose external ids name two external systems is accepted (FR-101).",
+  "type": "happy",
+  "requirements": [
+    "FR-101"
+  ],
+  "invariants": null,
+  "expect": {
+    "ok": true
+  },
+  "keys": {
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "1111111111111111111111111111111111111111"
+  },
+  "ledger": null,
+  "input": {
+    "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIiwiamlyYTpwcm9qLTciXSwiZm9vdHByaW50IjpbInNyYy8qKiIsImRvY3MvcnVuYm9va3MvKioiXSwiZ29hbCI6InN5bmMgb3JkZXJzIHRvIHRoZSB3YXJlaG91c2UiLCJwcmV2IjpudWxsLCJwcmluY2lwYWwiOiJ1c2VyOmZpeHR1cmVAaml2LmRldiJ9LCJwcmVkaWNhdGVUeXBlIjoiaHR0cHM6Ly9qaXYuZGV2L2ludGVudC92MCIsInN1YmplY3QiOlt7ImRpZ2VzdCI6eyJzaGEyNTYiOiJjNWRiNWU4NzQ4NTJmMTljZTM3OTk3MTA3ZmRiZmNiYmFjMDNmZjNjMjFhNzZkYzM3N2U4N2I4Mzg3MWUyODIzIn0sIm5hbWUiOiJnb2FsIn1dfQ==",
+    "payloadType": "application/vnd.in-toto+json",
+    "signatures": [
+      {
+        "keyid": "user:fixture@jiv.dev",
+        "sig": "tfX88Z+vDJPAF2059JE22kCqW9jiyiT0MOyZV+3CF99Pp3YSGROncC5XkuHVDunHDLuh+zX2kBNPt5NM0WXEDQ=="
+      }
+    ]
+  }
+}

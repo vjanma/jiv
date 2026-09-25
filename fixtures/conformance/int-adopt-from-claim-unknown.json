@@ -1,0 +1,30 @@
+{
+  "name": "int-adopt-from-claim-unknown",
+  "description": "adopt --from-claim naming a claim that matches no node is refused with the same E_NOT_IMPLEMENTED — the gate precedes resolution, so an unknown id buys nothing (FR-205, T-53).",
+  "type": "verb",
+  "requirements": [
+    "FR-205"
+  ],
+  "invariants": null,
+  "expect": {
+    "error": "E_NOT_IMPLEMENTED",
+    "ok": false
+  },
+  "keys": {
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "a353ca9f1490b3419ec34f0e09287ea8fa56774c"
+  },
+  "ledger": null,
+  "class": "adversarial",
+  "invocation": {
+    "caller": "user:fixture@jiv.dev",
+    "in": {
+      "from_claim": "abc12345def"
+    },
+    "verb": "adopt"
+  }
+}

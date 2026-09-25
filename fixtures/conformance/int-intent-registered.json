@@ -1,0 +1,38 @@
+{
+  "name": "int-intent-registered",
+  "description": "An intent registered through the binary carries its goal, footprint and principal, and starts open (FR-101).",
+  "type": "verb",
+  "requirements": [
+    "FR-101",
+    "FR-102"
+  ],
+  "invariants": null,
+  "expect": {
+    "fields": {
+      "advice.tier": "standard",
+      "goal": "make CSV parser streaming",
+      "state": "open"
+    },
+    "ok": true
+  },
+  "keys": {
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "a353ca9f1490b3419ec34f0e09287ea8fa56774c"
+  },
+  "ledger": null,
+  "class": "happy",
+  "invocation": {
+    "caller": "user:fixture@jiv.dev",
+    "in": {
+      "footprint": [
+        "src/parser/**"
+      ],
+      "goal": "make CSV parser streaming"
+    },
+    "verb": "intend"
+  }
+}

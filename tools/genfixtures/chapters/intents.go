@@ -89,6 +89,10 @@ func verbFx(c *chain, name, desc, class string, reqs []string, caller, verb stri
 	f.Class = class
 	f.Requirements = reqs
 	f.DurableTree = treeDigest(verbWorkspaceTree)
+	// The caller's identity is always a fixture key: verbs sign as the
+	// caller (intend as the principal) and the keystore needs the key
+	// installed even when the chain seeds nothing.
+	f.Keys[caller] = pubB64(caller)
 	f.Invocation = M{"caller": caller, "verb": verb, "in": in}
 	return f
 }
@@ -148,8 +152,8 @@ func claimSeedChain() (c *chain, intentID, attemptID string) {
 // and admission on one chain, returning the ids the advice fixtures cite.
 func admittedChainInline(c *chain) (intentID, attemptID, claimID, receiptID, admissionID string) {
 	intentID = c.add(intentStmt("make CSV parser streaming", []string{"src/parser/**"}, ""), principal)
-	attemptID = c.add(attemptStmt(intentID, producer(producerA), baseTree), producerA)
-	claimID = c.add(claimStmt(intentID, attemptID, producer(producerA), baseTree, candTree, nil), producerA)
+	attemptID = c.add(attemptStmt(intentID, producer(producerA), verbWorkspaceTree), producerA)
+	claimID = c.add(claimStmt(intentID, attemptID, producer(producerA), verbWorkspaceTree, candTree, nil), producerA)
 	receiptID = c.add(receiptStmt(claimID, verifierCI, "pass", "2026-09-30T00:00:00Z"), verifierCI)
 	c.add(policyNodeStmt(), secOwner)
 	admissionID = c.add(admissionStmt(claimID, []string{receiptID}, true), principal)
@@ -212,7 +216,7 @@ func Intents() []fixture {
 	{
 		c := newChain()
 		sibling := c.add(intentStmt("touch the parser", []string{"src/parser/**"}, ""), principal)
-		c.add(attemptStmt(sibling, producer(producerA), baseTree), producerA)
+		c.add(attemptStmt(sibling, producer(producerA), verbWorkspaceTree), producerA)
 		out = append(out, verbFx(c, "int-advice-overlap-shape",
 			"Intending an overlapping footprint names the sibling intent's id and goal and its attempt's producer and host — the registry index answers who else is here (FR-102).",
 			"happy", []string{"FR-102"}, principal, "intend",
@@ -242,18 +246,18 @@ func Intents() []fixture {
 	{
 		c := newChain()
 		i1 := c.add(intentStmt("make CSV parser streaming", []string{"src/parser/**"}, ""), principal)
-		a1 := c.add(attemptStmt(i1, producer(producerA), baseTree), producerA)
-		cl1 := c.add(claimStmt(i1, a1, producer(producerA), baseTree, candTree, nil), producerA)
-		r1 := c.add(receiptStmt(cl1, verifierCI, "pass", "2026-09-30T00:00:00Z"), verifierCI)
+		a1 := c.add(attemptStmt(i1, producer(producerA), verbWorkspaceTree), producerA)
+		cl1 := c.add(claimStmt(i1, a1, producer(producerA), verbWorkspaceTree, candTree, nil), producerA)
+		cl2 := c.add(claimStmt(i1, a1, producer(producerA), verbWorkspaceTree, candTreeB, nil), producerA)
+		r1 := c.add(receiptStmtFor(cl2, candTreeB, verifierCI, "pass", "2026-09-30T00:00:00Z"), verifierCI)
 		c.add(policyNodeStmt(), secOwner)
-		c.add(admissionStmt(cl1, []string{r1}, true), principal)
-		cl2 := c.add(claimStmt(i1, a1, producer(producerA), baseTree, candTreeB, nil), producerA)
+		c.add(admissionStmt(cl2, []string{r1}, true), principal)
 		out = append(out, verbFx(c, "int-advice-history-lost",
 			"Intending an overlapping footprint names the sibling claim that lost its intent's admission — state lost, with the reason and the paths that overlapped (FR-102).",
 			"happy", []string{"FR-102"}, principal, "intend",
 			M{"goal": "parse CSV streaming again", "footprint": []string{"src/parser/**"}},
 			M{"ok": true, "fields": M{
-				"advice.history.0.claim":   cl2,
+				"advice.history.0.claim":   cl1,
 				"advice.history.0.state":   "lost",
 				"advice.history.0.reason":  "superseded-by-admission: a sibling claim for the same intent was admitted",
 				"advice.history.0.paths.0": "src/parser/reader.py",
@@ -265,8 +269,8 @@ func Intents() []fixture {
 		c := newChain()
 		_, _, cl, _, ad := admittedChainInline(c)
 		ri := c.add(intentStmt("revoke: make CSV parser streaming", []string{"src/parser/**"}, ""), principal)
-		ra := c.add(attemptStmt(ri, producer(producerA), baseTree), producerA)
-		revert := claimStmt(ri, ra, producer(producerA), baseTree, candTreeB, nil)
+		ra := c.add(attemptStmt(ri, producer(producerA), verbWorkspaceTree), producerA)
+		revert := claimStmt(ri, ra, producer(producerA), verbWorkspaceTree, candTreeB, nil)
 		revert["predicate"].(M)["reverts"] = cl
 		rv := c.add(revert, producerA)
 		c.add(revocationStmt(ad, rv), principal)
@@ -531,10 +535,10 @@ func Intents() []fixture {
 		c, i2, attemptID := claimSeedChain()
 		c.add(leaseStmtAt(i2, "src/db/schema.json", "2026-09-03T10:00:00Z"), principal)
 		out = append(out, withPolicy(withWorktrees(verbFx(c, "int-claim-lease-expired",
-			"A lease that expired before the pinned clock does not block the claiming intent: expiry frees the path at claim time too (FR-104).",
+			"A lease that expired before the pinned clock is not an active lease: claiming the protected path is refused fail-closed, exactly like a missing lease — expiry is judged against the fixture's now (FR-104, D-26).",
 			"boundary", []string{"FR-103", "FR-104"}, principal, "claim",
 			M{"attempt": attemptID},
-			M{"ok": true, "fields": M{"state": "recorded"}}),
+			fail("E_LEASE_HELD")),
 			M{"locator": "../wt-a", "files": M{"src/db/schema.json": "create table t (id integer);\n"}}),
 			leasePolicyYAML))
 	}
@@ -578,7 +582,7 @@ func Intents() []fixture {
 			"happy", []string{"FR-201", "FR-204"}, principal, "adopt",
 			M{"host": "git-worktree", "locator": "wt-b", "intent": i1},
 			M{"ok": true, "fields": M{"state": "adopted", "coverage": "tree-only", "intent": i1,
-				"producer": "agent:git-worktree/wt-b", "base.tree": verbWorkspaceTree}}))
+				"producer": "agent:git-worktree/wt-b", "base.tree": treeDigest(verbWorkspaceTree)}}))
 	}
 
 	// int-adopt-explicit-producer
@@ -618,8 +622,8 @@ func Intents() []fixture {
 	{
 		c := newChain()
 		i1 := c.add(intentStmt("make CSV parser streaming", []string{"src/parser/**"}, ""), principal)
-		a1 := c.add(attemptStmt(i1, producer(producerA), baseTree), producerA)
-		cl1 := c.add(claimStmt(i1, a1, producer(producerA), baseTree, candTree, nil), producerA)
+		a1 := c.add(attemptStmt(i1, producer(producerA), verbWorkspaceTree), producerA)
+		cl1 := c.add(claimStmt(i1, a1, producer(producerA), verbWorkspaceTree, candTree, nil), producerA)
 		out = append(out, verbFx(c, "int-adopt-from-claim",
 			"adopt --from-claim — adopting from a prior claim's workspace — is refused today with E_NOT_IMPLEMENTED; the fixture pins the refusal until the materializer lands (T-53, FR-205).",
 			"boundary", []string{"FR-205"}, principal, "adopt",
@@ -638,8 +642,8 @@ func Intents() []fixture {
 	{
 		c := newChain()
 		i1 := c.add(intentStmt("make CSV parser streaming", []string{"src/parser/**"}, ""), principal)
-		a1 := c.add(attemptStmt(i1, producer(producerA), baseTree), producerA)
-		cl1 := c.add(claimStmt(i1, a1, producer(producerA), baseTree, candTree, nil), producerA)
+		a1 := c.add(attemptStmt(i1, producer(producerA), verbWorkspaceTree), producerA)
+		cl1 := c.add(claimStmt(i1, a1, producer(producerA), verbWorkspaceTree, candTree, nil), producerA)
 		out = append(out, verbFx(c, "int-adopt-from-claim-with-args",
 			"A from-claim adopt with every other argument valid — host, locator, a real open intent, a real claim id — is still refused: the unimplemented surface wins over any arguments (FR-205, T-53).",
 			"adversarial", []string{"FR-205"}, principal, "adopt",
@@ -697,7 +701,7 @@ func Intents() []fixture {
 	// int-adopt-fulfilled-intent
 	{
 		c := newChain()
-		_, i1, _, _, _ := admittedChainInline(c)
+		i1, _, _, _, _ := admittedChainInline(c)
 		out = append(out, verbFx(c, "int-adopt-fulfilled-intent",
 			"Adopting a fulfilled intent — one whose claim was admitted — is refused exactly like a closed one (FR-105).",
 			"boundary", []string{"FR-105"}, principal, "adopt",

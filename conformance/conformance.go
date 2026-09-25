@@ -221,10 +221,14 @@ func RunAll(t *testing.T, c Checker) {
 }
 
 // Stub is the empty implementation the runner is validated against (T-05):
-// it accepts nothing and knows nothing, so every fixture must fail.
+// it accepts nothing and knows nothing, so every fixture must fail. Its code
+// is a stub-only sentinel — E_NOT_IMPLEMENTED is a real verdict the corpus
+// legitimately pins (unimplemented surfaces like adopt --from-claim), so the
+// stub must not collide with it or such fixtures would pass against a
+// checker that implements nothing.
 type Stub struct{}
 
-// Run reports E_NOT_IMPLEMENTED for every fixture.
+// Run reports E_STUB for every fixture.
 func (Stub) Run(*Fixture) Result {
-	return Result{Code: "E_NOT_IMPLEMENTED", Err: fmt.Errorf("stub checker")}
+	return Result{Code: "E_STUB", Err: fmt.Errorf("stub checker")}
 }

@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"sort"
 	"strings"
@@ -17,8 +18,8 @@ import (
 
 	"jiv.dev/jiv/conformance"
 	"jiv.dev/jiv/internal/action"
-	"jiv.dev/jiv/internal/errs"
 	"jiv.dev/jiv/internal/digest"
+	"jiv.dev/jiv/internal/errs"
 	"jiv.dev/jiv/internal/graph"
 	"jiv.dev/jiv/internal/policy"
 	"jiv.dev/jiv/internal/repo"
@@ -76,11 +77,19 @@ func runVerbFixture(f *conformance.Fixture) conformance.Result {
 	if err := json.Unmarshal(f.Invocation, &input); err != nil {
 		return setup("invocation: %v", err)
 	}
-	dir, err := os.MkdirTemp("", "jivverb-")
+	root, err := os.MkdirTemp("", "jivverb-")
 	if err != nil {
 		return setup("%v", err)
 	}
-	defer os.RemoveAll(dir)
+	defer os.RemoveAll(root)
+	// The repo lives one level below the sandbox root: adapter locators are
+	// repo-relative ("../wt-a" is a sibling worktree), and a temp dir's
+	// siblings are shared /tmp — a second fixture's worktree would collide
+	// with the first's leftovers. Inside the sandbox, worktrees are private.
+	dir := filepath.Join(root, "repo")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return setup("%v", err)
+	}
 	if err := scaffoldGit(dir); err != nil {
 		return setup("%v", err)
 	}
@@ -315,7 +324,9 @@ func judgeVerb(f *conformance.Fixture, out []byte) conformance.Result {
 		if !ok {
 			return assert("field %q absent from output", path)
 		}
-		if got != want {
+		// Deep compare, not ==: field wants can be maps (a tree digest's
+		// {kind, value}) and == on interfaces holding maps panics.
+		if !reflect.DeepEqual(got, want) {
 			return assert("field %q = %v, want %v", path, got, want)
 		}
 	}

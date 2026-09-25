@@ -1,0 +1,43 @@
+{
+  "name": "int-adopt-host-unknown",
+  "description": "Adopting a host kind outside the closed five-kind set is refused with E_HOST_UNREACHABLE (FR-202).",
+  "type": "verb",
+  "requirements": [
+    "FR-202"
+  ],
+  "invariants": null,
+  "expect": {
+    "error": "E_HOST_UNREACHABLE",
+    "ok": false
+  },
+  "keys": {
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "a353ca9f1490b3419ec34f0e09287ea8fa56774c"
+  },
+  "ledger": [
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzcmMvKioiXSwiZ29hbCI6Im1ha2UgQ1NWIHBhcnNlciBzdHJlYW1pbmciLCJwcmV2IjpudWxsLCJwcmluY2lwYWwiOiJ1c2VyOmZpeHR1cmVAaml2LmRldiJ9LCJwcmVkaWNhdGVUeXBlIjoiaHR0cHM6Ly9qaXYuZGV2L2ludGVudC92MCIsInN1YmplY3QiOlt7ImRpZ2VzdCI6eyJzaGEyNTYiOiIzZTM5YzJiMTMzNTYwMDk4YTNlZDIzYzRkNTVjMzhkMDE4NGJhMzMyYWEwZmYxOWVkM2RlMjJkODFjODYwZTVmIn0sIm5hbWUiOiJnb2FsIn1dfQ==",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "/iNncbeKjyfQdStopWRchikRtXDJxfNcX1BYEzRvOIje6NxcRDzsXL0PFWh3R8DqttaI8ZEeKKJD7jwwfK/fAg=="
+        }
+      ]
+    }
+  ],
+  "class": "adversarial",
+  "invocation": {
+    "caller": "user:fixture@jiv.dev",
+    "in": {
+      "host": "magic",
+      "intent": "sha256:0adf652120cae0b33d108187f9bb92b802d07cf5f731dc05580035f894629fd0",
+      "locator": "nowhere"
+    },
+    "verb": "adopt"
+  }
+}

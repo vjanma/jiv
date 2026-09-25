@@ -1,0 +1,35 @@
+{
+  "name": "int-advice-leases-none",
+  "description": "Under the default policy — no lease rule — the advice says why the lease list is empty: an empty section is named, never silent (FR-102).",
+  "type": "verb",
+  "requirements": [
+    "FR-102"
+  ],
+  "invariants": null,
+  "expect": {
+    "fields": {
+      "advice.leases_empty_because": "policy default@0 declares no lease-protected path class overlapping this footprint"
+    },
+    "ok": true
+  },
+  "keys": {
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "a353ca9f1490b3419ec34f0e09287ea8fa56774c"
+  },
+  "ledger": null,
+  "class": "boundary",
+  "invocation": {
+    "caller": "user:fixture@jiv.dev",
+    "in": {
+      "footprint": [
+        "src/parser/**"
+      ],
+      "goal": "parse CSV streaming"
+    },
+    "verb": "intend"
+  }
+}
