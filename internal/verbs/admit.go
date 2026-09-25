@@ -133,14 +133,27 @@ func runAdmit(c *action.Call, in AdmitIn) (AdmitOut, error) {
 	if err != nil {
 		return AdmitOut{}, err
 	}
+	var memo map[string]any
 	if ok && durable != base {
 		cl, err = admitRebase(ctx, r, pol, cl, durable)
 		if err != nil {
 			return AdmitOut{}, err
 		}
-		if _, err := verifyClaim(ctx, r, pol, cl, nil, 10*time.Minute); err != nil {
+		cv, err := verifyClaim(ctx, r, pol, cl, nil, 10*time.Minute)
+		if err != nil {
 			return AdmitOut{}, err
 		}
+		// FR-506: the verdict accounts for its re-verification — which
+		// checks re-ran and which reused memoized executions (D-22).
+		reverified, reused := []string{}, []string{}
+		for _, ro := range cv.Receipts {
+			if ro.Reused {
+				reused = append(reused, ro.Check)
+			} else {
+				reverified = append(reverified, ro.Check)
+			}
+		}
+		memo = map[string]any{"reverified": reverified, "reused": reused, "memo_hits": cv.MemoHits}
 	}
 	tier, _, _, err := classifyClaim(r.Git, pol, cl)
 	if err != nil {
@@ -171,6 +184,9 @@ func runAdmit(c *action.Call, in AdmitIn) (AdmitOut, error) {
 	if route != "" {
 		pred["route"] = map[string]any{"role": route}
 	}
+	if memo != nil {
+		pred["memo"] = memo
+	}
 	intentID := str(cl.Pred()["intent"].(map[string]any)["id"])
 	if decision == "admit" {
 		produced, err := produceCommit(ctx, r, cl, in.Commit)
@@ -180,6 +196,32 @@ func runAdmit(c *action.Call, in AdmitIn) (AdmitOut, error) {
 		if produced != nil {
 			pred["produced"] = map[string]any{"commit": produced.Commit, "ref": produced.Ref, "mover": produced.Mover}
 			out.Produced = produced
+		}
+		// FR-507: the admission records the sibling claims it displaces,
+		// with the reason, so a loss is a record `why` can cite, not only
+		// a derived state. Superseded and revoked siblings already carry a
+		// stronger truth; admitted ones stay (stacked claims, G-4).
+		lost := []map[string]any{}
+		sibs, err := r.Graph.ClaimsFor(ctx, intentID)
+		if err != nil {
+			return AdmitOut{}, err
+		}
+		for _, s := range sibs {
+			if s.ID == cl.ID {
+				continue
+			}
+			st, err := r.Graph.ClaimState(ctx, s.ID)
+			if err != nil {
+				return AdmitOut{}, err
+			}
+			switch st {
+			case "admitted", "superseded", "revoked":
+			default:
+				lost = append(lost, map[string]any{"claim": s.ID, "reason": "superseded-by-admission"})
+			}
+		}
+		if len(lost) > 0 {
+			pred["lost"] = lost
 		}
 	}
 	signer, err := r.Signer(r.Principal())
