@@ -27,6 +27,7 @@ var extraReqs = map[string][]string{
 	"rebase-partial-inputs":       {"FR-504", "FR-402", "C-5"},
 	"rebase-policy-changed":       {"FR-504", "C-5"},
 	"rebase-unchanged-inputs":     {"FR-504", "FR-402", "C-5"},
+	"sibling-loss-recorded":       {"FR-507"},
 	"seeded-intent-chain":         {"VC-1"},
 	"stale-base":                  {"FR-504"},
 	"tamper-history-splice":       {"TH-5", "NFR-03"},

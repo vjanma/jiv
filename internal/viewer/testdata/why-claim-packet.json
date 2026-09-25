@@ -1,8 +1,8 @@
 {
   "record": "chain",
-  "target": "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1",
+  "target": "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1",
   "resolved": {
-    "claim": "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"
+    "claim": "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"
   },
   "admission": {
     "admission": "sha256:ad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1a",
@@ -18,7 +18,7 @@
     "created": "2026-09-24T09:41:00Z"
   },
   "claim": {
-    "claim": "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1",
+    "claim": "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1",
     "state": "admitted",
     "producer": "agent:claude-code",
     "principal": "human:vj",
@@ -81,12 +81,12 @@
   ],
   "audit": "sha256:4ad14ad14ad14ad14ad14ad14ad14ad14ad14ad14ad14ad14ad14ad14ad14ad1",
   "chain": [
-    "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1",
-    "sha256:ad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1a",
-    "sha256:1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e",
-    "sha256:fee1fee1fee1fee1fee1fee1fee1fee1fee1fee1fee1fee1fee1fee1fee1",
-    "sha256:eee2eee2eee2eee2eee2eee2eee2eee2eee2eee2eee2eee2eee2eee2eee2",
+    "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1",
+    "sha256:ad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1aad1a",
+    "sha256:1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e",
+    "sha256:fee1fee1fee1fee1fee1fee1fee1fee1fee1fee1fee1fee1fee1fee1fee1fee1",
+    "sha256:eee2eee2eee2eee2eee2eee2eee2eee2eee2eee2eee2eee2eee2eee2eee2eee2",
     "sha256:5105510551055105510551055105510551055105510551055105510551055105",
-    "sha256:57a157a157a157a157a157a157a157a157a157a157a157a157a157a157a1"
+    "sha256:57a157a157a157a157a157a157a157a157a157a157a157a157a157a157a157a1"
   ]
 }

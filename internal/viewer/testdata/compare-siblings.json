@@ -1,0 +1,53 @@
+{
+  "per_claim": [
+    {
+      "claim": "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1",
+      "state": "admitted",
+      "producer": "agent:claude-code",
+      "paths": ["src/parser/reader.py", "src/parser/reader_test.py"],
+      "entities": [
+        { "path": "src/parser/reader.py", "start": 12, "end": 30, "added": 18, "removed": 4 },
+        { "path": "src/parser/reader_test.py", "start": 5, "end": 6, "added": 2, "removed": 0 }
+      ],
+      "receipts_by_check": {
+        "unit-tests": "pass",
+        "lint": "pass; evidence expired"
+      },
+      "cost": 3,
+      "rationale": [
+        { "kind": "assertion", "source": "producer-supplied", "blob": { "kind": "sha256", "value": "e5c4e5c4e5c4e5c4e5c4e5c4e5c4e5c4e5c4e5c4e5c4e5c4e5c4e5c4e5c4e5c4e5c4" } },
+        { "kind": "assertion", "source": "adapter-extracted", "blob": { "kind": "sha256", "value": "a11ea11ea11ea11ea11ea11ea11ea11ea11ea11ea11ea11ea11ea11ea11ea11e" } }
+      ]
+    },
+    {
+      "claim": "sha256:5105510551055105510551055105510551055105510551055105510551055105",
+      "state": "lost",
+      "producer": "agent:codex-cloud",
+      "paths": ["src/parser/reader.py", "src/cli/serve.py"],
+      "entities": [
+        { "path": "src/parser/reader.py", "start": 12, "end": 26, "added": 14, "removed": 6 },
+        { "path": "src/cli/serve.py", "start": 1, "end": 1, "added": 0, "removed": 9 }
+      ],
+      "receipts_by_check": {
+        "unit-tests": "pass",
+        "lint": "pass"
+      },
+      "cost": 2,
+      "rationale": [
+        { "kind": "assertion", "source": "producer-supplied", "blob": { "kind": "sha256", "value": "c0d5c0d5c0d5c0d5c0d5c0d5c0d5c0d5c0d5c0d5c0d5c0d5c0d5c0d5c0d5c0d5c0d5" } }
+      ]
+    },
+    {
+      "claim": "sha256:57a157a157a157a157a157a157a157a157a157a157a157a157a157a157a157a1",
+      "state": "stale",
+      "producer": "agent:claude-code",
+      "paths": ["src/parser/reader.py"],
+      "entities": [],
+      "receipts_by_check": {},
+      "rationale": [],
+      "entities_empty_because": "no line-level changes: the tree diff carries no text hunks (binary or metadata-only changes)",
+      "receipts_by_check_empty_because": "no receipt attests this claim; run jiv verify sha256:57a157a157a157a157a157a157a157a157a157a157a157a157a157a157a157a1",
+      "rationale_empty_because": "the claim records no rationale; the producer gave none and the host supplies none (C-4)"
+    }
+  ]
+}
