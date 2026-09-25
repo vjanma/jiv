@@ -34,6 +34,7 @@ func main() {
 	corpus := append(chapters.Design(), chapters.Compare()...)
 	corpus = append(corpus, chapters.Why()...)
 	corpus = append(corpus, chapters.Graph()...)
+	corpus = append(corpus, chapters.Rebase()...)
 	for _, f := range corpus {
 		if names[f.Name] {
 			panic("duplicate fixture name " + f.Name)

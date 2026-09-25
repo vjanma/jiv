@@ -107,7 +107,7 @@ func eventOfSize(prev, ofID string, target int) M {
 // exec_id strings (each schema-capped at 128) pad finely.
 func receiptOfSize(prev, claimID, verifier string, target int) M {
 	execs := []M{stdExec("pass")}
-	build := func() M { return receiptExecsStmt(claimID, verifier, execs, "2026-12-02T10:15:00Z") }
+	build := func() M { return receiptExecsStmt(claimID, candTree, verifier, execs, "2026-12-02T10:15:00Z") }
 	for len(canon(build()))+250 < target {
 		e := stdExec("pass")
 		e["exec_id"] = fmt.Sprintf("exec-%d", len(execs)+1)
@@ -325,7 +325,7 @@ func Graph() []fixture {
 		// fulfils the intent, and a claim created after that is E_INTENT_CLOSED.
 		c2 := c.add(claimStmt(i1, a1, producer(producerA), baseTree, candTreeB, nil), producerA)
 		r1 := c.add(receiptStmt(cl, verifierCI, "pass", "2026-12-02T10:15:00Z"), verifierCI)
-		r2 := c.add(receiptStmt(c2, verifierCI, "pass", "2026-12-02T10:15:00Z"), verifierCI)
+		r2 := c.add(receiptStmtFor(c2, candTreeB, verifierCI, "pass", "2026-12-02T10:15:00Z"), verifierCI)
 		c.add(policyNodeStmt(), secOwner)
 		c.add(admissionStmt(cl, []string{r1}, true), principal)
 		env, _ := c.stamp(admissionStmt(c2, []string{r2}, true), principal)
