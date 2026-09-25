@@ -61,6 +61,7 @@ type entry struct {
 	summary string
 	example string
 	inType  reflect.Type
+	outType reflect.Type
 	run     func(c *Call, in any) (any, error)
 }
 
@@ -101,6 +102,7 @@ func toEntry(v any) *entry {
 		summary: rv.FieldByName("Summary").String(),
 		example: rv.FieldByName("Example").String(),
 		inType:  inType,
+		outType: run.Type().Out(0),
 		run: func(c *Call, in any) (any, error) {
 			out := run.Call([]reflect.Value{reflect.ValueOf(c), reflect.ValueOf(in).Elem()})
 			var err error
@@ -121,6 +123,26 @@ func (r *Registry) Describe(name string) (summary, example string, ok bool) {
 	return e.summary, e.example, true
 }
 
+// Types returns a registered verb's input and output types so the other
+// surfaces (OpenAPI, MCP) can mirror the JSON shapes mechanically instead
+// of restating them (Article VI: defined once).
+func (r *Registry) Types(name string) (in, out reflect.Type, ok bool) {
+	e, ok := r.verbs[name]
+	if !ok {
+		return nil, nil, false
+	}
+	return e.inType, e.outType, true
+}
+
+// UnknownVerbError is the teaching error for a name outside the eight.
+// Invoke and the MCP server surface share it so the wording lives in one
+// place (FR-802).
+func UnknownVerbError(name string) *errs.Error {
+	return errs.New("E_UNKNOWN_VERB", "not a jiv verb", name,
+		"jiv has exactly eight verbs: "+strings.Join(verbNames, ", ")+" (Article X)",
+		"jiv why <path:line|commit|claim>")
+}
+
 // Registered lists registered verb names, sorted.
 func (r *Registry) Registered() []string {
 	var out []string
@@ -137,8 +159,7 @@ func (r *Registry) Registered() []string {
 // steering message (FR-803).
 func (r *Registry) Invoke(c *Call, name string, input []byte) ([]byte, error) {
 	if !IsVerb(name) {
-		return nil, errs.New("E_UNKNOWN_VERB", "not a jiv verb", name,
-			"jiv has exactly eight verbs: "+strings.Join(verbNames, ", ")+" (Article X)", "jiv why <path:line|commit|claim>")
+		return nil, UnknownVerbError(name)
 	}
 	e, ok := r.verbs[name]
 	if !ok {

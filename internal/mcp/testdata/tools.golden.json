@@ -1,0 +1,207 @@
+{
+  "tools": [
+    {
+      "name": "intend",
+      "description": "Register a goal and footprint; receive advice on overlaps, history, tier and leases. Also renews, releases or breaks leases.\n\nInputs: goal (string), footprint (array of string), external (array of string), parent (string), constraints (object), lease (array of string), renew (string), release (string), break (string), reason (string)\nOutputs: intent, goal, footprint, external, parent, principal, state, created, advice, leases, lease_action\nExample: jiv intend \"make CSV parser streaming\" --footprint \"src/parser/**\"",
+      "inputSchema": {
+        "properties": {
+          "break": {
+            "type": "string"
+          },
+          "constraints": {
+            "type": "object"
+          },
+          "external": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "footprint": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "goal": {
+            "type": "string"
+          },
+          "lease": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "parent": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "release": {
+            "type": "string"
+          },
+          "renew": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "name": "adopt",
+      "description": "Attach an attempt that lives in a host (git worktree) to an intent; records base tree and producer.\n\nInputs: host (string), locator (string), intent (string), producer (string), model (object: family, id, version), parent (string), from_claim (string)\nOutputs: attempt, intent, producer, host, base, coverage, state, parent, created\nExample: jiv adopt --host git-worktree --locator ../wt-a --intent \u003cintent-id\u003e",
+      "inputSchema": {
+        "properties": {
+          "from_claim": {
+            "type": "string"
+          },
+          "host": {
+            "type": "string"
+          },
+          "intent": {
+            "type": "string"
+          },
+          "locator": {
+            "type": "string"
+          },
+          "model": {
+            "properties": {
+              "family": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "parent": {
+            "type": "string"
+          },
+          "producer": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "name": "claim",
+      "description": "Turn an adopted attempt's current tree into a signed claim-v0; optionally stamp a commit with the Jiv-Claim trailer.\n\nInputs: attempt (string), rationale (string), rationale_file (string), fulfills (boolean), stamp (boolean)\nOutputs: claim, intent, attempt, producer, base, candidate, changed_paths, lines_changed, coverage, authorship, siblings, siblings_empty_because, supersedes, tree_ref, expires, rationale, rationale_empty_because, commit, trailer, state, fulfills, created, swept_expired_refs\nExample: jiv claim --attempt \u003cattempt-id\u003e --stamp",
+      "inputSchema": {
+        "properties": {
+          "attempt": {
+            "type": "string"
+          },
+          "fulfills": {
+            "type": "boolean"
+          },
+          "rationale": {
+            "type": "string"
+          },
+          "rationale_file": {
+            "type": "string"
+          },
+          "stamp": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "name": "verify",
+      "description": "Run or reuse the policy's required checks for one or more claims and record signed receipts.\n\nInputs: claims (array of string), checks (array of string), wait (boolean), timeout (string)\nOutputs: policy, per_claim\nExample: jiv verify \u003cclaim-id\u003e --wait",
+      "inputSchema": {
+        "properties": {
+          "checks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "claims": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "timeout": {
+            "type": "string"
+          },
+          "wait": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "name": "compare",
+      "description": "Compare sibling claims by changed paths, receipt states, cost and rationale (assertion).\n\nInputs: claims (array of string), entity (boolean)\nOutputs: per_claim\nExample: jiv compare \u003cclaim-a\u003e \u003cclaim-b\u003e",
+      "inputSchema": {
+        "properties": {
+          "claims": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "entity": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "name": "admit",
+      "description": "Evaluate the policy tier over a claim's receipts and, in local mode, fast-forward the durable line to the stamped commit.\n\nInputs: claim (string), mode (string), commit (string)\nOutputs: claim, decision, policy, unmet, unmet_empty_because, route, text, admission, produced, state, intent, siblings, satisfied_by, mode\nExample: jiv admit \u003cclaim-id\u003e --mode local",
+      "inputSchema": {
+        "properties": {
+          "claim": {
+            "type": "string"
+          },
+          "commit": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "name": "revoke",
+      "description": "Reverse an admitted claim through a revert claim under the same policy tier, with an honest scope report.\n\nInputs: claim (string), reason (string)\nOutputs: revert_claim, decision, scope\nExample: jiv revoke \u003cclaim-id\u003e --reason \"regression in production\"",
+      "inputSchema": {
+        "properties": {
+          "claim": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "name": "why",
+      "description": "Trace a path:line, commit or claim to its admission, claim, intent, receipts, siblings and any revocation.\n\nInputs: target (string)\nOutputs: record, target, why, resolved, admission, claim, intent, receipts, receipts_empty_because, siblings, siblings_empty_because, revocation, warnings, audit, chain\nExample: jiv why src/parser/reader.py:1",
+      "inputSchema": {
+        "properties": {
+          "target": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    }
+  ]
+}
