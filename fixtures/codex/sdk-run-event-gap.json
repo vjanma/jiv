@@ -1,0 +1,76 @@
+{
+  "source": "synthetic-hand-authored",
+  "surface": "sdk",
+  "locator": "codex://sdk/acme/widget-repo/run_4gT8",
+  "provenance": {
+    "authored": "2026-09-24",
+    "note": "Hand-authored synthetic recording of the self-hosted codex run surface, seeded from the documented run shape. The stream itself records events lost mid-attempt: the run's own seq numbering skips 3 and 4 — the window in which src/tools/backoff.py was edited — so the surviving stream carries no link for it. Per the FR-204/FR-304 edge case (spec edge-case table: host adapter loses events mid-attempt) the claim's coverage is partial with the gap interval, and the hunks in the gap are unknown. Tree digests were computed with real git (git write-tree) from the manifests; the double re-derives them and fails on disagreement. Recorded shapes are the contract until re-recorded from live runs (QUESTIONS.md O3).",
+    "expectations": {
+      "coverage": "partial",
+      "gaps": [["2026-09-24T14:01:05Z", "2026-09-24T14:06:30Z"]],
+      "covered_paths": ["src/client.py"],
+      "uncovered_paths": ["src/tools/backoff.py"],
+      "authorship": {
+        "src/client.py": "agent",
+        "src/tools/backoff.py": "unknown"
+      }
+    }
+  },
+  "metadata": {
+    "id": "run_4gT8",
+    "object": "codex.run",
+    "model": "gpt-5.1-codex",
+    "status": "complete",
+    "workdir": "/workspace/widget-repo",
+    "final_message": "Client retries timeouts through retry(req); backoff.wait now refuses non-positive waits and caps at 30 seconds.",
+    "base_tree": "git-tree-sha1:86b52acda09cea57007763ac5e24d8eb5dde55ef",
+    "candidate_tree": "git-tree-sha1:4b06377b5a6084d1f43bceadb5f19c83f4e9a996"
+  },
+  "events": [
+    {"seq":1,"at":"2026-09-24T14:00:10Z","tool":"shell","tool_version":"codex-shell/1","action":"exec","exit":{"code":0}},
+    {"seq":2,"at":"2026-09-24T14:01:05Z","tool":"apply_patch","tool_version":"codex-patch/1","action":"write","exit":{"code":0},"links":[{"kind":"blob","digest":{"kind":"sha256","value":"1733966eb8d0578600268a2a465eabb7e4e3f35c3c2be477056ee39bc4d55c04"}}]},
+    {"seq":5,"at":"2026-09-24T14:06:30Z","tool":"shell","tool_version":"codex-shell/1","action":"exec","exit":{"code":0}}
+  ],
+  "trees": {
+    "base": {
+      "digest": "git-tree-sha1:86b52acda09cea57007763ac5e24d8eb5dde55ef",
+      "files": [
+        {
+          "path": "README.md",
+          "mode": "100644",
+          "content": "# widget-repo\n\nUtilities for the widget assembly line.\n"
+        },
+        {
+          "path": "src/client.py",
+          "mode": "100644",
+          "content": "def send(req):\n    return post(req.url, req.body)\n"
+        },
+        {
+          "path": "src/tools/backoff.py",
+          "mode": "100644",
+          "content": "def wait(n):\n    return n\n"
+        }
+      ]
+    },
+    "candidate": {
+      "digest": "git-tree-sha1:4b06377b5a6084d1f43bceadb5f19c83f4e9a996",
+      "files": [
+        {
+          "path": "README.md",
+          "mode": "100644",
+          "content": "# widget-repo\n\nUtilities for the widget assembly line.\n"
+        },
+        {
+          "path": "src/client.py",
+          "mode": "100644",
+          "content": "def send(req):\n    try:\n        return post(req.url, req.body)\n    except Timeout:\n        return retry(req)\n"
+        },
+        {
+          "path": "src/tools/backoff.py",
+          "mode": "100644",
+          "content": "def wait(n):\n    if n < 1:\n        raise ValueError(\"n must be positive\")\n    return min(n * 2, 30)\n"
+        }
+      ]
+    }
+  }
+}

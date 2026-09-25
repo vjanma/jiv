@@ -23,13 +23,14 @@ import (
 	"jiv.dev/jiv/internal/digest"
 )
 
-// expectedFixtures pins the corpus: five files, one per story.
+// expectedFixtures pins the corpus: six files, one per story.
 var expectedFixtures = map[string]string{
 	"agents-api-session.json":            codexfake.SurfaceAgentsAPI,
 	"sdk-run.json":                       codexfake.SurfaceSDK,
 	"github-pr.json":                     codexfake.SurfaceGitHub,
 	"github-pr-tampered-tree.json":       codexfake.SurfaceGitHub,
 	"sdk-run-nonallowlisted-fields.json": codexfake.SurfaceSDK,
+	"sdk-run-event-gap.json":             codexfake.SurfaceSDK,
 }
 
 // Article XII allowlist, restated here so a fixture that sneaks a new field

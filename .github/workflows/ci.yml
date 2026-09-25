@@ -57,6 +57,14 @@ jobs:
       - name: Test (includes the contracts freeze gate)
         run: go test ./...
 
+      # D-19 proof (contracts/wire/ledger.md): the serialize-writers decision
+      # names TestConcurrentWritersChainIntegrity as the -race proof — the
+      # whole ledger tree (SQLite backend, Postgres backend, migrations) runs
+      # under -race on every platform lane (WS6.7). The pg package's TestMain
+      # boots its embedded Postgres here, same as the conformance step below.
+      - name: Serialized-writers proof under -race (D-19, WS6.7)
+        run: go test -race ./internal/ledger/... -v
+
       - name: Spec audit (requirements.yaml quotes + coverage)
         run: go run ./cmd/jivaudit
 
@@ -105,6 +113,13 @@ jobs:
             echo "::error::conformance/coverage-baseline.txt is stale or hand-edited — regenerate with: go run ./cmd/jivaudit -emit conformance/coverage-baseline.txt (never hand-edit the baseline)."
             exit 1
           fi
+
+      # WS11.2: the docs-site CLI reference is generated from the frozen CLI
+      # contract with examples executed against the real binary — never
+      # hand-edited. Same guard pattern as the coverage matrix above: CI
+      # regenerates in memory and fails on divergence.
+      - name: CLI reference staleness guard (WS11.2)
+        run: go run ./tools/gencliref -check
 
   # WS9.2: the generated TS/Python clients are never hand-edited. CI
   # regenerates both from the frozen contract and fails on drift, then runs

@@ -13,6 +13,7 @@ live OpenAI or GitHub data can enter the test corpus by accident
 | `github-pr.json` | github | product task seen only through the PR projection: metadata only, **no event stream, no final message** → coverage `tree-only`, rationale unavailable (FR-204) |
 | `github-pr-tampered-tree.json` | github | tampered-tree variant: the recorded candidate digest is the *pristine* word, the served objects hash to a different digest — the `E_TREE_MISMATCH` input (AC-3) |
 | `sdk-run-nonallowlisted-fields.json` | sdk | raw events carry fields outside the Article XII allowlist (`argv`, `stdout_tail`, `reasoning`); the double serves them verbatim and the adapter must project them away — the AC-4 input |
+| `sdk-run-event-gap.json` | sdk | the stream itself records events lost mid-attempt: the run's seq numbering skips 3–4, the window in which `src/tools/backoff.py` was edited → coverage `partial` with the gap interval, gap hunks unknown (FR-502/FR-304 edge case) |
 
 Wire shapes are the recorded contract (QUESTIONS.md O2): where the real
 Agents API event shape is unconfirmed in primary docs, these files define

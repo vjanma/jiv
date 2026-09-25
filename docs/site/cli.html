@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>jiv — CLI reference</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<nav class="top"><div class="wrap">
+  <span class="brand">jiv</span>
+  <a href="index.html">Quickstart</a>
+  <a href="concepts/ledger.html">Ledger</a>
+  <a href="concepts/claims.html">Claims</a>
+  <a href="concepts/policy.html">Policy</a>
+  <a href="concepts/verification.html">Verification</a>
+  <a href="concepts/identity.html">Identity</a>
+  <a href="../SPEC.html">Spec (draft 0.2)</a>
+</div></nav>
+
+<div class="wrap">
+<p class="breadcrumb"><a href="index.html">jiv docs</a> › CLI reference</p>
+<h1>CLI reference</h1>
+<div class="maps-to"><span class="label">Maps to</span> <code>contracts-v0.2</code>, frozen · Draft 0.2 Article VI, Article X, FR-801..804</div>
+<div class="in-this-build">
+<span class="label">Generated page</span>
+<p>This reference is generated from the frozen CLI contract <code>contracts/cli/commands.yaml</code> by <code>tools/gencliref</code> — never hand-edit it; regenerate with <code>go run ./tools/gencliref</code>. CI regenerates it and fails on divergence, so the page cannot drift from the contract or the binary.</p>
+<p>Every example was <strong>executed</strong> against the real <code>jiv</code> binary in a sample repository (the quickstart scenario: one intent, two sibling attempts, one admitted claim); the embedded output is what the binary printed. Placeholder ids from the contract's examples resolve to real values at generation time and are shown as <code>&lt;intent-id&gt;</code>-style tokens — ids and timestamps are content-addressed and differ on every run; the output shapes are the stable part. The fuller executed golden-file corpus for every verb lands with WS5.2.</p>
+</div>
+<h2 id="how-run">How these examples were produced</h2>
+<p>The examples share one sample repository; the setup below runs once, then every section starts from it.</p>
+<pre class="transcript"><code>$ # sample repository at /tmp/jiv-cliref/repo, one commit on main
+$ mkdir -p repo/src/parser repo/.jiv/checks
+$ cat &gt; repo/src/parser/reader.py        # def read(path): return open(path).read().splitlines()
+$ cat &gt; repo/.jiv/checks/ci.sh          # the repository&#39;s existing CI, wrapped as a check
+$ (cd repo &amp;&amp; git init -q -b main &amp;&amp; git add -A &amp;&amp; git commit -q -m &#34;initial parser&#34;)
+</code></pre>
+<h2 id="global-flags">Global flags</h2>
+<div class="table-wrap"><table><tr><th>flag</th><th>help</th></tr>
+<tr><td><code>--human</code></td><td>render output for people instead of JSON (FR-801)</td></tr>
+<tr><td><code>--json</code></td><td>pass the verb input as a JSON object instead of flags (FR-801)</td></tr>
+<tr><td><code>--budget</code></td><td>truncate the JSON output to a token budget</td></tr>
+</table></div>
+<h2 id="exit-codes">Exit codes</h2>
+<div class="table-wrap"><table><tr><th>code</th><th>meaning</th></tr>
+<tr><td><code>0</code></td><td>the verb succeeded (for admit: decision admit)</td></tr>
+<tr><td><code>1</code></td><td>the verb failed; stderr carries the named teaching error (FR-802)</td></tr>
+<tr><td><code>3</code></td><td>admit decided deny (FR-801)</td></tr>
+<tr><td><code>4</code></td><td>admit decided route (FR-801)</td></tr>
+</table></div>
+
+<h2 id="intend">jiv intend</h2>
+<p>Register a goal and footprint; receive advice on overlaps, history, tier and leases. Also renews, releases or breaks leases.</p>
+<p class="muted">in / out: goal + footprint in; intent id, advice (overlapping intents, claim history, tier, lease needs), state and leases out; lease actions report in lease_action (D-26).</p>
+<div class="table-wrap"><table><tr><th>flag</th><th>kind</th><th>help</th></tr>
+<tr><td><code>--goal</code></td><td>string · positional</td><td>the goal text</td></tr>
+<tr><td><code>--footprint</code></td><td>list · repeatable</td><td>path glob (repeatable)</td></tr>
+<tr><td><code>--external</code></td><td>list · repeatable</td><td>external system id such as db:orders (repeatable)</td></tr>
+<tr><td><code>--parent</code></td><td>string</td><td>parent intent id</td></tr>
+<tr><td><code>--lease</code></td><td>list · repeatable</td><td>lease-protected path to lease for this intent (repeatable)</td></tr>
+<tr><td><code>--renew</code></td><td>string</td><td>renew every lease held by this intent id</td></tr>
+<tr><td><code>--release</code></td><td>string</td><td>release every lease held by this intent id</td></tr>
+<tr><td><code>--break</code></td><td>string</td><td>break this lease id (needs --reason and the breakable_by role)</td></tr>
+<tr><td><code>--reason</code></td><td>string</td><td>reason for --break</td></tr>
+</table></div>
+<p class="muted">Contract example: <code>jiv intend &#34;make CSV parser streaming&#34; --footprint &#34;src/parser/**&#34;</code></p>
+<pre class="transcript"><code>$ jiv intend &#34;make CSV parser streaming&#34; --footprint &#34;src/parser/**&#34;
+{
+  &#34;intent&#34;: &#34;&lt;intent-id&gt;&#34;,
+  &#34;goal&#34;: &#34;make CSV parser streaming&#34;,
+  &#34;footprint&#34;: [
+    &#34;src/parser/**&#34;
+  ],
+  &#34;external&#34;: [],
+  &#34;principal&#34;: &#34;user:you@example.com&#34;,
+  &#34;state&#34;: &#34;open&#34;,
+  &#34;created&#34;: &#34;&lt;ts-1&gt;&#34;,
+  &#34;advice&#34;: {
+    &#34;overlapping&#34;: [],
+    &#34;overlapping_empty_because&#34;: &#34;no other open intent has a footprint overlapping src/parser/**&#34;,
+    &#34;history&#34;: [],
+    &#34;history_empty_because&#34;: &#34;no lost or revoked claim touched these paths in the last 180d&#34;,
+    &#34;tier&#34;: &#34;standard&#34;,
+    &#34;policy&#34;: {
+      &#34;name&#34;: &#34;default&#34;,
+      &#34;version&#34;: 0,
+      &#34;tier&#34;: &#34;standard&#34;
+    },
+    &#34;leases&#34;: [],
+    &#34;leases_empty_because&#34;: &#34;policy default@0 declares no lease-protected path class overlapping this footprint&#34;
+  },
+  &#34;leases&#34;: []
+}
+</code></pre>
+
+<h2 id="adopt">jiv adopt</h2>
+<p>Attach an attempt that lives in a host (git worktree) to an intent; records base tree and producer.</p>
+<p class="muted">in / out: host + locator + intent in; attempt id, producer, base tree, coverage and state out; a second producer makes a child attempt (FR-206); from_claim resumes a lost claim&#39;s tree (T-53, E_NOT_IMPLEMENTED this build).</p>
+<div class="table-wrap"><table><tr><th>flag</th><th>kind</th><th>help</th></tr>
+<tr><td><code>--host</code></td><td>string</td><td>host kind (git-worktree)</td></tr>
+<tr><td><code>--locator</code></td><td>string · positional</td><td>where the attempt lives (worktree path)</td></tr>
+<tr><td><code>--intent</code></td><td>string</td><td>intent id</td></tr>
+<tr><td><code>--producer</code></td><td>string</td><td>producer identity, default agent:&lt;host&gt;/&lt;locator basename&gt;</td></tr>
+<tr><td><code>--parent</code></td><td>string</td><td>parent attempt id (second producer, FR-206)</td></tr>
+<tr><td><code>--from_claim</code></td><td>string</td><td>resume a lost claim&#39;s tree (T-53, not in this build)</td></tr>
+</table></div>
+<p class="muted">Contract example: <code>jiv adopt --host git-worktree --locator ../wt-a --intent &lt;intent-id&gt;</code></p>
+<pre class="transcript"><code>$ # setup — a host workspace to adopt: the same repo checked out as a worktree
+$ git worktree add ../wt-a HEAD
+$ jiv adopt --host git-worktree --locator ../wt-a --intent &lt;intent-id&gt;
+{
+  &#34;attempt&#34;: &#34;&lt;attempt-id&gt;&#34;,
+  &#34;intent&#34;: &#34;&lt;intent-id&gt;&#34;,
+  &#34;producer&#34;: &#34;agent:git-worktree/wt-a&#34;,
+  &#34;host&#34;: {
+    &#34;kind&#34;: &#34;git-worktree&#34;,
+    &#34;locator&#34;: &#34;../wt-a&#34;
+  },
+  &#34;base&#34;: {
+    &#34;tree&#34;: {
+      &#34;kind&#34;: &#34;git-tree-sha1&#34;,
+      &#34;value&#34;: &#34;&lt;git-1&gt;&#34;
+    },
+    &#34;commit&#34;: {
+      &#34;kind&#34;: &#34;git-commit-sha1&#34;,
+      &#34;value&#34;: &#34;&lt;git-2&gt;&#34;
+    }
+  },
+  &#34;coverage&#34;: &#34;tree-only&#34;,
+  &#34;state&#34;: &#34;adopted&#34;,
+  &#34;created&#34;: &#34;&lt;ts-1&gt;&#34;
+}
+</code></pre>
+
+<h2 id="claim">jiv claim</h2>
+<p>Turn an adopted attempt&#39;s current tree into a signed claim-v0; optionally stamp a commit with the Jiv-Claim trailer.</p>
+<p class="muted">in / out: attempt in; claim id, base/candidate trees, changed paths, authorship, rationale refs, siblings, expiry and state out; --stamp adds the stamped commit and Jiv-Claim trailer; swept_expired_refs reports the TTL sweep (D-28).</p>
+<div class="table-wrap"><table><tr><th>flag</th><th>kind</th><th>help</th></tr>
+<tr><td><code>--attempt</code></td><td>string · positional</td><td>attempt id</td></tr>
+<tr><td><code>--rationale</code></td><td>string</td><td>producer-supplied rationale text (recorded as an assertion)</td></tr>
+<tr><td><code>--rationale_file</code></td><td>string</td><td>file holding the rationale</td></tr>
+<tr><td><code>--fulfills</code></td><td>bool</td><td>this claim fulfills the intent when admitted</td></tr>
+<tr><td><code>--stamp</code></td><td>bool</td><td>create a commit in the worktree carrying the Jiv-Claim trailer</td></tr>
+</table></div>
+<p class="muted">Contract example: <code>jiv claim --attempt &lt;attempt-id&gt; --stamp</code> — the scenario adds --fulfills (this claim fulfills the intent once admitted, FR-104) and a producer rationale (C-4) so the admit, why and compare examples below show the full journey.</p>
+<pre class="transcript"><code>$ # setup — the producer edits the worktree, then claims the attempt
+$ cat &gt; ../wt-a/src/parser/reader.py    # streaming rewrite of read()
+$ jiv claim --attempt &lt;attempt-id&gt; --stamp --fulfills --rationale &#34;stream lines instead of reading the whole file&#34;
+{
+  &#34;claim&#34;: &#34;&lt;claim-id&gt;&#34;,
+  &#34;intent&#34;: &#34;&lt;intent-id&gt;&#34;,
+  &#34;attempt&#34;: &#34;&lt;attempt-id&gt;&#34;,
+  &#34;producer&#34;: &#34;agent:git-worktree/wt-a&#34;,
+  &#34;base&#34;: {
+    &#34;tree&#34;: {
+      &#34;kind&#34;: &#34;git-tree-sha1&#34;,
+      &#34;value&#34;: &#34;&lt;git-1&gt;&#34;
+    },
+    &#34;commit&#34;: {
+      &#34;kind&#34;: &#34;git-commit-sha1&#34;,
+      &#34;value&#34;: &#34;&lt;git-2&gt;&#34;
+    }
+  },
+  &#34;candidate&#34;: {
+    &#34;tree&#34;: {
+      &#34;kind&#34;: &#34;git-tree-sha1&#34;,
+      &#34;value&#34;: &#34;&lt;git-3&gt;&#34;
+    },
+    &#34;commit&#34;: {
+      &#34;kind&#34;: &#34;git-commit-sha1&#34;,
+      &#34;value&#34;: &#34;&lt;git-4&gt;&#34;
+    }
+  },
+  &#34;changed_paths&#34;: [
+    &#34;src/parser/reader.py&#34;
+  ],
+  &#34;lines_changed&#34;: 4,
+  &#34;coverage&#34;: &#34;tree-only&#34;,
+  &#34;authorship&#34;: &#34;unknown (tree-only)&#34;,
+  &#34;siblings&#34;: [],
+  &#34;siblings_empty_because&#34;: &#34;no other attempt has claimed against this intent&#34;,
+  &#34;tree_ref&#34;: &#34;refs/jiv/claims/&lt;claim-id&gt;&#34;,
+  &#34;expires&#34;: &#34;&lt;ts-1&gt;&#34;,
+  &#34;rationale&#34;: [
+    &#34;&lt;id-1&gt;&#34;
+  ],
+  &#34;commit&#34;: {
+    &#34;kind&#34;: &#34;git-commit-sha1&#34;,
+    &#34;value&#34;: &#34;&lt;git-4&gt;&#34;
+  },
+  &#34;trailer&#34;: &#34;Jiv-Claim: &lt;claim-id&gt;&#34;,
+  &#34;state&#34;: &#34;recorded&#34;,
+  &#34;fulfills&#34;: true,
+  &#34;created&#34;: &#34;&lt;ts-2&gt;&#34;,
+  &#34;swept_expired_refs&#34;: []
+}
+</code></pre>
+
+<h2 id="verify">jiv verify</h2>
+<p>Run or reuse the policy&#39;s required checks for one or more claims and record signed receipts.</p>
+<p class="muted">in / out: claim ids in; policy ref and per-claim tier, required checks, signed receipts, memo_hits and gaps out (D-22 memoization; FR-405 retries).</p>
+<div class="table-wrap"><table><tr><th>flag</th><th>kind</th><th>help</th></tr>
+<tr><td><code>--claims</code></td><td>list · repeatable · positional</td><td>claim ids</td></tr>
+<tr><td><code>--checks</code></td><td>list · repeatable</td><td>limit to these check ids (repeatable)</td></tr>
+<tr><td><code>--wait</code></td><td>bool</td><td>wait for checks to finish (always true for the shell verifier)</td></tr>
+<tr><td><code>--timeout</code></td><td>string</td><td>per-check timeout such as 10m</td></tr>
+</table></div>
+<p class="muted">Contract example: <code>jiv verify &lt;claim-id&gt; --wait</code></p>
+<pre class="transcript"><code>$ jiv verify &lt;claim-id&gt; --wait
+{
+  &#34;policy&#34;: {
+    &#34;name&#34;: &#34;default&#34;,
+    &#34;version&#34;: 0
+  },
+  &#34;per_claim&#34;: [
+    {
+      &#34;claim&#34;: &#34;&lt;claim-id&gt;&#34;,
+      &#34;tier&#34;: &#34;standard&#34;,
+      &#34;required&#34;: [
+        &#34;ci&#34;
+      ],
+      &#34;receipts&#34;: [
+        {
+          &#34;receipt&#34;: &#34;&lt;id-1&gt;&#34;,
+          &#34;check&#34;: &#34;ci&#34;,
+          &#34;check_version&#34;: &#34;&lt;git-1&gt;&#34;,
+          &#34;verifier&#34;: &#34;verifier:shell/ci&#34;,
+          &#34;final_state&#34;: &#34;pass&#34;,
+          &#34;status&#34;: &#34;pass&#34;,
+          &#34;policy&#34;: {
+            &#34;name&#34;: &#34;default&#34;,
+            &#34;version&#34;: 0
+          },
+          &#34;memo_key&#34;: &#34;&lt;id-3&gt;&#34;,
+          &#34;executions&#34;: 1,
+          &#34;reused&#34;: false,
+          &#34;evidence&#34;: [
+            &#34;&lt;id-2&gt;&#34;
+          ],
+          &#34;issued&#34;: &#34;&lt;ts-1&gt;&#34;,
+          &#34;expires&#34;: &#34;&lt;ts-2&gt;&#34;
+        }
+      ],
+      &#34;memo_hits&#34;: 0,
+      &#34;gaps&#34;: [],
+      &#34;gaps_empty_because&#34;: &#34;every required check has a usable receipt&#34;,
+      &#34;state&#34;: &#34;verified under policy default@0&#34;
+    }
+  ]
+}
+</code></pre>
+
+<h2 id="compare">jiv compare</h2>
+<p>Compare sibling claims by changed paths, receipt states, cost and rationale (assertion).</p>
+<p class="muted">in / out: two or more sibling claim ids in; per-claim changed paths, aligned receipt states, cost and rationale-as-assertion out (T-51, E_NOT_IMPLEMENTED this build).</p>
+<div class="table-wrap"><table><tr><th>flag</th><th>kind</th><th>help</th></tr>
+<tr><td><code>--claims</code></td><td>list · repeatable · positional</td><td>claim ids</td></tr>
+<tr><td><code>--entity</code></td><td>bool</td><td>entity-level diff where a language adapter exists</td></tr>
+</table></div>
+<p class="muted">Contract example: <code>jiv compare &lt;claim-a&gt; &lt;claim-b&gt;</code></p>
+<pre class="transcript"><code>$ # setup — run before the admit example below: an admitted claim closes its
+$ # intent (FR-105), and compare wants two sibling claims (US-4)
+$ git worktree add ../wt-b HEAD
+$ jiv adopt --host git-worktree --locator ../wt-b --intent &lt;intent-id&gt; --parent &lt;attempt-id&gt;
+$ printf &#39;def read_upper(path): ...&#39; &gt;&gt; ../wt-b/src/parser/reader.py   # a second producer&#39;s edit
+$ jiv claim --attempt &lt;id-1&gt;
+$ jiv compare &lt;claim-a&gt; &lt;claim-b&gt;
+{
+  &#34;per_claim&#34;: [
+    {
+      &#34;claim&#34;: &#34;&lt;claim-a&gt;&#34;,
+      &#34;state&#34;: &#34;recorded&#34;,
+      &#34;producer&#34;: &#34;agent:git-worktree/wt-a&#34;,
+      &#34;paths&#34;: [
+        &#34;src/parser/reader.py&#34;
+      ],
+      &#34;entities&#34;: [
+        {
+          &#34;path&#34;: &#34;src/parser/reader.py&#34;,
+          &#34;start&#34;: 2,
+          &#34;end&#34;: 4,
+          &#34;added&#34;: 3,
+          &#34;removed&#34;: 1
+        }
+      ],
+      &#34;receipts_by_check&#34;: {
+        &#34;ci&#34;: &#34;pass&#34;
+      },
+      &#34;cost&#34;: 2,
+      &#34;rationale&#34;: [
+        {
+          &#34;kind&#34;: &#34;assertion&#34;,
+          &#34;source&#34;: &#34;producer-supplied&#34;,
+          &#34;blob&#34;: {
+            &#34;kind&#34;: &#34;sha256&#34;,
+            &#34;value&#34;: &#34;&lt;id-2&gt;&#34;
+          }
+        }
+      ]
+    },
+    {
+      &#34;claim&#34;: &#34;&lt;claim-b&gt;&#34;,
+      &#34;state&#34;: &#34;recorded&#34;,
+      &#34;producer&#34;: &#34;agent:git-worktree/wt-b&#34;,
+      &#34;paths&#34;: [
+        &#34;src/parser/reader.py&#34;
+      ],
+      &#34;entities&#34;: [
+        {
+          &#34;path&#34;: &#34;src/parser/reader.py&#34;,
+          &#34;start&#34;: 3,
+          &#34;end&#34;: 4,
+          &#34;added&#34;: 2,
+          &#34;removed&#34;: 0
+        }
+      ],
+      &#34;receipts_by_check&#34;: {},
+      &#34;rationale&#34;: [],
+      &#34;receipts_by_check_empty_because&#34;: &#34;no receipt attests this claim; run jiv verify sha256:&lt;git-1&gt;&#34;,
+      &#34;rationale_empty_because&#34;: &#34;the claim records no rationale; the producer gave none and the host supplies none (C-4)&#34;
+    }
+  ]
+}
+</code></pre>
+
+<h2 id="admit">jiv admit</h2>
+<p>Evaluate the policy tier over a claim&#39;s receipts and, in local mode, fast-forward the durable line to the stamped commit.</p>
+<p class="muted">in / out: claim id in; decision, policy ref, unmet, satisfied_by, route, text, admission, produced commit, intent state and siblings out; exit code carries the decision (0 admit / 3 deny / 4 route, FR-801).</p>
+<div class="table-wrap"><table><tr><th>flag</th><th>kind</th><th>help</th></tr>
+<tr><td><code>--claim</code></td><td>string · positional</td><td>claim id</td></tr>
+<tr><td><code>--mode</code></td><td>string</td><td>local (forge is a later task)</td></tr>
+<tr><td><code>--commit</code></td><td>string</td><td>stamped commit to admit (default: the attempt worktree&#39;s HEAD)</td></tr>
+</table></div>
+<p class="muted">Contract example: <code>jiv admit &lt;claim-id&gt; --mode local</code></p>
+<pre class="transcript"><code>$ jiv admit &lt;claim-id&gt; --mode local
+{
+  &#34;claim&#34;: &#34;&lt;claim-id&gt;&#34;,
+  &#34;decision&#34;: &#34;admit&#34;,
+  &#34;policy&#34;: {
+    &#34;name&#34;: &#34;default&#34;,
+    &#34;version&#34;: 0,
+    &#34;tier&#34;: &#34;standard&#34;
+  },
+  &#34;unmet&#34;: [],
+  &#34;unmet_empty_because&#34;: &#34;every rule of tier standard is satisfied&#34;,
+  &#34;text&#34;: &#34;admitted under policy default@0 (tier standard, 1 of 1 checks); refs/heads/main fast-forwarded to &lt;git-2&gt;&#34;,
+  &#34;admission&#34;: &#34;&lt;id-1&gt;&#34;,
+  &#34;produced&#34;: {
+    &#34;commit&#34;: {
+      &#34;kind&#34;: &#34;git-commit-sha1&#34;,
+      &#34;value&#34;: &#34;&lt;git-1&gt;&#34;
+    },
+    &#34;ref&#34;: &#34;refs/heads/main&#34;,
+    &#34;mover&#34;: &#34;user:you@example.com&#34;
+  },
+  &#34;state&#34;: &#34;admitted&#34;,
+  &#34;intent&#34;: {
+    &#34;intent&#34;: &#34;&lt;intent-id&gt;&#34;,
+    &#34;state&#34;: &#34;fulfilled&#34;
+  },
+  &#34;siblings&#34;: [
+    {
+      &#34;claim&#34;: &#34;&lt;sibling-claim-id&gt;&#34;,
+      &#34;state&#34;: &#34;lost&#34;
+    }
+  ],
+  &#34;satisfied_by&#34;: [
+    &#34;&lt;id-2&gt;&#34;
+  ],
+  &#34;mode&#34;: &#34;local&#34;
+}
+</code></pre>
+
+<h2 id="revoke">jiv revoke</h2>
+<p>Reverse an admitted claim through a revert claim under the same policy tier, with an honest scope report.</p>
+<p class="muted">in / out: admitted claim id + reason in; revert claim, decision and scope report (covered / excluded / unknown_external_effects) out (T-52, E_NOT_IMPLEMENTED this build).</p>
+<div class="table-wrap"><table><tr><th>flag</th><th>kind</th><th>help</th></tr>
+<tr><td><code>--claim</code></td><td>string · positional</td><td>admitted claim id</td></tr>
+<tr><td><code>--reason</code></td><td>string</td><td>why</td></tr>
+</table></div>
+<p class="muted">Contract example: <code>jiv revoke &lt;claim-id&gt; --reason &#34;regression in production&#34;</code></p>
+<p class="muted">Not implemented in this build — the named teaching error below is this command's real output.</p>
+<pre class="transcript"><code>$ jiv revoke &lt;claim-id&gt; --reason &#34;regression in production&#34;
+{&#34;code&#34;:&#34;E_NOT_IMPLEMENTED&#34;,&#34;message&#34;:&#34;revoke is not implemented in this build&#34;,&#34;what_failed&#34;:&#34;revoke&#34;,&#34;why&#34;:&#34;FR-601..603 (task T-52, Phase 5) generate a revert claim, gate it under the original tier, and record a revocation with covered, excluded and unknown_external_effects; this build stops after Phase 3&#34;,&#34;example&#34;:&#34;git revert the admitted commit by hand for now, and note that jiv why will report the admission as still standing until T-52 lands&#34;}
+# exit code 1
+</code></pre>
+
+<h2 id="why">jiv why</h2>
+<p>Trace a path:line, commit or claim to its admission, claim, intent, receipts, siblings and any revocation.</p>
+<p class="muted">in / out: path:line, commit or claim id in; record (or record &#34;none&#34; with the reason, FR-702), resolved target, admission, claim, intent, receipts, siblings, revocation, warnings, audit node and chain out (FR-701..703).</p>
+<div class="table-wrap"><table><tr><th>flag</th><th>kind</th><th>help</th></tr>
+<tr><td><code>--target</code></td><td>string · positional</td><td>path:line, commit, or claim id</td></tr>
+</table></div>
+<p class="muted">Contract example: <code>jiv why src/parser/reader.py:1</code></p>
+<pre class="transcript"><code>$ jiv why src/parser/reader.py:1
+{
+  &#34;record&#34;: &#34;none&#34;,
+  &#34;target&#34;: &#34;src/parser/reader.py:1&#34;,
+  &#34;why&#34;: &#34;commit &lt;git-2&gt; carries no Jiv-Claim trailer; jiv does not infer provenance from commit metadata (FR-702)&#34;,
+  &#34;resolved&#34;: {
+    &#34;commit&#34;: &#34;&lt;git-1&gt;&#34;
+  },
+  &#34;audit&#34;: &#34;&lt;id-1&gt;&#34;
+}
+</code></pre>
+
+<h2 id="init">jiv init</h2>
+<p class="muted">bootstrap command — not one of the eight verbs (Article X)</p>
+<p>Bootstrap .jiv/ in a repository; init is not one of the eight verbs (Article X).</p>
+<p class="muted">in / out: flags in; root, ledger path, principal, durable ref, created files and the effective policy (ref + source, or its load error) out (D-25 for --sign-policy).</p>
+<div class="table-wrap"><table><tr><th>flag</th><th>kind</th><th>help</th></tr>
+<tr><td><code>--principal</code></td><td>string</td><td>—</td></tr>
+<tr><td><code>--durable-ref</code></td><td>string</td><td>—</td></tr>
+<tr><td><code>--sign-policy</code></td><td>bool</td><td>—</td></tr>
+<tr><td><code>--conformance</code></td><td>bool</td><td>also write the .jiv/conformance marker that enables the admin seed surface</td></tr>
+</table></div>
+<p class="muted">Contract example: <code>jiv init --principal user:you@example.com</code></p>
+<pre class="transcript"><code>$ jiv init --principal user:you@example.com
+{
+  &#34;created&#34;: [
+    &#34;.jiv/keys&#34;,
+    &#34;.jiv/evidence&#34;,
+    &#34;.jiv/config.json&#34;,
+    &#34;.jiv/.gitignore&#34;,
+    &#34;.jiv/checks/README.md&#34;,
+    &#34;.jiv/principals.json&#34;,
+    &#34;.jiv/agents.json&#34;,
+    &#34;.jiv/ledger.db&#34;
+  ],
+  &#34;durable_ref&#34;: &#34;refs/heads/main&#34;,
+  &#34;ledger&#34;: &#34;/tmp/jiv-cliref/repo/.jiv/ledger.db&#34;,
+  &#34;policy&#34;: {
+    &#34;ref&#34;: &#34;default@0&#34;,
+    &#34;source&#34;: &#34;builtin&#34;
+  },
+  &#34;principal&#34;: &#34;user:you@example.com&#34;,
+  &#34;root&#34;: &#34;/tmp/jiv-cliref/repo&#34;
+}
+</code></pre>
+
+<h2 id="admin">jiv admin</h2>
+<p class="muted">bootstrap command — not one of the eight verbs (Article X)</p>
+<p>Conformance seed surface: append one DSSE envelope to the ledger. A development/test bootstrap family (like init), not an agent-facing verb; refuses outside a conformance-marked repo (QUESTIONS.md Q13).</p>
+<p class="muted">in / out: one DSSE envelope on stdin in; the derived node id, kind and seq out (E_CONFORMANCE_REQUIRED outside a conformance-marked repo).</p>
+<div class="table-wrap"><table><tr><th>flag</th><th>kind</th><th>help</th></tr>
+<tr><td><code>--raw</code></td><td>bool</td><td>append without node validation (constructs invalid stored states for NFR-02 corruption fixtures)</td></tr>
+</table></div>
+<p class="muted">Contract example: <code>jiv admin append-envelope &lt; envelope.json</code></p>
+<pre class="transcript"><code>$ # setup — the seed surface refuses outside a conformance-marked repository
+$ # (QUESTIONS.md Q13), so the example runs in a second repository
+$ git init -q -b main /tmp/jiv-cliref/conf-repo &amp;&amp; git -C /tmp/jiv-cliref/conf-repo commit -q --allow-empty -m seed
+$ (cd /tmp/jiv-cliref/conf-repo &amp;&amp; jiv init --principal user:you@example.com --conformance)
+$ # the envelope comes from fixtures/conformance/seeded-intent-chain.json (first
+$ # ledger entry); its signer&#39;s public key is installed as a trust anchor in .jiv/keys/
+$ cat &gt; .jiv/keys/user_fixture_jiv.dev.json
+$ jiv admin append-envelope &lt; envelope.json
+{
+  &#34;node_id&#34;: &#34;&lt;id-1&gt;&#34;,
+  &#34;kind&#34;: &#34;intent&#34;,
+  &#34;seq&#34;: 1,
+  &#34;seeded&#34;: true,
+  &#34;raw&#34;: false
+}
+</code></pre>
+<footer>Generated by <code>tools/gencliref</code> from <code>contracts/cli/commands.yaml</code>. FR-508 wording rules apply to every string on this page.</footer>
+</div>
+</body>
+</html>

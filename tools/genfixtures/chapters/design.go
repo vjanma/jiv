@@ -24,6 +24,9 @@ var extraReqs = map[string][]string{
 	"lease-squatter-blocks":       {"TH-10", "FR-103"},
 	"producer-mismatch":           {"FR-206"},
 	"replayed-receipt":            {"TH-4", "NFR-03"},
+	"rebase-partial-inputs":       {"FR-504", "FR-402", "C-5"},
+	"rebase-policy-changed":       {"FR-504", "C-5"},
+	"rebase-unchanged-inputs":     {"FR-504", "FR-402", "C-5"},
 	"seeded-intent-chain":         {"VC-1"},
 	"stale-base":                  {"FR-504"},
 	"tamper-history-splice":       {"TH-5", "NFR-03"},
@@ -184,14 +187,14 @@ func designFixtures() []fixture {
 	// receipt-ci-wrapper (T-32): the repository's existing CI ran the check.
 	{
 		c, _, _, cl := baseChain()
-		env, _ := c.stamp(receiptExecsStmt(cl, "verifier:ci/ci", []M{ciExec("pass", "exec-c1f2a3")}, "2026-12-02T10:15:00Z"), "verifier:ci/ci")
+		env, _ := c.stamp(receiptExecsStmt(cl, candTree, "verifier:ci/ci", []M{ciExec("pass", "exec-c1f2a3")}, "2026-12-02T10:15:00Z"), "verifier:ci/ci")
 		out = append(out, finish(c, "receipt-ci-wrapper", "A receipt from the repository's CI wrapper verifier — invoking the repo's existing CI for the candidate tree — carries the machine-readable CI result as an evidence blob and is accepted (FR-403).", []string{"G-2"}, ok("pass"), env))
 	}
 	// receipt-ci-retry (T-32): inconclusive runs are retained; pass replaces them.
 	{
 		c, _, _, cl := baseChain()
 		execs := []M{ciExec("infrastructure-error", "exec-c1f2a3"), ciExec("pass", "exec-b4c5d6")}
-		env, _ := c.stamp(receiptExecsStmt(cl, "verifier:ci/ci", execs, "2026-12-02T10:15:00Z"), "verifier:ci/ci")
+		env, _ := c.stamp(receiptExecsStmt(cl, candTree, "verifier:ci/ci", execs, "2026-12-02T10:15:00Z"), "verifier:ci/ci")
 		out = append(out, finish(c, "receipt-ci-retry", "A receipt whose ordered executions retain an inconclusive run before the complete pass that replaced it is accepted; every execution is recorded and only a pass replaces inconclusive ones (FR-405).", []string{"G-2"}, ok("pass"), env))
 	}
 	// valid-admission
@@ -421,7 +424,7 @@ func designFixtures() []fixture {
 		c, i, _, cl := baseChain()
 		a2 := c.add(attemptStmt(i, producer(producerB), baseTree), producerB)
 		cl2 := c.add(claimStmt(i, a2, producer(producerB), baseTree, candTreeB, []string{cl}), producerB)
-		r2 := c.add(receiptStmt(cl2, verifierCI, "pass", "2026-12-02T10:15:00Z"), verifierCI)
+		r2 := c.add(receiptStmtFor(cl2, candTreeB, verifierCI, "pass", "2026-12-02T10:15:00Z"), verifierCI)
 		c.add(policyNodeStmt(), secOwner)
 		env, _ := c.stamp(admissionStmt(cl, []string{r2}, true), principal)
 		out = append(out, finish(c, "admission-receipt-mismatch", "An admission whose satisfied_by names a receipt attesting a different claim is rejected (G-3).", []string{"G-3"}, fail("E_RECEIPT_MISMATCH"), env))
