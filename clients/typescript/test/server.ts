@@ -34,11 +34,31 @@ function load(name: string): string {
 // request. Verb calls require a bearer credential; a credential the recorded
 // ledger rejects (the expired per-run token of contracts/identity/tokens.md
 // §3) gets the frozen E_TOKEN_EXPIRED body.
-function route(path: string, authorization: string | null): [number, string] {
+//
+// Journey mode (WS9.3) serves the bodies the Go SDK produced
+// (clients/fixtures/sdk-go/) on the verb paths, so the cross-SDK conformance
+// battery runs the produced claim fixtures through this client end to end.
+export interface FixtureServerOptions {
+  /** Journey mode: verb paths serve the Go SDK-produced bodies (WS9.3). */
+  journey?: boolean;
+}
+
+// The verbs whose paths serve journey bodies in journey mode. The error
+// body is reached through /v0/revoke in journey mode (the T-52 stub) and
+// through /v0/compare otherwise (the recorded compare oracle).
+const journeyVerbs = new Set(['intend', 'claim', 'verify', 'admit']);
+
+function route(path: string, authorization: string | null, journey: boolean): [number, string] {
   if (path === '/v0/init') return [200, 'init.success.json'];
   if (path === '/v0/compare') return [400, 'error.not-implemented.json'];
   const token = authorization?.startsWith('Bearer ') ? authorization.slice('Bearer '.length) : null;
   if (!token || token === 'expired-token') return [401, 'error.token-expired.json'];
+  if (journey) {
+    const name = path.slice('/v0/'.length);
+    if (journeyVerbs.has(name)) return [200, `sdk-go/${name}.json`];
+    // The T-52 revoke stub's refusal, exactly as the Go SDK produced it.
+    return [500, 'sdk-go/error.not-implemented.json'];
+  }
   switch (path) {
     case '/v0/intend':
       return [200, 'intend.success.json'];
@@ -51,7 +71,8 @@ function route(path: string, authorization: string | null): [number, string] {
   }
 }
 
-export function startFixtureServer(): Promise<FixtureServer> {
+export function startFixtureServer(options?: FixtureServerOptions): Promise<FixtureServer> {
+  const journey = options?.journey ?? false;
   const requests: RecordedRequest[] = [];
   const server = createServer((req: IncomingMessage, res: ServerResponse) => {
     let raw = '';
@@ -67,7 +88,7 @@ export function startFixtureServer(): Promise<FixtureServer> {
         body: raw ? (JSON.parse(raw) as unknown) : null,
       };
       requests.push(record);
-      const [status, fixtureName] = route(record.path, record.authorization);
+      const [status, fixtureName] = route(record.path, record.authorization, journey);
       const payload = load(fixtureName);
       res.writeHead(status, { 'content-type': 'application/json' });
       res.end(payload);
