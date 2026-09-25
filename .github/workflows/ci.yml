@@ -106,6 +106,13 @@ jobs:
             exit 1
           fi
 
+      # WS11.2: the docs-site CLI reference is generated from the frozen CLI
+      # contract with examples executed against the real binary — never
+      # hand-edited. Same guard pattern as the coverage matrix above: CI
+      # regenerates in memory and fails on divergence.
+      - name: CLI reference staleness guard (WS11.2)
+        run: go run ./tools/gencliref -check
+
   # WS9.2: the generated TS/Python clients are never hand-edited. CI
   # regenerates both from the frozen contract and fails on drift, then runs
   # each client's test suite against the shared contract fixtures.
