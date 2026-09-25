@@ -450,6 +450,27 @@ export type RevocationOut = {
 };
 
 /**
+ * Token-revocation display in a why answer (internal/verbs/why.go SignerRevokedOut, WS3.3/EC-8) — the signing pair is revoked; the recorded signature and any admission are never rewritten (Article V).
+ */
+export type SignerRevokedOut = {
+    principal: string;
+    agent_id: string;
+    /**
+     * The governing (earliest) revocation time for the pair, RFC 3339 UTC (contract §5).
+     */
+    revoked_at: string;
+    reason?: string;
+    /**
+     * The token-revoke audit record carrying the revocation.
+     */
+    record: string;
+    /**
+     * Words the display by when the revocation happened relative to the records (contract §5, including the stale-view anomaly).
+     */
+    note: string;
+};
+
+/**
  * The provenance chain, or {record: "none"} with the reason (FR-701..703).
  */
 export type WhyOut = {
@@ -471,6 +492,7 @@ export type WhyOut = {
     siblings?: Array<SiblingOut>;
     siblings_empty_because?: string;
     revocation?: RevocationOut;
+    signer_revoked?: SignerRevokedOut;
     warnings?: Array<string>;
     /**
      * The AuditEntry node appended by this query.

@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from ..models.resolved_out import ResolvedOut
     from ..models.revocation_out import RevocationOut
     from ..models.sibling_out import SiblingOut
+    from ..models.signer_revoked_out import SignerRevokedOut
 
 
 T = TypeVar("T", bound="WhyOut")
@@ -39,6 +40,9 @@ class WhyOut:
         siblings (list[SiblingOut] | Unset):
         siblings_empty_because (str | Unset):
         revocation (RevocationOut | Unset): Revocation summary in a why answer (internal/verbs/why.go RevocationOut).
+        signer_revoked (SignerRevokedOut | Unset): Token-revocation display in a why answer (internal/verbs/why.go
+            SignerRevokedOut, WS3.3/EC-8) — the signing pair is revoked; the recorded signature and any admission are never
+            rewritten (Article V).
         warnings (list[str] | Unset):
         chain (list[str] | Unset):
     """
@@ -56,6 +60,7 @@ class WhyOut:
     siblings: list[SiblingOut] | Unset = UNSET
     siblings_empty_because: str | Unset = UNSET
     revocation: RevocationOut | Unset = UNSET
+    signer_revoked: SignerRevokedOut | Unset = UNSET
     warnings: list[str] | Unset = UNSET
     chain: list[str] | Unset = UNSET
 
@@ -106,6 +111,10 @@ class WhyOut:
         if not isinstance(self.revocation, Unset):
             revocation = self.revocation.to_dict()
 
+        signer_revoked: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.signer_revoked, Unset):
+            signer_revoked = self.signer_revoked.to_dict()
+
         warnings: list[str] | Unset = UNSET
         if not isinstance(self.warnings, Unset):
             warnings = self.warnings
@@ -143,6 +152,8 @@ class WhyOut:
             field_dict["siblings_empty_because"] = siblings_empty_because
         if revocation is not UNSET:
             field_dict["revocation"] = revocation
+        if signer_revoked is not UNSET:
+            field_dict["signer_revoked"] = signer_revoked
         if warnings is not UNSET:
             field_dict["warnings"] = warnings
         if chain is not UNSET:
@@ -159,6 +170,7 @@ class WhyOut:
         from ..models.resolved_out import ResolvedOut
         from ..models.revocation_out import RevocationOut
         from ..models.sibling_out import SiblingOut
+        from ..models.signer_revoked_out import SignerRevokedOut
 
         d = dict(src_dict)
         record = d.pop("record")
@@ -226,6 +238,13 @@ class WhyOut:
         else:
             revocation = RevocationOut.from_dict(_revocation)
 
+        _signer_revoked = d.pop("signer_revoked", UNSET)
+        signer_revoked: SignerRevokedOut | Unset
+        if isinstance(_signer_revoked, Unset):
+            signer_revoked = UNSET
+        else:
+            signer_revoked = SignerRevokedOut.from_dict(_signer_revoked)
+
         warnings = cast(list[str], d.pop("warnings", UNSET))
 
         chain = cast(list[str], d.pop("chain", UNSET))
@@ -244,6 +263,7 @@ class WhyOut:
             siblings=siblings,
             siblings_empty_because=siblings_empty_because,
             revocation=revocation,
+            signer_revoked=signer_revoked,
             warnings=warnings,
             chain=chain,
         )
