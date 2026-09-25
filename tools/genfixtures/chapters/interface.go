@@ -64,6 +64,14 @@ func Interface() []fixture {
 		return f
 	}
 
+	// The intend (and why-commit) fixtures need the caller's key installed
+	// even when the ledger stays empty.
+	emptyChainKeys := func() *chain {
+		c := newChain()
+		c.keys[principal] = pubB64(principal)
+		return c
+	}
+
 	// ---- revoke: the stub contract is normative (FR-601..603, VC-7) ----
 
 	// if-revoke-stub-rejected: an admitted claim cannot be revoked in this
@@ -209,7 +217,7 @@ func Interface() []fixture {
 	// resolves to {record: "none"} — provenance is never inferred from
 	// commit metadata (FR-702).
 	{
-		c := newChain()
+		c := emptyChainKeys()
 		f := finish(c, "if-why-commit-no-trailer",
 			"A why target resolving to a commit that carries no Jiv-Claim trailer returns record none and states that jiv does not infer provenance from commit metadata (FR-702, VC-8).",
 			nil,
@@ -341,14 +349,6 @@ func Interface() []fixture {
 	}
 
 	// ---- intend: advice shape and input contract (VC-1) ----
-
-	// The intend fixtures need the caller's key installed (the new intent is
-	// signed by the principal) even when the ledger stays empty.
-	emptyChainKeys := func() *chain {
-		c := newChain()
-		c.keys[principal] = pubB64(principal)
-		return c
-	}
 
 	// if-intend-advice-shape: intend's answer on an empty ledger — the
 	// advice block with tier and the empty-result annotations (FR-102,

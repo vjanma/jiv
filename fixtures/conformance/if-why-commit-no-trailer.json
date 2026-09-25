@@ -17,7 +17,9 @@
     },
     "ok": true
   },
-  "keys": {},
+  "keys": {
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
   "now": "2026-09-03T12:00:00Z",
   "durable_tree": {
     "kind": "git-tree-sha1",
