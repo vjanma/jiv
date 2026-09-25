@@ -298,7 +298,7 @@ func runClaim(c *action.Call, in ClaimIn) (ClaimOut, error) {
 		out.SiblingsWhy = "no other attempt has claimed against this intent"
 	}
 	if len(rationaleDigests) == 0 {
-		out.RationaleWhy = "no --rationale given and the git-worktree host supplies no final message (C-4)"
+		out.RationaleWhy = "no --rationale given and the host captured no final assistant message (C-4)"
 	}
 	if in.Stamp {
 		msg := fmt.Sprintf("%s\n\nJiv-Claim: %s\n", firstLine(str(ip["goal"])), n.ID)

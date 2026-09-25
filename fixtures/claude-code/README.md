@@ -51,11 +51,38 @@ of it reaches the capture log.
 
 3. Run the session. Claude Code invokes the hook command with the payload on
    stdin and the session's working directory as cwd; the sidecar appends one
-   allowlisted record per invocation to `.jiv/capture/events.ndjson` and never
-   fails the session (exit 0, diagnostics on stderr).
+   allowlisted record per invocation to `.jiv/capture/events.ndjson`, and at
+   each session close (Stop/SessionEnd) appends the extracted rationale
+   record to `.jiv/capture/rationale.ndjson` (see below). It never fails the
+   session (exit 0, diagnostics on stderr).
 4. `jiv adopt --host claude-code --locator <workspace> --intent <id>` binds the
    attempt; `jiv claim --attempt <id> --intent <id>` reads the capture at claim
-   time, classifies coverage, and marks hunks inside a capture gap `unknown`.
+   time, classifies coverage, marks hunks inside a capture gap `unknown`, and
+   records the extracted rationale tagged `adapter-extracted` (FR-301, C-4).
+
+## Rationale channel (WS4.2)
+
+Decision C-4: a claim's rationale is text the producer supplied — never a
+summary jiv composes. The session-side channel is the final assistant
+message, extracted by the sidecar at session close: the Stop/SessionEnd
+payload's `transcript_path` is read once, the final assistant text is stored
+verbatim to `.jiv/capture/rationale.ndjson` tagged `source:
+adapter-extracted`, and the path and every other transcript byte are then
+dropped — nothing outside the message's own text survives (Article XII).
+
+The documented transcript surface the extractor reads is one turn per line:
+
+```json
+{"type": "assistant", "message": {"role": "assistant",
+ "content": [{"type": "text", "text": "..."}]}}
+```
+
+If the vendor changes this shape, the channel captures nothing — the claim
+then states why its rationale is empty (honest absence, never composed text).
+The channel is its own log so a later capture-policy decision (BUILD-PLAN
+§0.2 stays open) extends the sidecar with new channels; it does not rewrite
+this one. Beyond C-4 — session or reasoning traces — is out of scope until
+that decision.
 
 ## Limitations recorded for v0
 
@@ -67,3 +94,7 @@ of it reaches the capture log.
   digest matches an event link are `agent`.
 - Pre/Post pairing is LIFO per tool; Claude Code hook payloads carry no tool
   call id to pair on exactly.
+- The rationale channel records the last session close's final assistant
+  message; `rationale.ndjson` is validated whole at every append and at
+  attach, so a corrupt or torn channel refuses the attempt instead of
+  silently dropping the claim's rationale (fail closed, G-8).
