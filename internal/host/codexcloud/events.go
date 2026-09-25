@@ -35,7 +35,53 @@ func projectEvents(ndjson []byte) ([]host.Event, error) {
 		}
 		out = append(out, ev)
 	}
+	if err := checkSeqOrder(out); err != nil {
+		return nil, err
+	}
 	return out, nil
+}
+
+// checkSeqOrder enforces the ordering contract a stream must satisfy for
+// honest coverage accounting: the run's first event carries seq 1, and seq
+// strictly increases. A stream missing its head has lost events jiv cannot
+// bound to an interval; a repeated or decreasing seq cannot order evidence.
+// Jumps larger than one are not violations — they are the vendor's own
+// record of events lost mid-attempt, which gapsFromEvents reports (FR-502).
+func checkSeqOrder(evs []host.Event) error {
+	if len(evs) == 0 {
+		return nil
+	}
+	if evs[0].Seq != 1 {
+		return errs.New("E_HOST_UNREACHABLE",
+			fmt.Sprintf("event stream does not begin at seq 1 (first event is seq %d)", evs[0].Seq),
+			"the vendor event stream is missing its head events",
+			"without the stream's start there is no bound on what was lost, and no honest gap interval can be named",
+			"")
+	}
+	for i := 1; i < len(evs); i++ {
+		if evs[i].Seq <= evs[i-1].Seq {
+			return errs.New("E_HOST_UNREACHABLE",
+				fmt.Sprintf("event seq does not strictly increase: %d after %d", evs[i].Seq, evs[i-1].Seq),
+				fmt.Sprintf("events %d and %d of the vendor stream", i, i+1),
+				"a stream whose seq cannot order the run cannot support coverage classification",
+				"")
+		}
+	}
+	return nil
+}
+
+// gapsFromEvents derives the loss intervals the vendor's own seq numbering
+// records (FR-502): between consecutive events whose seq jumps by more than
+// one, events were lost mid-attempt; the interval runs from the last event
+// before the jump to the first after it.
+func gapsFromEvents(evs []host.Event) [][2]string {
+	var out [][2]string
+	for i := 1; i < len(evs); i++ {
+		if evs[i].Seq > evs[i-1].Seq+1 {
+			out = append(out, [2]string{evs[i-1].At, evs[i].At})
+		}
+	}
+	return out
 }
 
 func allowlistEvent(line []byte) (host.Event, error) {

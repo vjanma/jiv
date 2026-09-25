@@ -13,8 +13,10 @@ import (
 	"time"
 
 	"jiv.dev/jiv/internal/action"
+	"jiv.dev/jiv/internal/canon"
 	"jiv.dev/jiv/internal/digest"
 	"jiv.dev/jiv/internal/errs"
+	"jiv.dev/jiv/internal/gitstore"
 	"jiv.dev/jiv/internal/graph"
 	"jiv.dev/jiv/internal/policy"
 	"jiv.dev/jiv/internal/repo"
@@ -165,9 +167,9 @@ func verifyClaim(ctx context.Context, r *repo.Repo, pol *policy.Policy, cl *grap
 			return cv, errs.New("E_SELF_VERIFY", "verifier identity equals the producer identity", v.ID(), "Article IV", "")
 		}
 		version, scriptDigest := v.Version()
-		inputs := []map[string]any{
-			{"name": "candidate", "digest": cand},
-			{"name": v.InputName(), "digest": scriptDigest},
+		inputs, err := receiptInputs(r.Git, req, cand, scriptDigest, v.InputName())
+		if err != nil {
+			return cv, err
 		}
 		memo, err := graph.MemoKey(req.Check, version, inputs)
 		if err != nil {
@@ -363,6 +365,57 @@ func receiptOut(r *repo.Repo, n *graph.Node, reused bool) ReceiptOut {
 }
 
 // ---- shell verifier adapter ----
+
+// receiptInputs builds the receipt's declared input digests (FR-402). When
+// the policy declares inputs for the check, the receipt carries the digests
+// of just those paths; otherwise it carries the whole candidate tree, the
+// default. The digest set is what the memo key covers, so a base move that
+// leaves the declared inputs unchanged reuses memoized executions (D-22)
+// instead of re-running the check.
+func receiptInputs(g *gitstore.Repo, req policy.CheckReq, cand digest.Digest, scriptDigest digest.Digest, inputName string) ([]map[string]any, error) {
+	if len(req.Inputs) == 0 {
+		return []map[string]any{
+			{"name": "candidate", "digest": cand},
+			{"name": inputName, "digest": scriptDigest},
+		}, nil
+	}
+	// One input item per declared glob, named by the glob itself: the
+	// receipt records what it verified, and the memo key covers each
+	// glob's content separately so a base move that leaves a glob's files
+	// unchanged reuses memoized executions (D-22).
+	inputs := []map[string]any{{"name": inputName, "digest": scriptDigest}}
+	for _, glob := range req.Inputs {
+		d, err := treePathsDigest(g, cand, []string{glob})
+		if err != nil {
+			return nil, err
+		}
+		inputs = append(inputs, map[string]any{"name": glob, "digest": d})
+	}
+	return inputs, nil
+}
+
+// treePathsDigest digests the content of the tree paths the globs match:
+// the canonical JSON of {path: blob digest}, keyed by path.
+func treePathsDigest(g *gitstore.Repo, tree digest.Digest, globs []string) (digest.Digest, error) {
+	files, err := g.FileDigests(tree)
+	if err != nil {
+		return digest.Digest{}, errs.Internal(err)
+	}
+	entries := map[string]any{}
+	for p, d := range files {
+		if policy.MatchAny(globs, p) {
+			entries[p] = d.Kind + ":" + d.Value
+		}
+	}
+	if len(entries) == 0 {
+		return digest.Digest{}, errs.New("E_POLICY_INVALID", "declared check inputs match no path in the candidate tree", strings.Join(globs, ", "), "FR-402 declares the paths a check consumes; at least one must exist in the claimed change", "fix the policy's require_check inputs globs")
+	}
+	b, err := canon.Value(entries)
+	if err != nil {
+		return digest.Digest{}, errs.Internal(err)
+	}
+	return digest.SHA256(b), nil
+}
 
 // shellVerifier runs .jiv/checks/<id>.sh against an exported candidate
 // tree and reports one execution. Its identity is verifier:shell/<id>, so

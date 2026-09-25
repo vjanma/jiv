@@ -525,11 +525,179 @@ func TestCoverageInputs_PerSource(t *testing.T) {
 		if !wantEvents && len(events) != 0 {
 			t.Fatalf("Events(%s) = %d events, want none", locator, len(events))
 		}
+		// No fabricated gaps: a complete stream and a silent product path
+		// both report none — silence is the truth, and only the vendor's
+		// own seq numbering may record a loss (FR-502, exercised by
+		// TestEvents_LostEventsReportRealGaps).
+		gaps, err := host.GapsOf(a, h)
+		if err != nil {
+			t.Fatalf("GapsOf(%s): %v", locator, err)
+		}
+		if len(gaps) != 0 {
+			t.Fatalf("GapsOf(%s) = %v, want none without a seq discontinuity", locator, gaps)
+		}
 	}
-	// No synthetic capture gaps: silence is the product path's truth, and a
-	// fabricated gap interval would poison ClassifyCoverage into "partial".
-	if _, ok := a.(host.GapReporter); ok {
-		t.Fatal("codex-cloud must not report synthetic capture gaps")
+}
+
+// expectations is the fixture's declared outcomes (fixtures/codex/README.md):
+// what the adapter and the coverage classifier must derive from the stream.
+type expectations struct {
+	Coverage   string            `json:"coverage"`
+	Gaps       [][2]string       `json:"gaps"`
+	Covered    []string          `json:"covered_paths"`
+	Uncovered  []string          `json:"uncovered_paths"`
+	Authorship map[string]string `json:"authorship"`
+}
+
+func expectOf(t *testing.T, fx *codexfake.Fixture) expectations {
+	t.Helper()
+	raw, err := json.Marshal(fx.Provenance["expectations"])
+	if err != nil {
+		t.Fatal(err)
+	}
+	var e expectations
+	if err := json.Unmarshal(raw, &e); err != nil {
+		t.Fatal(err)
+	}
+	return e
+}
+
+// changedFiles derives the changed paths and per-path candidate content
+// digests from the fixture's own manifests — never from the implementation.
+func changedFiles(t *testing.T, fx *codexfake.Fixture) ([]string, map[string]digest.Digest) {
+	t.Helper()
+	base := map[string]string{}
+	for _, f := range fx.Trees.Base.Files {
+		base[f.Path] = f.Content
+	}
+	var paths []string
+	digests := map[string]digest.Digest{}
+	for _, f := range fx.Trees.Candidate.Files {
+		if base[f.Path] == f.Content {
+			continue
+		}
+		paths = append(paths, f.Path)
+		digests[f.Path] = digest.SHA256([]byte(f.Content))
+	}
+	return paths, digests
+}
+
+// FR-502 (spec edge case: host adapter loses events mid-attempt), on the
+// vendor's own word: the recorded stream's seq numbering skips the lost
+// window, so the adapter reports the real interval — last event before the
+// jump to the first after it — coverage classifies partial, and the hunks
+// edited inside the lost window carry no link, so their authorship is
+// unknown (FR-304), never guessed.
+func TestEvents_LostEventsReportRealGaps(t *testing.T) {
+	fakeVendor(t)
+	a := mustAdapter(t)
+	repo := newRepo(t)
+	ctx := context.Background()
+
+	fx := fixtureByName(t, "sdk-run-event-gap.json")
+	exp := expectOf(t, fx)
+
+	h, err := a.Attach(ctx, repo, fx.Locator, "")
+	if err != nil {
+		t.Fatalf("Attach: %v", err)
+	}
+	events, err := a.Events(h)
+	if err != nil {
+		t.Fatalf("Events: %v", err)
+	}
+	if len(events) != 3 || events[0].Seq != 1 || events[1].Seq != 2 || events[2].Seq != 5 {
+		t.Fatalf("projected events = %+v, want seq 1, 2, 5 with the loss between 2 and 5", events)
+	}
+	gaps, err := host.GapsOf(a, h)
+	if err != nil {
+		t.Fatalf("GapsOf: %v", err)
+	}
+	if len(gaps) != len(exp.Gaps) || gaps[0] != exp.Gaps[0] {
+		t.Fatalf("gaps = %v, recording expects %v (the vendor's own interval)", gaps, exp.Gaps)
+	}
+	changed, digests := changedFiles(t, fx)
+	coverage, covered := host.ClassifyCoverage(events, gaps, changed, digests)
+	if coverage != exp.Coverage {
+		t.Fatalf("coverage = %q, recording expects %q", coverage, exp.Coverage)
+	}
+	for _, p := range exp.Covered {
+		if !covered[p] {
+			t.Fatalf("path %q should be covered by a surviving event link", p)
+		}
+	}
+	for _, p := range exp.Uncovered {
+		if covered[p] {
+			t.Fatalf("path %q edited inside the lost window should not be covered", p)
+		}
+	}
+	for p, want := range exp.Authorship {
+		got := "unknown"
+		if covered[p] {
+			got = "agent"
+		}
+		if got != want {
+			t.Fatalf("authorship[%q] = %q, recording expects %q", p, got, want)
+		}
+	}
+}
+
+// A stream whose seq cannot order the run — repeated, decreasing, or missing
+// its head — is a protocol violation, not a best-effort projection: gaps
+// derived from it would be fabricated intervals, and coverage over it would
+// lie (Article VII).
+func TestEvents_NonMonotonicSeqFailsClosed(t *testing.T) {
+	fx := fixtureByName(t, "sdk-run-event-gap.json")
+	objs, err := fx.Objects()
+	if err != nil {
+		t.Fatal(err)
+	}
+	base, err := fx.ReportedBaseDigest()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cand, err := fx.ReportedCandidateDigest()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, stream := range map[string]string{
+		"repeated seq":    `{"seq":1,"at":"2026-09-24T14:00:10Z","tool":"shell","action":"exec","exit":{"code":0}}` + "\n" + `{"seq":2,"at":"2026-09-24T14:01:05Z","tool":"shell","action":"exec","exit":{"code":0}}` + "\n" + `{"seq":2,"at":"2026-09-24T14:06:30Z","tool":"shell","action":"exec","exit":{"code":0}}`,
+		"decreasing seq":  `{"seq":1,"at":"2026-09-24T14:00:10Z","tool":"shell","action":"exec","exit":{"code":0}}` + "\n" + `{"seq":3,"at":"2026-09-24T14:01:05Z","tool":"shell","action":"exec","exit":{"code":0}}` + "\n" + `{"seq":2,"at":"2026-09-24T14:06:30Z","tool":"shell","action":"exec","exit":{"code":0}}`,
+		"head never sent": `{"seq":5,"at":"2026-09-24T14:06:30Z","tool":"shell","action":"exec","exit":{"code":0}}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			mux := http.NewServeMux()
+			mux.HandleFunc("GET /sdk/v1/runs/run_SEQ", func(w http.ResponseWriter, _ *http.Request) {
+				_, _ = w.Write([]byte(`{"id":"run_SEQ","object":"codex.run","status":"complete",` +
+					`"final_message":"m","base_tree":"` + base.String() + `","candidate_tree":"` + cand.String() + `"}`))
+			})
+			mux.HandleFunc("GET /sdk/v1/runs/run_SEQ/events", func(w http.ResponseWriter, _ *http.Request) {
+				_, _ = w.Write([]byte(stream))
+			})
+			mux.HandleFunc("GET /sdk/v1/runs/run_SEQ/trees", func(w http.ResponseWriter, _ *http.Request) {
+				_, _ = w.Write([]byte(`{"base":"` + base.String() + `","candidate":"` + cand.String() + `"}`))
+			})
+			mux.HandleFunc("GET /objects/", func(w http.ResponseWriter, r *http.Request) {
+				oid := strings.TrimPrefix(r.URL.Path, "/objects/")
+				if b, ok := objs[oid]; ok {
+					_, _ = w.Write(b)
+					return
+				}
+				http.NotFound(w, r)
+			})
+			s := httptest.NewServer(mux)
+			t.Cleanup(s.Close)
+			t.Setenv("JIV_CODEX_ENDPOINT", s.URL)
+
+			a := mustAdapter(t)
+			repo := newRepo(t)
+			h, err := a.Attach(context.Background(), repo, "codex://sdk/acme/widget-repo/run_SEQ", "")
+			if err != nil {
+				t.Fatalf("Attach: %v", err)
+			}
+			if _, err := a.Events(h); !errs.Is(err, "E_HOST_UNREACHABLE") {
+				t.Fatalf("Events on a %s stream: %v, want E_HOST_UNREACHABLE", name, err)
+			}
+		})
 	}
 }
 

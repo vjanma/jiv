@@ -134,6 +134,28 @@ func (Adapter) Events(h *host.Handle) ([]host.Event, error) {
 	return src.Events(context.Background(), ref)
 }
 
+// Gaps reports the loss intervals the vendor's own seq numbering records
+// (FR-502, the WS4.1 coverage-gap semantics on the cloud surface): when the
+// stream skips sequence numbers, events were lost mid-attempt and the jump
+// bounds the interval. A contiguous stream — or a product surface that
+// ships no stream at all — reports none; only the vendor's word ever
+// produces a gap.
+func (a Adapter) Gaps(h *host.Handle) ([][2]string, error) {
+	ref, err := parseLocator(h.Locator)
+	if err != nil {
+		return nil, err
+	}
+	src, err := sourceFor(ref)
+	if err != nil {
+		return nil, err
+	}
+	events, err := src.Events(context.Background(), ref)
+	if err != nil {
+		return nil, err
+	}
+	return gapsFromEvents(events), nil
+}
+
 // RationaleText exposes the task's final assistant message as
 // adapter-extracted rationale — the first host that can supply C-4's
 // second source. Errors surface as absence (ok == false): the vendor was
