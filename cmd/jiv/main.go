@@ -19,10 +19,11 @@ import (
 	"jiv.dev/jiv/internal/admin"
 	"jiv.dev/jiv/internal/errs"
 	_ "jiv.dev/jiv/internal/host/codexcloud" // register the codex-cloud adapter
+	"jiv.dev/jiv/internal/mcp"
 	"jiv.dev/jiv/internal/repo"
 	"jiv.dev/jiv/internal/sign"
-	"jiv.dev/jiv/internal/verifychain"
 	"jiv.dev/jiv/internal/verbs"
+	"jiv.dev/jiv/internal/verifychain"
 )
 
 // verbFlags maps CLI flags to JSON input fields per verb. Positional
@@ -149,6 +150,9 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	}
 	if name == "key-export" {
 		return runKeyExport(filtered, stdout, human)
+	}
+	if name == "mcp" {
+		return runMCP(filtered, stdin, stdout, stderr, human)
 	}
 	if !action.IsVerb(name) {
 		return fail(stdout, human, errs.New("E_UNKNOWN_VERB", "not a jiv verb", name,
@@ -587,6 +591,23 @@ func contains(list []string, s string) bool {
 	return false
 }
 
+// runMCP serves the MCP stdio transport (T-60, FR-804): an MCP client
+// launches `jiv mcp` in the repository and speaks JSON-RPC 2.0, one message
+// per line. mcp is a transport surface like forge — not an agent-facing
+// verb (Article X); it projects the action registry, adding nothing
+// (Article VI parity).
+func runMCP(args []string, stdin io.Reader, stdout, stderr io.Writer, human bool) int {
+	if len(args) > 0 {
+		return fail(stdout, human, errs.New("E_SCHEMA", "mcp takes no arguments; it serves the repository in the working directory", strings.Join(args, " "),
+			"an MCP client launches `jiv mcp` with no arguments and speaks JSON-RPC 2.0 on stdin/stdout (FR-804)",
+			"jiv mcp"))
+	}
+	if err := mcp.Serve(context.Background(), stdin, stdout); err != nil {
+		return fail(stdout, human, errs.Internal(err))
+	}
+	return 0
+}
+
 func usage(w io.Writer) {
 	fmt.Fprintln(w, "jiv: a claim ledger and admission gate for code written by agents (spec v0 draft 0.2)")
 	fmt.Fprintln(w)
@@ -620,6 +641,8 @@ func usage(w io.Writer) {
 	fmt.Fprintln(w, "Offline verification (tooling like init/admin, not verbs — NFR-03: the chain and every signature check with public data alone, here or on any machine):")
 	fmt.Fprintln(w, "  jiv key-export [--out bundle.json]  write the public half of .jiv/keys — identities, issuers, public keys, never private material; without --out the bundle prints to stdout")
 	fmt.Fprintln(w, "  jiv verify-chain [--ledger f] [--keys bundle.json]  walk the ledger's hash chain offline; with --keys, check every node's DSSE signatures against the bundle's public keys; exit 1 on the first bad sequence or signature")
+	fmt.Fprintln(w, "MCP (a transport surface like forge — not an agent-facing verb; an MCP client launches jiv and speaks JSON-RPC 2.0 over stdio, FR-804):")
+	fmt.Fprintln(w, "  jiv mcp   serve the eight verbs as MCP tools: one tool per verb, schemas and descriptions derived from the action registry, tool results byte-identical to the CLI's JSON")
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Environment (contract, honored by every verb and the admin family):")
 	fmt.Fprintln(w, "  JIV_NOW=RFC3339       pins the clock, making TTL/expiry runs reproducible")

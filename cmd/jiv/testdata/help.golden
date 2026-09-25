@@ -88,6 +88,8 @@ Forge (setup and audit tooling — not an agent-facing verb; speaks the forge's 
 Offline verification (tooling like init/admin, not verbs — NFR-03: the chain and every signature check with public data alone, here or on any machine):
   jiv key-export [--out bundle.json]  write the public half of .jiv/keys — identities, issuers, public keys, never private material; without --out the bundle prints to stdout
   jiv verify-chain [--ledger f] [--keys bundle.json]  walk the ledger's hash chain offline; with --keys, check every node's DSSE signatures against the bundle's public keys; exit 1 on the first bad sequence or signature
+MCP (a transport surface like forge — not an agent-facing verb; an MCP client launches jiv and speaks JSON-RPC 2.0 over stdio, FR-804):
+  jiv mcp   serve the eight verbs as MCP tools: one tool per verb, schemas and descriptions derived from the action registry, tool results byte-identical to the CLI's JSON
 
 Environment (contract, honored by every verb and the admin family):
   JIV_NOW=RFC3339       pins the clock, making TTL/expiry runs reproducible

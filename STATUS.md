@@ -41,7 +41,7 @@
 | T-51 | compare | done | 75dcb10: per-claim paths/entities, receipts by check id, cost, rationale; E_TREE_EXPIRED on missing trees |
 | T-52 | revoke | done | 2e1fe09 (stub: E_NOT_IMPLEMENTED names T-52) |
 | T-53 | adopt --from-claim | blocked | out of scope tonight; adopt --from-claim returns E_NOT_IMPLEMENTED |
-| T-60 | MCP server | todo | out of tonight's scope |
+| T-60 | MCP server | done | stdio JSON-RPC 2.0 transport (MCP 2025-06-18/2025-03-26/2024-11-05), exactly eight registry-projected tools with derived descriptions and input schemas, FR-802 error mapping (protocol error for unknown tool, isError result for verb refusals), generated golden tool list (#41) |
 | T-61 | Codex cloud adapter | done | fixture corpus, vendor double, real-ledger mock (#2); adapter, per-run token, verb seams, GAPS/DECISIONS/QUESTIONS (#14); three-source E2E through admit, durable-line workspace fix, reconciliation (#24) |
 | T-62 | Regeneration verifier | todo | out of tonight's scope |
 | T-63 | Adversarial fixtures, benchmarks | todo | out of tonight's scope |
