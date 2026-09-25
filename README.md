@@ -17,7 +17,7 @@ go test ./...
 
 ## The eight verbs
 
-`intend`, `adopt`, `claim`, `verify`, `compare`, `admit`, `revoke`, `why`. Every verb takes JSON (flags, `--json '{...}'`, or `-` for stdin), emits JSON, and accepts `--human` and `--budget <tokens>`. `jiv init` is the bootstrap command: it creates `.jiv/` and no ledger nodes. `compare` and `revoke` return `E_NOT_IMPLEMENTED` naming their spec tasks (T-51, T-52). `jiv help` lists every flag.
+`intend`, `adopt`, `claim`, `verify`, `compare`, `admit`, `revoke`, `why`. Every verb takes JSON (flags, `--json '{...}'`, or `-` for stdin), emits JSON, and accepts `--human` and `--budget <tokens>`. `jiv init` is the bootstrap command: it creates `.jiv/` and no ledger nodes. `revoke` returns `E_NOT_IMPLEMENTED` naming its spec task (T-52). `jiv help` lists every flag.
 
 Errors are JSON objects with `code`, `message`, `what_failed`, `why` and `example`. Exit codes: 0 ok or admitted, 1 error, 3 denied, 4 routed to a person.
 
