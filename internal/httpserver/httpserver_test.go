@@ -150,6 +150,15 @@ func (f *fixture) post(path string, in any) (int, map[string]any) {
 	return f.do(req)
 }
 
+func (f *fixture) get(path string) (int, map[string]any) {
+	f.t.Helper()
+	req, err := http.NewRequest(http.MethodGet, f.url+path, nil)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return f.do(req)
+}
+
 func (f *fixture) do(req *http.Request) (int, map[string]any) {
 	f.t.Helper()
 	resp, err := http.DefaultClient.Do(req)
@@ -316,10 +325,21 @@ func TestErrorShapeF802(t *testing.T) {
 		t.Fatalf("code is not named: %v", e["code"])
 	}
 
-	// An unknown verb is a 404 that teaches, not a bare 404.
+	// An unknown verb under /v0/ is the Article X refusal — the vocabulary
+	// is closed at eight — and it still teaches.
 	code, e = f.post("/v0/nonsense", map[string]any{})
-	if code != http.StatusNotFound || e["code"] != "E_SCHEMA" {
+	if code != http.StatusNotFound || e["code"] != "E_UNKNOWN_VERB" {
 		t.Fatalf("unknown verb: %d %v", code, e)
+	}
+	for _, field := range []string{"message", "what_failed", "why", "example"} {
+		if s, ok := e[field].(string); !ok || s == "" {
+			t.Fatalf("unknown-verb error lacks %s: %v", field, e)
+		}
+	}
+	// A non-verb path is a routing fault, not a vocabulary refusal.
+	code, e = f.get("/no-such-path")
+	if code != http.StatusNotFound || e["code"] != "E_SCHEMA" {
+		t.Fatalf("no route: %d %v", code, e)
 	}
 }
 

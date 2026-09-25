@@ -256,8 +256,19 @@ func (s *Server) handleWebhook(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleNoRoute is the teaching 404 for every path the contract does not
-// declare.
+// declare. An attempt to POST an unregistered verb under /v0/ is a
+// vocabulary refusal (Article X — the verb set is closed at eight), not a
+// routing fault.
 func handleNoRoute(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/v0/") {
+		verb := strings.TrimPrefix(r.URL.Path, "/v0/")
+		if verb != "" && !strings.Contains(verb, "/") && !action.IsVerb(verb) {
+			writeError(w, http.StatusNotFound, errs.New("E_UNKNOWN_VERB", "not a jiv verb: "+verb, verb,
+				"the verb vocabulary is closed at eight — a ninth verb is refused, not routed, guessed or tolerated (Article X, Article VI)",
+				"POST /v0/intend with {\"goal\": \"...\", \"footprint\": [\"src/**\"]}"))
+			return
+		}
+	}
 	writeError(w, http.StatusNotFound, errs.New("E_SCHEMA", "no such path: "+r.Method+" "+r.URL.Path, r.URL.Path,
 		"the served contract exposes exactly the registry's verbs at /v0/<verb> — there is no server-only capability",
 		"POST /v0/intend with {\"goal\": \"...\", \"footprint\": [\"src/**\"]}"))
