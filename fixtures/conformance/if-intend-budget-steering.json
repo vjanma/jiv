@@ -1,0 +1,40 @@
+{
+  "name": "if-intend-budget-steering",
+  "description": "An intend answer under a tiny caller budget keeps the headline state, drops the advice detail and appends _steering naming the remedy (FR-803, VC-1).",
+  "type": "verb",
+  "requirements": [
+    "FR-803",
+    "VC-1"
+  ],
+  "invariants": null,
+  "expect": {
+    "contains": [
+      "_steering"
+    ],
+    "fields": {
+      "_steering.how": "rerun jiv intend with a larger --budget, or request one field at a time",
+      "state": "open"
+    },
+    "ok": true
+  },
+  "keys": {
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "1111111111111111111111111111111111111111"
+  },
+  "ledger": null,
+  "invocation": {
+    "budget": 100,
+    "caller": "user:fixture@jiv.dev",
+    "in": {
+      "footprint": [
+        "src/**"
+      ],
+      "goal": "stream it"
+    },
+    "verb": "intend"
+  }
+}

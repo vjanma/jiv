@@ -1,0 +1,41 @@
+{
+  "name": "if-intend-advice-shape",
+  "description": "Intending work on a fresh repository returns the advice block: tier standard under default@0, and both overlapping and lease advice stating why they are empty (FR-102, FR-802, VC-1, FR-801).",
+  "type": "verb",
+  "requirements": [
+    "VC-1",
+    "FR-801",
+    "FR-802"
+  ],
+  "invariants": null,
+  "expect": {
+    "contains": [
+      "no other open intent",
+      "lease-protected path class"
+    ],
+    "fields": {
+      "advice.tier": "standard",
+      "state": "open"
+    },
+    "ok": true
+  },
+  "keys": {
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "1111111111111111111111111111111111111111"
+  },
+  "ledger": null,
+  "invocation": {
+    "caller": "user:fixture@jiv.dev",
+    "in": {
+      "footprint": [
+        "src/**"
+      ],
+      "goal": "stream it"
+    },
+    "verb": "intend"
+  }
+}
