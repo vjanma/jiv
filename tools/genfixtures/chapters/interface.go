@@ -205,6 +205,21 @@ func Interface() []fixture {
 		out = append(out, verb(f, "why", M{"target": "src/parser/reader.py:notaline"}))
 	}
 
+	// if-why-commit-no-trailer: a commit without the Jiv-Claim trailer
+	// resolves to {record: "none"} — provenance is never inferred from
+	// commit metadata (FR-702).
+	{
+		c := newChain()
+		f := finish(c, "if-why-commit-no-trailer",
+			"A why target resolving to a commit that carries no Jiv-Claim trailer returns record none and states that jiv does not infer provenance from commit metadata (FR-702, VC-8).",
+			nil,
+			M{"ok": true,
+				"fields":   M{"record": "none"},
+				"contains": []string{"carries no Jiv-Claim trailer", "FR-702"}},
+			nil)
+		out = append(out, verb(f, "why", M{"target": "HEAD"}))
+	}
+
 	// ---- compare: real-tree happy path, empty diff, expiry, contract ----
 
 	// The real-tree state for compare fixtures: the scaffold's initial tree
@@ -579,6 +594,7 @@ func Interface() []fixture {
 		"if-revoke-unknown-field-rejected": {"ART-VII", "VC-7", "FR-802"},
 		"if-why-revocation-reported":       {"FR-701", "FR-603", "VC-8"},
 		"if-why-empty-target-rejected":     {"VC-8", "FR-802"},
+		"if-why-commit-no-trailer":         {"FR-702", "VC-8"},
 		"if-why-unknown-target":            {"VC-8", "FR-802"},
 		"if-why-path-line-rejected":        {"VC-8", "FR-802"},
 		"if-compare-real-tree-shape":       {"FR-704", "VC-5", "FR-801"},
