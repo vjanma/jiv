@@ -1,0 +1,26 @@
+{
+  "name": "art10-unknown-verb",
+  "description": "An invocation of a verb the registry does not define is refused with E_UNKNOWN_VERB: the verb vocabulary is closed at eight — a ninth verb is refused, not routed, guessed or tolerated (Article X, Article VI).",
+  "type": "verb",
+  "requirements": [
+    "ART-X",
+    "ART-VI"
+  ],
+  "invariants": null,
+  "expect": {
+    "error": "E_UNKNOWN_VERB",
+    "ok": false
+  },
+  "keys": {},
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "1111111111111111111111111111111111111111"
+  },
+  "ledger": null,
+  "invocation": {
+    "caller": "user:fixture@jiv.dev",
+    "in": {},
+    "verb": "deploy"
+  }
+}
