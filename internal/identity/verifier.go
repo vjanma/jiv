@@ -110,6 +110,7 @@ type RevocationRecord struct {
 	AgentID   string // the token's agent identity
 	RevokedAt time.Time
 	Reason    string
+	Node      string // the ledger node carrying the record (WS3.3; empty for non-ledger sources)
 }
 
 // RevocationLookup reports whether a principal+agent pair has been

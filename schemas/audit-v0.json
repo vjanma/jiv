@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://jiv.dev/schemas/audit-v0.json",
   "title": "audit-v0",
-  "description": "FR-703. The AuditEntry written on every why query: caller, target, nodes returned, time, and the digest of the result.",
+  "description": "FR-703. The AuditEntry written on every why query and identity event (WS3.2 token mint, WS3.3 token revocation): caller, target, nodes returned, time, and the digest of the result.",
   "type": "object",
   "required": ["_type", "subject", "predicateType", "predicate"],
   "properties": {
@@ -19,7 +19,7 @@
         "at": { "$ref": "common-v0.json#/$defs/time" },
         "result": { "$ref": "common-v0.json#/$defs/digest" },
         "prev": { "$ref": "common-v0.json#/$defs/prev" },
-        "action": { "type": "string", "enum": ["why", "token-mint"] },
+        "action": { "type": "string", "enum": ["why", "token-mint", "token-revoke"], "description": "The audited action kind. \"why\" marks a provenance query; \"token-mint\" records token issuance (WS3.2); \"token-revoke\" records the revocation of one principal's agent pair (WS3.3) — the revocation list is the set of these records, distributed with the ledger (contract §5)." },
         "identity": {
           "type": "object",
           "properties": {
