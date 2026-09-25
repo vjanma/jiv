@@ -90,6 +90,16 @@ type RationaleExtractor interface {
 	RationaleText(h *Handle) (string, bool)
 }
 
+// TreeMaterializer is an optional adapter capability (T-53, FR-205): the
+// adapter can provision a workspace directly from a content-store tree and
+// return a handle whose base is exactly that tree — the attempt a host
+// materializes for a resumed claim bases on a tree, never on a commit.
+// Discovered by type assertion like RationaleExtractor; the seven-method
+// Adapter contract stays closed.
+type TreeMaterializer interface {
+	MaterializeHandle(repo *gitstore.Repo, tree digest.Digest, locator string) (*Handle, error)
+}
+
 // NewHandle builds a Handle for adapters that provision their own
 // workspace: a cloud adapter localizes vendor trees into the repository's
 // object store and materializes a worktree the stamping and admission
@@ -166,6 +176,29 @@ func (GitWorktree) Materialize(repo *gitstore.Repo, tree digest.Digest, locator 
 		return "", err
 	}
 	return abs, nil
+}
+
+// MaterializeHandle is the TreeMaterializer capability (T-53, FR-205):
+// provision the workspace (Materialize) and bind the handle whose base is
+// the materialized tree itself. The scaffolding commit-tree that checks the
+// tree out is an implementation detail of the checkout and is never
+// recorded: base.commit stays zero.
+func (GitWorktree) MaterializeHandle(repo *gitstore.Repo, tree digest.Digest, locator string) (*Handle, error) {
+	abs, err := GitWorktree{}.Materialize(repo, tree, locator)
+	if err != nil {
+		return nil, err
+	}
+	wt, err := gitstore.OpenWorktree(abs)
+	if err != nil {
+		return nil, errs.New("E_HOST_UNREACHABLE", "materialized workspace is not a git worktree", abs,
+			"the git-worktree adapter needs a checkout that shares this repository's object store", "git worktree add --detach "+locator+" HEAD")
+	}
+	if wt.GitDir != repo.GitDir {
+		return nil, errs.New("E_HOST_UNREACHABLE", "worktree does not share this repository's object store", abs,
+			fmt.Sprintf("its git dir is %s, the repository's is %s; trees written there would not be visible here (Article II)", wt.GitDir, repo.GitDir),
+			"use a linked worktree: git worktree add --detach "+locator+" HEAD")
+	}
+	return NewHandle("git-worktree", locator, tree, digest.Digest{}, wt), nil
 }
 
 // Release does nothing to the worktree; the attempt's release is a ledger event.
