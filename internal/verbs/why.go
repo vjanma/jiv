@@ -288,15 +288,24 @@ func runWhy(c *action.Call, in WhyIn) (WhyOut, error) {
 	cand, _ := claim.SubjectDigest()
 	state, _ := r.Graph.ClaimState(ctx, claim.ID)
 	paths, _ := r.Graph.PathsOf(ctx, claim.ID)
+	durableTree, hasDurable, derr := r.DurableTree(ctx)
+	hasDurable = hasDurable && derr == nil
 	// FR-504: a recorded or routed claim whose base is not the durable
 	// line's tree is stale — the evidence was made against a base that no
 	// longer exists. Superseded, lost, and revoked states are the ledger's
 	// own; admit's rebase resolves staleness by supersession.
 	if state == "recorded" || state == "routed" {
 		if bt := digestFrom(baseMap["tree"]); !bt.IsZero() {
-			if durable, ok, err := r.DurableTree(ctx); err == nil && ok && durable != bt {
+			if hasDurable && durableTree != bt {
 				state = "stale"
 			}
+		}
+	}
+	// FR-507: a lost state is explained from the record — the admission
+	// that displaced this claim recorded the reason.
+	if state == "lost" {
+		if reason, admID, ok := recordedLoss(ctx, r, claim.ID); ok {
+			out.Warnings = append(out.Warnings, "this claim is lost: "+reason+" (recorded by admission "+short(admID)+")")
 		}
 	}
 	var rationale []string
@@ -391,6 +400,22 @@ func runWhy(c *action.Call, in WhyIn) (WhyOut, error) {
 		visited = append(visited, s.ID)
 		if nodeVisible(r.Principal(), s) {
 			st, _ := r.Graph.ClaimState(ctx, s.ID)
+			// FR-504: a sibling on a moved base is stale, like the main
+			// claim's own overlay.
+			if st == "recorded" || st == "routed" {
+				sp := s.Pred()
+				bm, _ := sp["base"].(map[string]any)
+				if bt := digestFrom(bm["tree"]); !bt.IsZero() && hasDurable && durableTree != bt {
+					st = "stale"
+					out.Warnings = append(out.Warnings, "sibling claim "+short(s.ID)+" is stale: its base tree is not the durable line's tree (FR-504)")
+				}
+			}
+			// FR-507: a lost sibling is explained from the record.
+			if st == "lost" {
+				if reason, admID, ok := recordedLoss(ctx, r, s.ID); ok {
+					out.Warnings = append(out.Warnings, "sibling claim "+short(s.ID)+" is lost: "+reason+" (recorded by admission "+short(admID)+")")
+				}
+			}
 			out.Siblings = append(out.Siblings, SiblingOut{Claim: s.ID, State: st})
 		} else {
 			out.Siblings = append(out.Siblings, SiblingOut{Claim: s.ID, Redacted: true})
@@ -401,6 +426,35 @@ func runWhy(c *action.Call, in WhyIn) (WhyOut, error) {
 	}
 	out.Chain = visited
 	return finishWhy(ctx, r, out, visited)
+}
+
+// recordedLoss finds the recorded loss of claim claimID (FR-507): the
+// admission whose predicate lists it as lost, with its reason. Ledgers
+// written before the reason was recorded derive the state without a
+// record; the boolean reports whether the record exists.
+func recordedLoss(ctx context.Context, r *repo.Repo, claimID string) (reason, admID string, ok bool) {
+	n, err := r.Graph.Get(ctx, claimID)
+	if err != nil || n == nil {
+		return "", "", false
+	}
+	im, _ := n.Pred()["intent"].(map[string]any)
+	sibs, err := r.Graph.ClaimsFor(ctx, str(im["id"]))
+	if err != nil {
+		return "", "", false
+	}
+	for _, s := range sibs {
+		adm, err := r.Graph.AdmissionFor(ctx, s.ID)
+		if err != nil || adm == nil {
+			continue
+		}
+		entries, _ := adm.Pred()["lost"].([]any)
+		for _, e := range entries {
+			if em, ok := e.(map[string]any); ok && str(em["claim"]) == claimID {
+				return str(em["reason"]), adm.ID, true
+			}
+		}
+	}
+	return "", "", false
 }
 
 // finishWhy writes the audit entry (FR-703) and returns the result.

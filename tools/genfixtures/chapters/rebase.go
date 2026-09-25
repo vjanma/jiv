@@ -134,6 +134,27 @@ func Rebase() []fixture {
 		out = append(out, f)
 	}
 
+	// sibling-loss-recorded (FR-507): an admission between sibling claims
+	// records each displaced sibling with the reason superseded-by-admission
+	// — the loss is a record the provenance walk can cite, not only a
+	// derived state — and the lost sibling's tree ref keeps its TTL (D-24).
+	{
+		c := newChain()
+		i := c.add(intentStmt("two agents race one intent", []string{"src/parser/**"}, ""), principal)
+		a1 := c.add(attemptStmt(i, producer(producerA), baseTree), producerA)
+		cl1 := c.add(claimStmt(i, a1, producer(producerA), baseTree, candTree, nil), producerA)
+		a2 := c.add(attemptStmt(i, producer(producerB), baseTree), producerB)
+		cl2 := c.add(claimStmt(i, a2, producer(producerB), baseTree, candTreeB, []string{cl1}), producerB)
+		rc := c.add(receiptStmt(cl1, verifierCI, "pass", expires), verifierCI)
+		c.add(policyNodeStmt(), secOwner)
+		ad := admissionStmt(cl1, []string{rc}, true)
+		ad["predicate"].(M)["lost"] = []M{{"claim": cl2, "reason": "superseded-by-admission"}}
+		env, _ := c.stamp(ad, principal)
+		out = append(out, finish(c, "sibling-loss-recorded",
+			"An admission between sibling claims records each displaced sibling with the reason superseded-by-admission (FR-507): the loss is a record the provenance walk can cite, not only a derived state, and the lost sibling's tree ref keeps its TTL (D-24).",
+			[]string{"G-4"}, ok(""), env))
+	}
+
 	for i := range out {
 		reqs := append([]string{}, out[i].Invariants...)
 		reqs = append(reqs, extraReqs[out[i].Name]...)
