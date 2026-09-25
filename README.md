@@ -41,6 +41,9 @@ The runner seeds fixture `ledger[]` prefixes through this surface; a rejected se
 
 - `JIV_NOW=<RFC 3339>` pins the clock, making TTL and expiry runs reproducible.
 - `JIV_PRINCIPAL=<identity>` overrides the acting principal for the invocation.
+- `JIV_TOKEN=<envelope>` presents a token (env form of `.jiv/token`); every write is then authorized against it.
+
+**Agent token install convention:** `jiv auth login` exchanges your OIDC session for a scoped, signed agent token and stores the envelope at `.jiv/token` — owner-only (0600) and git-ignored via `.jiv/.gitignore`, so the bearer credential never lands in history. See [contracts/identity/tokens.md](contracts/identity/tokens.md).
 
 **Keystore install convention:** one JSON file per identity at `.jiv/keys/<identity>.json` (non-alphanumeric characters slugged to `_`) with fields `{identity, issuer, algorithm, public, private?}`. Public-only files are supported — the binary verifies with them and refuses to sign as them. The conformance runner installs deterministic fixture keys this way.
 
