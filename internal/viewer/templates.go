@@ -114,10 +114,14 @@ const partialSrc = `{{define "admissionSection"}}<section class="jiv-section jiv
 
 {{define "siblingsSection"}}<section class="jiv-section jiv-siblings">
 <h2>Siblings</h2>
-{{- if .Ans.Out.Siblings}}
+{{- if .Ans.Siblings}}
 <ul class="jiv-list">
-{{- range .Ans.Out.Siblings}}
-<li class="jiv-sibling"><span class="jiv-node-id">{{.Claim}}</span> — {{.State}}</li>
+{{- range .Ans.Siblings}}
+{{- if .Redacted}}
+<li class="jiv-sibling jiv-locked">locked — redacted by per-node authorization (FR-703) · <span class="jiv-node-id">{{.ID}}</span></li>
+{{- else}}
+<li class="jiv-sibling"><span class="jiv-node-id">{{.ID}}</span> — <span class="jiv-ledger-text">{{.State}}</span></li>
+{{- end}}
 {{- end}}
 </ul>
 {{- end}}
@@ -151,7 +155,7 @@ const partialSrc = `{{define "admissionSection"}}<section class="jiv-section jiv
 
 {{define "auditLine"}}{{if .Ans.Out.Audit}}<p class="jiv-audit jiv-note">audit entry: <span class="jiv-node-id">{{.Ans.Out.Audit}}</span></p>{{end}}{{end}}
 
-{{define "steeringNote"}}{{if .Ans.Steering}}<p class="jiv-steering">budget steering — omitted: <span class="jiv-node-id">{{.Ans.Steering.OmittedList}}</span> · <span class="jiv-ledger-text">{{.Ans.Steering.How}}</span></p>{{end}}{{end}}`
+{{define "steeringNote"}}{{if .Steer}}<p class="jiv-steering">budget steering — omitted: <span class="jiv-node-id">{{.Steer.OmittedList}}</span> · <span class="jiv-ledger-text">{{.Steer.How}}</span></p>{{end}}{{end}}`
 
 const contentSrc = `{{define "claim-packet-content"}}
 {{- if eq .Ans.Out.Record "none"}}
@@ -214,7 +218,95 @@ const contentSrc = `{{define "claim-packet-content"}}
 {{- if .Err.Why}}<p class="jiv-kv"><span class="jiv-key">why</span> {{.Err.Why}}</p>{{end}}
 {{- if .Err.Example}}<p class="jiv-kv"><span class="jiv-key">example</span> <code>{{.Err.Example}}</code></p>{{end}}
 {{- if .Err.Details}}<p class="jiv-kv"><span class="jiv-key">details</span> {{.Err.Details}}</p>{{end}}
-</section>{{end}}`
+</section>{{end}}
+
+{{define "dag-content"}}
+{{- if eq .Ans.Out.Record "none"}}
+{{template "noRecordSection" .}}
+{{- else}}
+{{- if .Dag.Anchor.Intent}}
+<section class="jiv-section jiv-dag-intent">
+<h2>Intent</h2>
+{{- if .Dag.Anchor.Intent.Redacted}}
+<p class="jiv-locked-line jiv-locked">locked — redacted by per-node authorization (FR-703) · <span class="jiv-node-id">{{.Dag.Anchor.Intent.ID}}</span></p>
+{{- else if .Dag.Anchor.Intent.Summary}}
+<p class="jiv-kv"><span class="jiv-key">goal</span> <span class="jiv-ledger-text">{{.Dag.Anchor.Intent.Summary.Goal}}</span></p>
+{{- if .Dag.Anchor.Intent.Summary.Footprint}}<p class="jiv-kv"><span class="jiv-key">footprint</span> {{range .Dag.Anchor.Intent.Summary.Footprint}}<span class="jiv-node-id">{{.}}</span> {{end}}</p>{{end}}
+<p class="jiv-kv"><span class="jiv-key">state</span> {{.Dag.Anchor.Intent.Summary.State}} · principal {{.Dag.Anchor.Intent.Summary.Principal}} · <span class="jiv-node-id">{{.Dag.Anchor.Intent.ID}}</span></p>
+{{- if .Dag.Anchor.Intent.Summary.Parent}}<p class="jiv-kv"><span class="jiv-key">parent intent</span> <span class="jiv-node-id">{{.Dag.Anchor.Intent.Summary.Parent}}</span></p>{{end}}
+{{- end}}
+</section>
+{{- end}}
+<section class="jiv-section jiv-dag">
+<h2>Claims</h2>
+<ul class="jiv-list jiv-dag-list">
+{{- range .Dag.Cards}}
+{{- if .Redacted}}
+<li class="jiv-dag-card jiv-locked">locked — redacted by per-node authorization (FR-703) · <span class="jiv-node-id">{{.ID}}</span></li>
+{{- else if .Err}}
+<li class="jiv-dag-card jiv-dag-error"><span class="jiv-error-code">{{.Err.Code}}</span> {{.Err.Message}}{{if .Err.Why}} — <span class="jiv-ledger-text">{{.Err.Why}}</span>{{end}}</li>
+{{- else}}
+<li class="jiv-dag-card">
+<p class="jiv-kv"><span class="jiv-node-id">{{.ID}}</span></p>
+<p class="jiv-kv"><span class="jiv-key">state</span> <span class="jiv-state-{{.State}}"><span class="jiv-ledger-text">{{.State}}</span></span> · producer {{.Producer}} · coverage <span class="jiv-coverage-{{.Coverage}}"><span class="jiv-ledger-text">{{.Coverage}}</span></span> · {{.Created}}</p>
+{{- if .Verdict}}<p class="jiv-verdict-line"><span class="jiv-decision jiv-decision-{{.Decision}}">{{.Decision}}</span> <span class="jiv-ledger-text" data-policy="{{.Policy}}">{{.Verdict}}</span></p>{{end}}
+<p class="jiv-kv jiv-subtle">audit entry: <span class="jiv-node-id">{{.Audit}}</span></p>
+</li>
+{{- end}}
+{{- end}}
+</ul>
+</section>
+{{- end}}
+{{template "warningsList" .}}
+{{template "chainStrip" .}}
+{{template "auditLine" .}}
+{{template "steeringNote" .}}
+{{end}}
+
+{{define "diff-content"}}
+{{- if .Diff}}
+<section class="jiv-section jiv-diff">
+<h2>Compared claims</h2>
+<ul class="jiv-list jiv-diff-claims">
+{{- range .Diff.Claims}}
+<li class="jiv-diff-claim">
+<p class="jiv-kv"><span class="jiv-node-id">{{.Claim}}</span> · producer {{.Producer}}</p>
+<p class="jiv-kv"><span class="jiv-key">state</span> <span class="jiv-state-{{.State}}"><span class="jiv-ledger-text">{{.State}}</span></span></p>
+</li>
+{{- end}}
+</ul>
+</section>
+{{- if .Diff.Rows}}
+<section class="jiv-section jiv-diff-receipts">
+<h2>Receipt states by check id</h2>
+<table class="jiv-diff-table">
+<thead><tr><th>check</th>{{range .Diff.Claims}}<th class="jiv-diff-col"><span class="jiv-mono">{{slice .Claim 7 19}}</span></th>{{end}}</tr></thead>
+<tbody>
+{{- range .Diff.Rows}}
+<tr><td class="jiv-check">{{.Check}}</td>{{range .Cells}}{{if .}}<td><span class="jiv-ledger-text">{{.}}</span></td>{{else}}<td class="jiv-diff-nocell">—</td>{{end}}{{end}}</tr>
+{{- end}}
+</tbody>
+</table>
+</section>
+{{- end}}
+{{- range .Diff.Claims}}
+<section class="jiv-section jiv-diff-side">
+<h2 class="jiv-node-id">{{.Claim}}</h2>
+{{- if .Paths}}<p class="jiv-kv"><span class="jiv-key">changed paths</span> {{range .Paths}}<span class="jiv-node-id">{{.}}</span> {{end}}</p>{{end}}
+{{- if .Entities}}<p class="jiv-kv"><span class="jiv-key">entities</span></p>
+<ul class="jiv-list">{{range .Entities}}<li class="jiv-node-id">{{.Path}}:{{.Start}}-{{.End}} <span class="jiv-diff-add">+{{.Added}}</span> <span class="jiv-diff-del">-{{.Removed}}</span></li>{{end}}</ul>{{end}}
+{{- if .EntitiesNote}}<p class="jiv-note">entities: <span class="jiv-ledger-text">{{.EntitiesNote}}</span></p>{{end}}
+{{- if .EntitiesEmptyBecause}}<p class="jiv-note">entities: <span class="jiv-ledger-text">{{.EntitiesEmptyBecause}}</span></p>{{end}}
+{{- if .Cost}}<p class="jiv-kv"><span class="jiv-key">cost</span> {{.Cost}} <span class="jiv-subtle">— sum of the aligned receipts' tier costs, as reported</span></p>{{end}}
+{{- if .Rationale}}<p class="jiv-note">Rationale — assertions by source (C-4), never composed by jiv:</p>
+<ul class="jiv-list">{{range .Rationale}}<li class="jiv-rationale-entry"><span class="jiv-badge jiv-badge-{{.Source}}">{{.Source}} {{.Kind}} · <span class="jiv-ledger-text">{{.Blob.Kind}}:{{.Blob.Value}}</span></span></li>{{end}}</ul>{{end}}
+{{- if .ReceiptsByCheckEmptyBecause}}<p class="jiv-note">receipts: <span class="jiv-ledger-text">{{.ReceiptsByCheckEmptyBecause}}</span></p>{{end}}
+{{- if .RationaleEmptyBecause}}<p class="jiv-note">rationale: <span class="jiv-ledger-text">{{.RationaleEmptyBecause}}</span></p>{{end}}
+</section>
+{{- end}}
+{{- end}}
+{{template "steeringNote" .}}
+{{end}}`
 
 var tmplSet = template.Must(template.New("layout").Funcs(funcs).Parse(layoutSrc + partialSrc + contentSrc))
 

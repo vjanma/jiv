@@ -162,3 +162,40 @@ code, .jiv-node-id, .jiv-policyref, .jiv-verifier, .jiv-check, .jiv-mono {
 .jiv-note { color: var(--muted); font-size: .85rem; }
 
 .jiv-index li { margin: .35rem 0; }
+
+/* WS7.3 — DAG browser and sibling diff. */
+
+.jiv-dag-list .jiv-dag-card {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: .6rem .9rem;
+  margin: .5rem 0;
+}
+
+.jiv-dag-list .jiv-locked,
+.jiv-locked-line.jiv-locked {
+  border: 1px dashed var(--locked);
+  background: #f3f0f9;
+  color: var(--locked);
+  font-weight: 600;
+}
+
+.jiv-dag-error { border-color: var(--danger); }
+
+.jiv-diff-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .9rem;
+}
+.jiv-diff-table th,
+.jiv-diff-table td {
+  border: 1px solid var(--line);
+  padding: .35rem .6rem;
+  text-align: left;
+}
+.jiv-diff-table th { background: var(--paper); }
+.jiv-diff-col .jiv-mono { font-family: ui-monospace, Menlo, monospace; }
+.jiv-diff-nocell { color: var(--muted); text-align: center; }
+
+.jiv-diff-add { color: var(--ok); font-family: ui-monospace, Menlo, monospace; }
+.jiv-diff-del { color: var(--danger); font-family: ui-monospace, Menlo, monospace; }

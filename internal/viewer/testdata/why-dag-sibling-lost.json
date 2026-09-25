@@ -1,0 +1,42 @@
+{
+  "record": "chain",
+  "target": "sha256:5105510551055105510551055105510551055105510551055105510551055105",
+  "resolved": {
+    "claim": "sha256:5105510551055105510551055105510551055105510551055105510551055105"
+  },
+  "claim": {
+    "claim": "sha256:5105510551055105510551055105510551055105510551055105510551055105",
+    "state": "lost",
+    "producer": "agent:codex-cloud",
+    "principal": "human:vj",
+    "host": "codex-cloud:task-8842",
+    "base": { "tree": { "kind": "git-tree-sha1", "value": "0ba5ed1e0ba5ed1e0ba5ed1e0ba5ed1e0ba5ed1e" } },
+    "candidate": { "tree": { "kind": "git-tree-sha1", "value": "b0b5b0b5b0b5b0b5b0b5b0b5b0b5b0b5b0b5b0b5" } },
+    "changed_paths": ["src/parser/reader.py", "src/cli/serve.py"],
+    "coverage": "events",
+    "rationale": [
+      "producer-supplied sha256:c0d5c0d5c0d5c0d5c0d5c0d5c0d5c0d5c0d5c0d5c0d5c0d5c0d5c0d5c0d5c0d5c0d5"
+    ],
+    "fulfills": false,
+    "created": "2026-09-24T09:10:00Z"
+  },
+  "intent": {
+    "intent": "sha256:1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e",
+    "goal": "Stream-parse large CSV inputs without loading the whole file",
+    "footprint": ["src/parser/**"],
+    "external": [],
+    "principal": "human:vj",
+    "state": "fulfilled",
+    "created": "2026-09-24T09:00:00Z"
+  },
+  "receipts": [],
+  "receipts_empty_because": "no receipt attests this claim; run jiv verify sha256:5105510551055105510551055105510551055105510551055105510551055105",
+  "siblings": [
+    { "claim": "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1", "state": "admitted" }
+  ],
+  "audit": "sha256:4ad2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+  "chain": [
+    "sha256:5105510551055105510551055105510551055105510551055105510551055105",
+    "sha256:1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e1e2e"
+  ]
+}
