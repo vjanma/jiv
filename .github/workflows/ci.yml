@@ -57,6 +57,14 @@ jobs:
       - name: Test (includes the contracts freeze gate)
         run: go test ./...
 
+      # D-19 proof (contracts/wire/ledger.md): the serialize-writers decision
+      # names TestConcurrentWritersChainIntegrity as the -race proof — the
+      # whole ledger tree (SQLite backend, Postgres backend, migrations) runs
+      # under -race on every platform lane (WS6.7). The pg package's TestMain
+      # boots its embedded Postgres here, same as the conformance step below.
+      - name: Serialized-writers proof under -race (D-19, WS6.7)
+        run: go test -race ./internal/ledger/... -v
+
       - name: Spec audit (requirements.yaml quotes + coverage)
         run: go run ./cmd/jivaudit
 
