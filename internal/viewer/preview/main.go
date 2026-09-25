@@ -1,9 +1,9 @@
-// Command preview serves the WS7.2 viewer pages against fixture data.
+// Command preview serves the WS7.2/WS7.3 viewer pages against fixture data.
 //
 // This is the dogfooding harness for screenshots and manual review — not the
 // deployment decision (WS7.4 decides between `jiv serve` and a static host).
-// Pages render through the same DecodeWhy and page functions the tests
-// exercise, with the fixture double standing in for the WS6 read API
+// Pages render through the same DecodeWhy, ComposeDAG and page functions the
+// tests exercise, with the fixture double standing in for the WS6 read API
 // (viewer contract §1).
 package main
 
@@ -22,21 +22,33 @@ import (
 
 type route struct {
 	fixture string
-	page    string // packet | verdict | trace | error
+	page    string // packet | verdict | trace | error | dag | diff
 	target  string
 }
 
 var routes = map[string]route{
-	"/packet":       {"why-claim-packet", "packet", "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"},
-	"/verdict":      {"why-claim-packet", "verdict", "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"},
-	"/trace":        {"why-claim-packet", "trace", "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"},
-	"/tree-only":    {"why-tree-only", "trace", "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"},
+	"/packet":       {"why-claim-packet", "packet", "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"},
+	"/verdict":      {"why-claim-packet", "verdict", "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"},
+	"/trace":        {"why-claim-packet", "trace", "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"},
+	"/tree-only":    {"why-tree-only", "trace", "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"},
 	"/no-record":    {"why-no-record", "packet", "9a8b7c6d9a8b7c6d9a8b7c6d9a8b7c6d9a8b7c6d"},
-	"/redacted":     {"why-redacted", "packet", "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"},
+	"/redacted":     {"why-redacted", "packet", "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"},
 	"/force-pushed": {"why-force-pushed", "verdict", "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"},
-	"/revoked":      {"why-revoked", "packet", "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"},
-	"/steered":      {"why-steered", "packet", "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"},
+	"/revoked":      {"why-revoked", "packet", "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"},
+	"/steered":      {"why-steered", "packet", "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"},
 	"/not-found":    {"error-e-not-found", "error", "sha256:deaddeaddeaddeaddeaddeaddeaddeaddeaddeaddeaddeaddeaddeaddeaddead"},
+	// WS7.3 routes: the DAG composes why calls through the manifest double;
+	// the diff reads the compare fixture (the same one the tests pin).
+	"/dag":  {"", "dag", "sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1"},
+	"/diff": {"compare-siblings", "diff", ""},
+}
+
+// manifest wires the DAG page's composed reads: the anchor target and its
+// sibling ids, as the anchor-locked fixture lists them.
+var dagManifest = map[string]string{
+	"sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1": "why-claim-packet",
+	"sha256:5105510551055105510551055105510551055105510551055105510551055105510": "why-dag-sibling-lost",
+	"sha256:6f606f606f606f606f606f606f606f606f606f606f606f606f606f606f606f606f606f": "why-dag-sibling-stale",
 }
 
 // fixtureServer pins one fixture name onto the double so a ReadClient
@@ -50,10 +62,18 @@ func fixtureServer(name string) *httptest.Server {
 	}))
 }
 
+// manifestServer routes why calls by target through the manifest (a target
+// outside it answers the registry's E_NOT_FOUND teaching error) and compare
+// calls through the named compare fixture.
+func manifestServer(why map[string]string, compare string) *httptest.Server {
+	return httptest.NewServer(viewer.ManifestHandler(why, compare))
+}
+
 func render(w http.ResponseWriter, c *viewer.ReadClient, rt route) {
 	var page []byte
 	var err error
-	if rt.page == "error" {
+	switch rt.page {
+	case "error":
 		_, readErr := c.Why(context.Background(), rt.target)
 		var re *viewer.ReadError
 		if !errors.As(readErr, &re) {
@@ -61,7 +81,23 @@ func render(w http.ResponseWriter, c *viewer.ReadClient, rt route) {
 			return
 		}
 		page, err = viewer.ErrorPage(&re.Err)
-	} else {
+	case "dag":
+		var view viewer.DAGView
+		view, err = viewer.ComposeDAG(context.Background(), c, rt.target)
+		if err == nil {
+			page, err = viewer.DAG(view)
+		}
+	case "diff":
+		var ans viewer.CompareAnswer
+		ans, err = c.Compare(context.Background(), []string{
+			"sha256:c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1c1a1",
+			"sha256:5105510551055105510551055105510551055105510551055105510551055105510",
+			"sha256:6f606f606f606f606f606f606f606f606f606f606f606f606f606f606f606f606f",
+		})
+		if err == nil {
+			page, err = viewer.Diff(ans)
+		}
+	default:
 		var ans viewer.WhyAnswer
 		ans, err = c.Why(context.Background(), rt.target)
 		if err == nil {
@@ -88,11 +124,13 @@ const indexSrc = `<!doctype html>
 <link rel="stylesheet" href="/static/viewer.css"></head>
 <body class="jiv-viewer"><div class="jiv-wrap">
 <h1>jiv viewer · fixture preview</h1>
-<p class="jiv-meta">WS7.2 pages against hand-authored fixtures; the WS6 read API replaces the double when it lands.</p>
+<p class="jiv-meta">WS7.2/WS7.3 pages against hand-authored fixtures; the WS6 read API replaces the double when it lands.</p>
 <ul class="jiv-index">
 <li><a href="/packet">Claim packet — full chain, receipts with FR-408 overlay, siblings</a></li>
 <li><a href="/verdict">Verdict — admitted under policy default@0</a></li>
 <li><a href="/trace">Trace — events coverage, C-4 rationale, receipt events</a></li>
+<li><a href="/dag">DAG — intent, claims and siblings composed from why calls</a></li>
+<li><a href="/diff">Sibling diff — receipt states, paths, cost, rationale (FR-704)</a></li>
 <li><a href="/tree-only">Trace — tree-only coverage, honest gap (§9.2)</a></li>
 <li><a href="/no-record">No record — FR-702 honest absence</a></li>
 <li><a href="/redacted">Redacted — locked chain node (FR-703)</a></li>
@@ -108,9 +146,23 @@ func main() {
 	flag.Parse()
 
 	clients := map[string]*viewer.ReadClient{}
+	servers := []*httptest.Server{}
+	defer func() {
+		for _, srv := range servers {
+			srv.Close()
+		}
+	}()
 	for path, rt := range routes {
-		srv := fixtureServer(rt.fixture)
-		defer srv.Close()
+		var srv *httptest.Server
+		switch rt.page {
+		case "dag":
+			srv = manifestServer(dagManifest, "")
+		case "diff":
+			srv = manifestServer(map[string]string{}, "compare-siblings")
+		default:
+			srv = fixtureServer(rt.fixture)
+		}
+		servers = append(servers, srv)
 		clients[path] = &viewer.ReadClient{BaseURL: srv.URL, Token: "preview-local-only", Budget: 100000, HTTP: srv.Client()}
 	}
 

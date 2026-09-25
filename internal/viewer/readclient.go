@@ -17,7 +17,7 @@ import (
 	"jiv.dev/jiv"
 )
 
-// ReadClient reads /v0/why over HTTP.
+// ReadClient reads /v0/why and /v0/compare over HTTP.
 type ReadClient struct {
 	BaseURL string
 	Token   string
@@ -72,4 +72,46 @@ func (c *ReadClient) Why(ctx context.Context, target string) (WhyAnswer, error) 
 		return WhyAnswer{}, &ReadError{Err: e}
 	}
 	return DecodeWhy(raw)
+}
+
+// Compare aligns two or more claim ids through the read API (FR-704). A
+// non-2xx response decodes into a typed ReadError; anything else decodes as
+// a CompareAnswer.
+func (c *ReadClient) Compare(ctx context.Context, claims []string) (CompareAnswer, error) {
+	if c.HTTP == nil {
+		c.HTTP = http.DefaultClient
+	}
+	body, err := json.Marshal(jiv.CompareInput{Claims: claims})
+	if err != nil {
+		return CompareAnswer{}, err
+	}
+	u := c.BaseURL + "/v0/compare?budget=" + strconv.Itoa(c.Budget)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, u, bytes.NewReader(body))
+	if err != nil {
+		return CompareAnswer{}, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+c.Token)
+	resp, err := c.HTTP.Do(req)
+	if err != nil {
+		return CompareAnswer{}, err
+	}
+	defer resp.Body.Close()
+	raw, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return CompareAnswer{}, err
+	}
+	if resp.StatusCode < 200 || resp.StatusCode > 299 {
+		var e jiv.Error
+		if jerr := json.Unmarshal(raw, &e); jerr != nil || e.Code == "" {
+			return CompareAnswer{}, &ReadError{Err: jiv.Error{
+				Code:       "E_SCHEMA",
+				Message:    "read endpoint returned a non-error body with a failure status",
+				WhatFailed: u,
+				Why:        fmt.Sprintf("status %d", resp.StatusCode),
+			}}
+		}
+		return CompareAnswer{}, &ReadError{Err: e}
+	}
+	return DecodeCompare(raw)
 }
