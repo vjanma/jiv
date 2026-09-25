@@ -275,12 +275,15 @@ func (s *store) Head(ctx context.Context) (ledger.Head, error) {
 // that e.Prev equals the current head (E_CHAIN_BROKEN) and that e.ID is
 // the digest of e.Statement (E_DIGEST_MISMATCH).
 //
-// D-19 note (flagged for WS1.4, not decided here): the append itself is
-// serialized per ledger with a transaction advisory lock — SQLite gets
-// the same effect from its database write lock — so the in-transaction
-// chain check is exact under concurrent appends. Whether the graph-level
-// invariant checks run inside this transaction remains WS1.4's decision
-// in contracts/wire/ledger.md.
+// D-19 (settled in contracts/wire/ledger.md as serialize-writers — that
+// section is the resolution of record this note deferred to): the append
+// is serialized per ledger by the transaction advisory lock taken below —
+// SQLite gets the same effect from its database write lock — so the
+// in-transaction prev==head recheck is exact under concurrent appends,
+// and a writer that loses arbitration is rejected with E_CHAIN_BROKEN.
+// Graph-level invariant checks stay outside the transaction
+// (evaluation-point); TestConcurrentWritersChainIntegrity is the -race
+// proof.
 func (s *store) Append(ctx context.Context, e ledger.Entry) (ledger.Row, error) {
 	if err := ledger.CheckDigest(e); err != nil {
 		return ledger.Row{}, err

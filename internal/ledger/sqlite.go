@@ -37,7 +37,14 @@ func Open(path string) (Store, error) {
 	}
 	dsn := path
 	if path != ":memory:" {
-		dsn = "file:" + path + "?_pragma=journal_mode(WAL)&_pragma=synchronous(FULL)&_pragma=foreign_keys(ON)&_pragma=busy_timeout(5000)"
+		// _txlock=immediate (D-19 mechanism-sqlite, contracts/wire/ledger.md):
+		// every transaction takes the database-level write lock at BEGIN —
+		// before the append's head read — so the in-transaction prev==head
+		// chain check is exact and a writer that loses the race with a
+		// concurrent append is rejected with E_CHAIN_BROKEN after the winner
+		// commits, instead of surfacing an unnamed SQLITE_BUSY at the wire
+		// boundary.
+		dsn = "file:" + path + "?_pragma=journal_mode(WAL)&_pragma=synchronous(FULL)&_pragma=foreign_keys(ON)&_pragma=busy_timeout(5000)&_txlock=immediate"
 	}
 	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
@@ -168,8 +175,12 @@ func (s *sqliteStore) Head(ctx context.Context) (Head, error) {
 // Append records one node in a single fsynced transaction. It enforces
 // that e.Prev equals the current head (E_CHAIN_BROKEN) and that e.ID is
 // the digest of e.Statement (E_DIGEST_MISMATCH). SQLite's database-level
-// write lock serializes concurrent appends, so the in-transaction chain
-// check is exact.
+// write lock serializes concurrent appends — every transaction opens
+// BEGIN IMMEDIATE (_txlock=immediate, D-19 mechanism-sqlite in
+// contracts/wire/ledger.md), so the write lock is held from before the
+// in-transaction head read and the chain check is exact; a writer that
+// loses the race is rejected with E_CHAIN_BROKEN once the winner commits,
+// never an unnamed SQLITE_BUSY.
 func (s *sqliteStore) Append(ctx context.Context, e Entry) (Row, error) {
 	if err := CheckDigest(e); err != nil {
 		return Row{}, err
