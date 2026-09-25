@@ -42,6 +42,10 @@ type Fixture struct {
 	// bytes whose git tree digest the generator baked into the fixture
 	// (AC-7). Empty for every envelope fixture.
 	FileSet map[string]string `json:"file_set,omitempty"`
+
+	// Requirements maps the fixture to the requirement ids it enforces
+	// (requirements.yaml); the expected-failure honoring consults them.
+	Requirements []string `json:"requirements,omitempty"`
 }
 
 // Digest is a {kind, value} pair (Article VIII).
@@ -189,10 +193,20 @@ func RunAll(t *testing.T, c Checker) {
 		}
 		fx = filtered
 	}
+	// Expected failures (suite spec, Decision 2): a failure under a
+	// requirement whose row declares an expected_failure is a true positive
+	// of the locked-default reading — logged with its reason and task, never
+	// a test failure. The honoring is loaded once; when the file cannot be
+	// located it vanishes loudly (failures resurface), never silently.
+	reqs := locateRequirements(t)
 	for _, f := range fx {
 		f := f
 		t.Run(f.Name, func(t *testing.T) {
 			o := Judge(f, c.Run(f))
+			if re, is := reclassify(reqs, o); is {
+				t.Logf("%s: %s\n  %s", f.Name, re.Reason, f.Description)
+				return
+			}
 			if !o.Pass {
 				t.Errorf("%s: %s\n  %s", f.Name, o.Reason, f.Description)
 			}
