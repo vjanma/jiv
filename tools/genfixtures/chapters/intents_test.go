@@ -43,15 +43,26 @@ func TestIntentChapterNaming(t *testing.T) {
 	}
 }
 
+// intentClass is a fixture's happy/boundary/adversarial nature: envelope
+// fixtures carry it in type; verb fixtures carry "verb" there and the class
+// in the class field.
+func intentClass(f fixture) string {
+	if f.Type == "verb" {
+		return f.Class
+	}
+	return f.Type
+}
+
 // TestIntentFixtureTypes pins the fixture class: every chapter fixture
-// declares happy, boundary or adversarial — the three classes the coverage
-// bar spans per requirement.
+// declares happy, boundary or adversarial — verb-level fixtures in the
+// class field (their type is occupied by "verb"), envelope fixtures in
+// type.
 func TestIntentFixtureTypes(t *testing.T) {
 	for _, f := range Intents() {
-		switch f.Type {
+		switch intentClass(f) {
 		case "happy", "boundary", "adversarial":
 		default:
-			t.Errorf("fixture %s carries type %q; want happy, boundary or adversarial", f.Name, f.Type)
+			t.Errorf("fixture %s carries class %q; want happy, boundary or adversarial", f.Name, intentClass(f))
 		}
 	}
 }
@@ -80,8 +91,9 @@ func TestIntentChapterOwnsCoverageBar(t *testing.T) {
 					continue
 				}
 				total[f.Name] = true
-				if f.Type == "happy" || f.Type == "boundary" || f.Type == "adversarial" {
-					classed[f.Type] = true
+				switch intentClass(f) {
+				case "happy", "boundary", "adversarial":
+					classed[intentClass(f)] = true
 				}
 			}
 		}
