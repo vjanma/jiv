@@ -265,24 +265,42 @@ func dropLargest(doc map[string]any, omitted map[string]any) (string, bool) {
 			continue
 		}
 		vb, _ := json.Marshal(v)
-		if len(vb) > bestSize {
+		// Ties break by key: map iteration order is randomized per run and
+		// identical input must truncate identically (golden reproducibility).
+		if len(vb) > bestSize || (len(vb) == bestSize && bestKey != "" && k < bestKey) {
 			bestKey, bestSize = k, len(vb)
 		}
 	}
 	if bestKey == "" {
-		// Everything left is headline; shrink headline objects to their id if they are objects.
+		// Everything left is headline; shrink headline objects to their id if
+		// they are objects. Pick the smallest first — every reduction destroys
+		// one object, so free the cheapest bytes before sacrificing the
+		// informative ones — with the key as the tie-break, because map
+		// iteration order is randomized per run.
+		bestKey, bestSize = "", -1
 		for k, v := range doc {
-			if m, ok := v.(map[string]any); ok && k != "_steering" {
-				id, has := m[k]
-				if !has {
-					id = m["id"]
-				}
-				doc[k] = map[string]any{"omitted": "object truncated", "id": id}
-				omitted[k] = "object reduced to its id"
-				return "", true
+			if k == "_steering" {
+				continue
+			}
+			if _, ok := v.(map[string]any); !ok {
+				continue
+			}
+			vb, _ := json.Marshal(v)
+			if bestKey == "" || len(vb) < bestSize || (len(vb) == bestSize && k < bestKey) {
+				bestKey, bestSize = k, len(vb)
 			}
 		}
-		return "", false
+		if bestKey == "" {
+			return "", false
+		}
+		m := doc[bestKey].(map[string]any)
+		id, has := m[bestKey]
+		if !has {
+			id = m["id"]
+		}
+		doc[bestKey] = map[string]any{"omitted": "object truncated", "id": id}
+		omitted[bestKey] = "object reduced to its id"
+		return "", true
 	}
 	delete(doc, bestKey)
 	return bestKey, true
@@ -312,7 +330,7 @@ func shrinkOnce(doc map[string]any, prefix string, omitted map[string]any) bool 
 				size = len(vb)
 			}
 		}
-		if size > bestSize {
+		if size > bestSize || (size == bestSize && bestKey != "" && k < bestKey) {
 			bestKey, bestSize = k, size
 		}
 	}
