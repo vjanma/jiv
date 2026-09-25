@@ -1,6 +1,6 @@
 {
   "name": "art12-event-trace-over-size",
-  "description": "An event whose trace field carries bulk content pushing it past the 512-byte event bound is refused (E_SIZE): capture-by-default never suspends the size bounds — bulk content belongs in blobs by digest. Today's binary rejects the unknown trace field outright (E_SCHEMA) before the size rule can speak; declared expected failure (QUESTIONS.md #2, NFR-06).",
+  "description": "An event whose trace field carries bulk content pushing it past the 512-byte event bound is refused (E_SIZE): capture-by-default never suspends the size bounds — bulk content belongs in blobs by digest. Today's binary rejects the unknown trace field outright (E_SCHEMA) before the size rule can speak; the ART-XII row's expected_failure declares the gap (QUESTIONS.md #2, NFR-06).",
   "type": "adversarial",
   "requirements": [
     "ART-XII",
@@ -51,9 +51,5 @@
         "sig": "E/WnU6hhdsahPrfxjjy+EgufbUhdu2AjclSDwK3wmMj0TfXR0/csNHYB3tuV5IOp9z/GmOktc31Y1++ETv8/AQ=="
       }
     ]
-  },
-  "expected_failure": {
-    "reason": "today's binary rejects the unknown trace field with E_SCHEMA (the draft's allowlist reading) before the size rule fires; under capture-by-default with the schema extension the verdict is E_SIZE — the size bound survives capture (NFR-06, research §4.7)",
-    "task": "jiv schema extension for session/reasoning traces — open question QUESTIONS.md #2, jiv work outside the suite's scope"
   }
 }

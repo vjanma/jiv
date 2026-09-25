@@ -1,6 +1,6 @@
 {
   "name": "art12-claim-reasoning-trace",
-  "description": "A claim carrying a reasoning trace field is accepted: reasoning traces are exactly the evidence capture-by-default exists to keep — today's binary rejects the field under the draft's allowlist reading; declared expected failure (QUESTIONS.md #2).",
+  "description": "A claim carrying a reasoning trace field is accepted: reasoning traces are exactly the evidence capture-by-default exists to keep. Today's binary rejects the field under the draft's allowlist reading (E_SCHEMA); the ART-XII row's expected_failure declares the gap (QUESTIONS.md #2). The frozen cross-SDK contract schema (contracts/schemas/claim.schema.json) has no trace field yet — the schema extension IS the gap — so the fixture is routed to nonstatement/: the frozen contract tests' flat corpus walk must not read it, while the runners still load and judge it (the graph chapter's convention for out-of-contract payloads).",
   "type": "happy",
   "requirements": [
     "ART-XII"
@@ -49,9 +49,5 @@
         "sig": "p1nlo+N+OUnsqVCMBx/ZhIRYDYzXdCBBtGcv1di1YVG+jPbP2Wcr4wazZ4ek9h/e/6xR2+CiRL+qHCgb9R6EBg=="
       }
     ]
-  },
-  "expected_failure": {
-    "reason": "the binary enforces the draft's allowlist reading of Article XII and rejects the reasoning trace field with E_SCHEMA; capture-by-default is the locked default and needs the trace-field schema extension (research §4.7)",
-    "task": "jiv schema extension for session/reasoning traces — open question QUESTIONS.md #2, jiv work outside the suite's scope"
   }
 }

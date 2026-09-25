@@ -1,10 +1,11 @@
 package chapters
 
 import (
-	"encoding/base64"
-	"encoding/json"
 	"regexp"
+	"strings"
 	"testing"
+
+	"jiv.dev/jiv/conformance/requirements"
 )
 
 // The constitution chapter's contract tests. They pin the chapter's shape —
@@ -121,73 +122,51 @@ func TestProcessArticlesNotFixtureMapped(t *testing.T) {
 
 // TestTraceFixturesDeclareExpectedFailure pins Decision 2's machinery for
 // Article XII: capture-by-default is the locked reading, the draft's
-// allowlist reading is what the binary implements, so every trace fixture —
-// a fixture carrying a trace field and expecting acceptance — declares an
-// expected_failure whose reason names the schema-extension gap. A trace
-// fixture without the declaration would turn a red binary run into a suite
-// bug; a declaration anywhere else (no trace field, no Article XII) would
-// excuse an ordinary failure.
+// allowlist reading is what the binary implements, so the trace fixtures —
+// carrying trace fields and expecting acceptance — map the ART-XII
+// requirement whose row declares an expected_failure (reason and task
+// named). The declaration lives on the requirements row, the same surface
+// the binary driver consults and the in-process runner honors: a red run
+// against today's binary is a true positive of the locked-default reading,
+// not a suite bug.
 func TestTraceFixturesDeclareExpectedFailure(t *testing.T) {
+	file, viol := requirements.Load("../../../requirements.yaml")
+	if file == nil || len(viol) > 0 {
+		t.Fatalf("requirements.yaml unusable: %v", viol)
+	}
+	row, ok := file.ByID("ART-XII")
+	if !ok {
+		t.Fatal("requirements.yaml has no ART-XII row")
+	}
+	if row.ExpectedFailure == nil {
+		t.Fatal("the ART-XII row declares no expected_failure; the trace fixtures would turn a red binary run into a suite bug")
+	}
+	if row.ExpectedFailure.Reason == "" || row.ExpectedFailure.Task == "" {
+		t.Error("the ART-XII expected_failure must name the reason and the implementing task")
+	}
+	seen := 0
 	for _, f := range Constitution() {
+		if !strings.HasPrefix(f.Name, "art12-") {
+			continue
+		}
+		seen++
 		mapsXII := false
 		for _, id := range f.Requirements {
 			if id == "ART-XII" {
 				mapsXII = true
 			}
 		}
-		if f.ExpectedFailure != nil {
-			if !mapsXII {
-				t.Errorf("fixture %s declares an expected_failure but does not map ART-XII", f.Name)
-			}
-			if f.ExpectedFailure.Reason == "" || f.ExpectedFailure.Task == "" {
-				t.Errorf("fixture %s: expected_failure must name the reason and the implementing task", f.Name)
-			}
+		if !mapsXII {
+			t.Errorf("fixture %s carries the Article XII verdicts but does not map ART-XII", f.Name)
 			continue
 		}
-		// No declaration: the fixture must not silently depend on one. A
-		// trace field is declared by name; scan the input statement's
-		// predicate for the trace keys the chapter uses.
-		if mapsXII && f.Type == "happy" && carriesTraceField(t, f) {
-			t.Errorf("fixture %s carries a trace field and expects acceptance but declares no expected_failure; today's binary rejects trace fields (E_SCHEMA)", f.Name)
+		if f.Type == "happy" && f.Expect["ok"] != true {
+			t.Errorf("fixture %s is a happy trace fixture but does not expect acceptance; the locked default is capture-by-default", f.Name)
 		}
 	}
-}
-
-// carriesTraceField reports whether the fixture's input statement predicate
-// carries one of the chapter's trace field names (session, reasoning,
-// trace) — the fields the capture-by-default reading adds and the draft's
-// schemas reject.
-func carriesTraceField(t *testing.T, f fixture) bool {
-	t.Helper()
-	if f.Input == nil {
-		return false
+	if seen < 3 {
+		t.Errorf("the chapter carries %d art12 trace fixtures; want at least 3 (session, reasoning, size boundary)", seen)
 	}
-	b, err := json.Marshal(f.Input)
-	if err != nil {
-		t.Fatalf("fixture %s: unreadable input: %v", f.Name, err)
-	}
-	var env struct {
-		Payload string `json:"payload"`
-	}
-	if err := json.Unmarshal(b, &env); err != nil {
-		t.Fatalf("fixture %s: unreadable input: %v", f.Name, err)
-	}
-	raw, err := base64.StdEncoding.DecodeString(env.Payload)
-	if err != nil {
-		t.Fatalf("fixture %s: %v", f.Name, err)
-	}
-	var stmt struct {
-		Predicate map[string]json.RawMessage `json:"predicate"`
-	}
-	if err := json.Unmarshal(raw, &stmt); err != nil {
-		return false
-	}
-	for _, k := range []string{"session", "reasoning", "trace"} {
-		if _, ok := stmt.Predicate[k]; ok {
-			return true
-		}
-	}
-	return false
 }
 
 // TestSelfVerifyByConstruction pins Article IV's strongest reading by name:

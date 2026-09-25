@@ -1,6 +1,6 @@
 {
   "name": "art12-intent-session-trace",
-  "description": "An intent carrying a session trace field is accepted: capture-by-default is the locked reading of Article XII — session traces are evidence of the work, recorded with the node that produced them. Today's binary enforces the draft's allowlist reading and rejects the field; the fixture is a declared expected failure naming the schema extension (QUESTIONS.md #2).",
+  "description": "An intent carrying a session trace field is accepted: capture-by-default is the locked reading of Article XII — session traces are evidence of the work, recorded with the node that produced them. Today's binary enforces the draft's allowlist reading and rejects the field (E_SCHEMA); the ART-XII row's expected_failure declares the schema-extension gap (QUESTIONS.md #2), so this fixture failing is a true positive, not a suite bug.",
   "type": "happy",
   "requirements": [
     "ART-XII"
@@ -27,9 +27,5 @@
         "sig": "QsD0gEtal1+kVnMi1J4nn+pOOostkae6T7OV4cLbntUgix7hP4BtE2uY72VmkcfuqXBTiCq8tyf5q/03aHm/DQ=="
       }
     ]
-  },
-  "expected_failure": {
-    "reason": "the binary enforces the draft's allowlist reading of Article XII and rejects the session trace field with E_SCHEMA; capture-by-default is the locked default and needs the trace-field schema extension (research §4.7)",
-    "task": "jiv schema extension for session/reasoning traces — open question QUESTIONS.md #2, jiv work outside the suite's scope"
   }
 }

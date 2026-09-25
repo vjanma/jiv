@@ -424,21 +424,8 @@ type fixture struct {
 	// Invocation is the verb-fixture field (type "verb"): a caller identity
 	// plus a verb input, judged in-process — never a ledger envelope.
 	Invocation M `json:"invocation,omitempty"`
-	// ExpectedFailure declares (suite spec, Decision 2) that the fixture's
-	// verdict follows a locked default today's binary cannot produce — an
-	// implementation gap reported as expected_failure, never a suite bug.
-	ExpectedFailure *expFail `json:"expected_failure,omitempty"`
 
 	fileSet M
-}
-
-// expFail is the fixture-level expected-failure declaration: why the locked
-// default's verdict is unreachable today and the jiv work that will close
-// the gap. Both fields are mandatory (a declared failure without a reason
-// is a suite bug in its own right).
-type expFail struct {
-	Reason string `json:"reason"`
-	Task   string `json:"task"`
 }
 
 func ok(status string) M {

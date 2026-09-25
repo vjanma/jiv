@@ -16,14 +16,10 @@ import (
 // The chapter's one divergence from Draft 0.2 is Article XII: the locked
 // default is capture-by-default, the draft's reading is an allowlist, and
 // the binary implements the draft. The trace fixtures therefore expect
-// acceptance and carry an expected_failure declaration naming the schema
-// extension that will make the binary conform (suite spec Decision 2) —
-// a red run against today's binary is a true positive, not a suite bug.
-
-// declaredFailure builds the mandatory-reason expected-failure declaration.
-func declaredFailure(reason, task string) *expFail {
-	return &expFail{Reason: reason, Task: task}
-}
+// acceptance and map the ART-XII requirement row, whose expected_failure
+// declaration names the schema extension that will make the binary conform
+// (suite spec Decision 2) — a red run against today's binary is a true
+// positive, not a suite bug.
 
 // input finishes a statement into the fixture's input envelope exactly as
 // stamp would have: prev set to the head (null for a genesis node, the
@@ -464,11 +460,8 @@ func Constitution() []fixture {
 		s := intentStmt("make CSV parser streaming", []string{"src/parser/**"}, "")
 		s["predicate"].(M)["session"] = M{"transcript": "sha256:" + strings.Repeat("7", 64), "adapter": "git-worktree"}
 		f := typed("happy", finish(c, "art12-intent-session-trace",
-			"An intent carrying a session trace field is accepted: capture-by-default is the locked reading of Article XII — session traces are evidence of the work, recorded with the node that produced them. Today's binary enforces the draft's allowlist reading and rejects the field; the fixture is a declared expected failure naming the schema extension (QUESTIONS.md #2).",
+			"An intent carrying a session trace field is accepted: capture-by-default is the locked reading of Article XII — session traces are evidence of the work, recorded with the node that produced them. Today's binary enforces the draft's allowlist reading and rejects the field (E_SCHEMA); the ART-XII row's expected_failure declares the schema-extension gap (QUESTIONS.md #2), so this fixture failing is a true positive, not a suite bug.",
 			nil, ok(""), c.input(s, principal)))
-		f.ExpectedFailure = declaredFailure(
-			"the binary enforces the draft's allowlist reading of Article XII and rejects the session trace field with E_SCHEMA; capture-by-default is the locked default and needs the trace-field schema extension (research §4.7)",
-			"jiv schema extension for session/reasoning traces — open question QUESTIONS.md #2, jiv work outside the suite's scope")
 		add(f, "ART-XII")
 	}
 	// art12-claim-reasoning-trace: reasoning traces are the sharpest edge of
@@ -478,11 +471,9 @@ func Constitution() []fixture {
 		s := claimStmt(i, a, producer(producerA), baseTree, candTree, nil)
 		s["predicate"].(M)["reasoning"] = M{"summary": "sha256:" + strings.Repeat("8", 64), "turns": 12}
 		f := typed("happy", finish(c, "art12-claim-reasoning-trace",
-			"A claim carrying a reasoning trace field is accepted: reasoning traces are exactly the evidence capture-by-default exists to keep — today's binary rejects the field under the draft's allowlist reading; declared expected failure (QUESTIONS.md #2).",
+			"A claim carrying a reasoning trace field is accepted: reasoning traces are exactly the evidence capture-by-default exists to keep. Today's binary rejects the field under the draft's allowlist reading (E_SCHEMA); the ART-XII row's expected_failure declares the gap (QUESTIONS.md #2). The frozen cross-SDK contract schema (contracts/schemas/claim.schema.json) has no trace field yet — the schema extension IS the gap — so the fixture is routed to nonstatement/: the frozen contract tests' flat corpus walk must not read it, while the runners still load and judge it (the graph chapter's convention for out-of-contract payloads).",
 			nil, ok(""), c.input(s, producerA)))
-		f.ExpectedFailure = declaredFailure(
-			"the binary enforces the draft's allowlist reading of Article XII and rejects the reasoning trace field with E_SCHEMA; capture-by-default is the locked default and needs the trace-field schema extension (research §4.7)",
-			"jiv schema extension for session/reasoning traces — open question QUESTIONS.md #2, jiv work outside the suite's scope")
+		f.Dir = "nonstatement"
 		add(f, "ART-XII")
 	}
 	// art12-event-trace-over-size: capture never suspends the size bounds —
@@ -495,11 +486,8 @@ func Constitution() []fixture {
 			panic(fmt.Sprintf("art12-event-trace-over-size: padded event is %d bytes, must exceed the 512-byte event bound", len(canon(s))))
 		}
 		f := typed("adversarial", finish(c, "art12-event-trace-over-size",
-			"An event whose trace field carries bulk content pushing it past the 512-byte event bound is refused (E_SIZE): capture-by-default never suspends the size bounds — bulk content belongs in blobs by digest. Today's binary rejects the unknown trace field outright (E_SCHEMA) before the size rule can speak; declared expected failure (QUESTIONS.md #2, NFR-06).",
+			"An event whose trace field carries bulk content pushing it past the 512-byte event bound is refused (E_SIZE): capture-by-default never suspends the size bounds — bulk content belongs in blobs by digest. Today's binary rejects the unknown trace field outright (E_SCHEMA) before the size rule can speak; the ART-XII row's expected_failure declares the gap (QUESTIONS.md #2, NFR-06).",
 			[]string{}, fail("E_SIZE"), c.input(s, producerA)))
-		f.ExpectedFailure = declaredFailure(
-			"today's binary rejects the unknown trace field with E_SCHEMA (the draft's allowlist reading) before the size rule fires; under capture-by-default with the schema extension the verdict is E_SIZE — the size bound survives capture (NFR-06, research §4.7)",
-			"jiv schema extension for session/reasoning traces — open question QUESTIONS.md #2, jiv work outside the suite's scope")
 		add(f, "ART-XII", "NFR-06")
 	}
 
