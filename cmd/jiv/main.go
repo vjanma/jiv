@@ -513,6 +513,8 @@ func usage(w io.Writer) {
 	fmt.Fprintln(w, "                                     converge branch protection onto requiring the jiv check run (additive, tighten-only; idempotent)")
 	fmt.Fprintln(w, "  jiv forge scan [--durable-ref refs/heads/main] [--since sha]")
 	fmt.Fprintln(w, "                                     classify the durable line (SC-05); exits 3 when merges lack trailer'd admitted claims")
+	fmt.Fprintln(w, "  jiv forge reconcile [--apply] [--remote NAME]")
+	fmt.Fprintln(w, "                                     project recorded admissions onto the durable line (local, or a configured remote); exits 3 while any is pending or stranded")
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "MCP (a transport surface like forge — not an agent-facing verb; an MCP client launches jiv and speaks JSON-RPC 2.0 over stdio, FR-804):")
 	fmt.Fprintln(w, "  jiv mcp   serve the eight verbs as MCP tools: one tool per verb, schemas and descriptions derived from the action registry, tool results byte-identical to the CLI's JSON")

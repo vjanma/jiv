@@ -21,26 +21,28 @@ import (
 
 func runForge(args []string, stdout io.Writer, human bool) int {
 	if len(args) == 0 {
-		return fail(stdout, human, errs.New("E_SCHEMA", "forge takes a subcommand: protect or scan", "",
-			"forge automates branch protection and scans the durable line; neither changes the ledger",
-			"jiv forge protect --repo owner/name --branch main  |  jiv forge scan --durable-ref refs/heads/main"))
+		return fail(stdout, human, errs.New("E_SCHEMA", "forge takes a subcommand: protect, scan or reconcile", "",
+			"forge automates branch protection, scans the durable line and projects recorded admissions onto it; none of them changes the ledger",
+			"jiv forge protect --repo owner/name --branch main  |  jiv forge scan --durable-ref refs/heads/main  |  jiv forge reconcile --apply"))
 	}
 	switch args[0] {
 	case "protect":
 		return runForgeProtect(args[1:], stdout, human)
 	case "scan":
 		return runForgeScan(args[1:], stdout, human)
+	case "reconcile":
+		return runForgeReconcile(args[1:], stdout, human)
 	default:
 		return fail(stdout, human, errs.New("E_SCHEMA", "unknown forge subcommand", args[0],
-			"forge automates branch protection (protect) and scans the durable line (scan)",
-			"jiv forge protect --repo owner/name --branch main  |  jiv forge scan --durable-ref refs/heads/main"))
+			"forge automates branch protection (protect), scans the durable line (scan) and projects recorded admissions onto it (reconcile)",
+			"jiv forge protect --repo owner/name --branch main  |  jiv forge scan --durable-ref refs/heads/main  |  jiv forge reconcile --apply"))
 	}
 }
 
-// forgeFlags is the parsed flag set shared by both subcommands.
+// forgeFlags is the parsed flag set shared by the subcommands.
 type forgeFlags struct {
-	repo, branch, context, forgeURL, tokenEnv, durableRef, since string
-	strict, enforceAdmins                                        bool
+	repo, branch, context, forgeURL, tokenEnv, durableRef, since, remote string
+	strict, enforceAdmins, apply                                         bool
 }
 
 func parseForgeFlags(args []string, f *forgeFlags) error {
@@ -72,13 +74,17 @@ func parseForgeFlags(args []string, f *forgeFlags) error {
 			f.durableRef, _ = next()
 		case "since":
 			f.since, _ = next()
+		case "remote":
+			f.remote, _ = next()
+		case "apply":
+			f.apply = !hasVal || val == "true"
 		case "strict":
 			f.strict = !hasVal || val == "true"
 		case "enforce-admins":
 			f.enforceAdmins = !hasVal || val == "true"
 		default:
 			return errs.New("E_SCHEMA", "unknown flag for forge", "--"+key,
-				"forge protect: --repo --branch --context --forge-url --token-env --strict --enforce-admins; forge scan: --durable-ref --since",
+				"forge protect: --repo --branch --context --forge-url --token-env --strict --enforce-admins; forge scan: --durable-ref --since; forge reconcile: --apply --remote",
 				"jiv forge protect --repo owner/name --branch main")
 		}
 	}
@@ -141,6 +147,45 @@ func runForgeScan(args []string, stdout io.Writer, human bool) int {
 	emit(stdout, human, out)
 	if !res.Clean() {
 		// Deny-shaped exit so CI and scripts can branch on a bypass (SC-05).
+		fmt.Fprintln(os.Stderr, res.Summary())
+		return 3
+	}
+	return 0
+}
+
+// runForgeReconcile projects recorded admissions onto the durable line
+// (Article I). admit records before it moves the ref; a move that failed —
+// locally, or on a hosted remote such as an Artifacts repository — leaves
+// the admission pending until a pass with --apply fast-forwards it. The
+// ledger is only read: publication is derived from git, never recorded.
+// Exits 3 while any admission is pending or stranded.
+func runForgeReconcile(args []string, stdout io.Writer, human bool) int {
+	f := &forgeFlags{}
+	if err := parseForgeFlags(args, f); err != nil {
+		return fail(stdout, human, err)
+	}
+	if strings.Contains(f.remote, ":") || strings.Contains(f.remote, "/") {
+		// A URL would put credentials in argv and in every error printed.
+		return fail(stdout, human, errs.New("E_SCHEMA", "--remote takes a configured remote name, not a URL", f.remote,
+			"credentials stay in git's remote configuration and credential helpers, never in jiv's argv or output",
+			"git remote add artifacts <url>  &&  jiv forge reconcile --remote artifacts --apply"))
+	}
+	r, err := repo.Open(".")
+	if err != nil {
+		return fail(stdout, human, err)
+	}
+	defer r.Close()
+	var p forge.Projection = forge.LocalProjection{Repo: r.Git}
+	if f.remote != "" {
+		p = forge.RemoteProjection{Repo: r.Git, Remote: f.remote}
+	}
+	res, err := forge.Reconcile(context.Background(), p, forge.GraphAdmissions{G: r.Graph}, f.apply)
+	if err != nil {
+		return fail(stdout, human, err)
+	}
+	out, _ := json.Marshal(res)
+	emit(stdout, human, out)
+	if !res.Clean() {
 		fmt.Fprintln(os.Stderr, res.Summary())
 		return 3
 	}
