@@ -463,3 +463,7 @@ Branch protection is the gate's teeth; the scan is its audit trail. Both are too
 ## What this build does not do
 
 No HTTP API, Postgres, GitHub App, MCP server, `compare`, `revoke`, `adopt --from-claim`, Claude Code or Codex adapters, Sigstore keyless signing, evidence encryption, second-opinion or regeneration verifiers, per-node authorization in `why`. Each absence is a named error that cites the spec task.
+
+## License
+
+Copyright 2026 Vj Anma. Licensed under the [Apache License, Version 2.0](LICENSE); see [NOTICE](NOTICE).
