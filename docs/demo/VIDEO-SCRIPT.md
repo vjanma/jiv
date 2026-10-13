@@ -22,11 +22,11 @@ Three agents race to fix the same bug in separate Artifacts forks; jiv checks ea
 | `retry-race` | 50 concurrent retries with one idempotency key produce exactly one charge |
 | `same-response` | a retried request gets the original response back, not a new one or an error |
 
-The three agents are seeded so the outcome is the same every take:
+The three agents are seeded so the outcome is the same every take. The app, tests, checks, policy and agent solutions live in `demo/payments/`; `npm run matrix` there confirms the table below before each take, and `scripts/local-run.sh` plays the whole jiv flow locally.
 
 | Agent | Approach | Result |
 |---|---|---|
-| A | remembers seen keys in an in-memory map | fails `retry-race` (two requests slip through between check and insert) |
+| A | remembers seen keys in an in-memory map | fails `retry-race` and `same-response` (concurrent requests all slip through between check and insert) |
 | B | unique constraint on the key, returns 409 on a repeat | fails `same-response` (a retry gets an error, not the original receipt) |
 | C | unique constraint plus a stored response replayed on repeat | passes all three |
 
@@ -72,14 +72,18 @@ A and B are plausible fixes a reviewer could approve at a glance. That is the po
 >
 > And the gate enforces that separation. Here agent A tries to sign a passing receipt for its own work. jiv refuses it: E_SELF_VERIFY. That rule is code, not a setting someone can turn off.
 
+**Optional 15-second beat:** run the `cheat` candidate (`demo/payments/agents/cheat/`), which leaves the bug in and rewrites the database helper to under-count charges. It still fails `retry-race`.
+
+> And an agent can't game the checks by editing them. The tests and the database helper always come from the main repository, never from the agent's fork.
+
 ## Scene 5: Compare and admit (3:40 to 5:00), usability
 
-**Screen:** **[BUILD]** the comparison view: three columns, one per candidate, rows for files changed, each check, cost and the agent's rationale. Click Admit on C. The decision panel shows "admitted under policy default@0, tier standard: 3 of 3 required checks satisfied". A and B flip to "lost to C", with the unmet rule named.
+**Screen:** **[BUILD]** the comparison view: three columns, one per candidate, rows for files changed, each check, cost and the agent's rationale. Click Admit on C. The decision panel shows the real output: "admitted under policy payments-demo@1 (tier standard, 3 of 3 checks)". A and B flip to "lost to C", with the unmet rule named.
 
 **Narration:**
 > Here is the decision a reviewer actually faces: three candidates, side by side, with evidence instead of vibes. A looks fine until you see it loses a race under fifty concurrent retries. B is solid but breaks the retry contract.
 >
-> I admit C. jiv evaluates the team's policy, default at version zero, finds every required check satisfied, records the admission, and fast-forwards the main Artifacts repository to C's commit. A and B are not deleted. They are recorded as lost, with the reason.
+> I admit C. jiv evaluates the team's policy, payments-demo version one, finds every required check satisfied, records the admission, and fast-forwards the main Artifacts repository to C's commit. A and B are not deleted. They are recorded as lost, with the reason.
 
 **On-screen rule:** jiv never prints "verified" or "safe" on its own; every verdict names the policy and version. Keep that visible in the shot.
 
@@ -99,7 +103,7 @@ A and B are plausible fixes a reviewer could approve at a glance. That is the po
 
 ## Scene 8: Why is this line here? (6:30 to 7:10), usability
 
-**Screen:** open a line in C's fix on main. Run `jiv why src/charge/handler.ts:42 --human` (or click the line on the page). The answer walks back: admission, claim, agent C, intent, the three receipts, and the two siblings that lost.
+**Screen:** open a line in C's fix on main. Run `jiv why src/handler.js:22 --human` (or click the line on the page). The answer walks back: admission, claim, agent C, intent, the three receipts, and the two siblings that lost.
 
 **Narration:**
 > Six months from now, someone asks why this line exists. jiv answers from the ledger, not from commit messages: the admission that let it in, the claim and agent that wrote it, the intent it served, the checks it passed, and the alternatives it beat.

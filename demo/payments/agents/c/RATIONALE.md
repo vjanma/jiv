@@ -1,0 +1,1 @@
+Claim the key with a unique constraint, charge, then persist the response on the key. Repeats wait for the original to finish and replay its exact response, so clients cannot tell a retry from the first call.

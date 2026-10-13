@@ -1,0 +1,11 @@
+# Demo policy: every candidate must pass all three checks, run by a verifier
+# whose identity differs from the producing agent's.
+name: payments-demo
+version: 1
+signed_by: role:security-owner
+tiers:
+  - name: standard
+    require_check: [{ check: unit }, { check: retry-race }, { check: same-response }]
+    require_distinct_verifier: { dimension: identity }
+retry: { max_inconclusive: 2 }
+expiry: { claim_tree_ttl: 30d, evidence_ttl: 90d, advice_lookback: 180d }
