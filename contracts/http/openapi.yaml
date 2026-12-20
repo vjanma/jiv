@@ -1,12 +1,13 @@
 openapi: 3.1.0
 info:
   title: jiv ledger API
-  version: 0.0.0-contracts-v0.2
+  version: 0.0.0-contracts-v0.6
   x-jiv-owner: WS6 (ledger server)
   x-jiv-consumers: [WS7, WS8, WS9, WS10]
   x-jiv-changelog:
     - contracts-v0.0: frozen from the action registry (internal/action, internal/verbs) at 977b34a, spec Draft 0.2
     - contracts-v0.2: additive — init's documented flag set grows --conformance (marker for the admin seed surface); no endpoint, verb, or schema changes. Executes the conformance-suite spec Decision 1; reading recorded as QUESTIONS.md Q13.
+    - contracts-v0.6: additive — why's response grows optional `signer_revoked` (WS3.3, EC-8) — the token-revocation display for a signing pair revoked after admission, per the securitySchemes revocation language already present here and contract §5 of the identity tokens contract; records are never rewritten (Article V). No endpoint, verb, or required-field changes. Tracked as the contract-change issue filed by the WS3.3 PR.
   description: |
     The ledger server contract (Draft 0.2: Article VI, Article X, FR-801..803; BUILD-PLAN WS6.1).
     Every verb of the action registry and the bootstrap `init` command is a POST endpoint whose
@@ -722,6 +723,18 @@ components:
         scope: { type: object }
         created: { type: string }
       additionalProperties: false
+    SignerRevokedOut:
+      type: object
+      description: Token-revocation display in a why answer (internal/verbs/why.go SignerRevokedOut, WS3.3/EC-8) — the signing pair is revoked; the recorded signature and any admission are never rewritten (Article V).
+      required: [principal, agent_id, revoked_at, record, note]
+      properties:
+        principal: { type: string }
+        agent_id: { type: string }
+        revoked_at: { type: string, description: 'The governing (earliest) revocation time for the pair, RFC 3339 UTC (contract §5).' }
+        reason: { type: string }
+        record: { type: string, pattern: '^sha256:[0-9a-f]{64}$', description: 'The token-revoke audit record carrying the revocation.' }
+        note: { type: string, description: 'Words the display by when the revocation happened relative to the records (contract §5, including the stale-view anomaly).' }
+      additionalProperties: false
     WhyOut:
       type: object
       description: 'The provenance chain, or {record: "none"} with the reason (FR-701..703).'
@@ -739,6 +752,7 @@ components:
         siblings: { type: array, items: { $ref: '#/components/schemas/SiblingOut' } }
         siblings_empty_because: { type: string }
         revocation: { $ref: '#/components/schemas/RevocationOut' }
+        signer_revoked: { $ref: '#/components/schemas/SignerRevokedOut' }
         warnings: { type: array, items: { type: string } }
         audit: { type: string, description: The AuditEntry node appended by this query. }
         chain: { type: array, items: { type: string, pattern: '^sha256:[0-9a-f]{64}$' } }

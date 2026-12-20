@@ -65,7 +65,7 @@ type AgentRegistration struct {
 
 // AgentRegistry is .jiv/agents.json.
 type AgentRegistry struct {
-	Version int                  `json:"version"`
+	Version int                 `json:"version"`
 	Agents  []AgentRegistration `json:"agents"`
 }
 
@@ -110,6 +110,7 @@ type RevocationRecord struct {
 	AgentID   string // the token's agent identity
 	RevokedAt time.Time
 	Reason    string
+	Node      string // the ledger node carrying the record (WS3.3; empty for non-ledger sources)
 }
 
 // RevocationLookup reports whether a principal+agent pair has been

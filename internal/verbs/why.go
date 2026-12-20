@@ -7,12 +7,14 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"jiv.dev/jiv/internal/action"
 	"jiv.dev/jiv/internal/digest"
 	"jiv.dev/jiv/internal/errs"
 	"jiv.dev/jiv/internal/gitstore"
 	"jiv.dev/jiv/internal/graph"
+	"jiv.dev/jiv/internal/identity"
 	"jiv.dev/jiv/internal/repo"
 )
 
@@ -35,9 +37,12 @@ type WhyOut struct {
 	Siblings   []SiblingOut   `json:"siblings,omitempty"`
 	SiblingsWy string         `json:"siblings_empty_because,omitempty"`
 	Revocation *RevocationOut `json:"revocation,omitempty"`
-	Warnings   []string       `json:"warnings,omitempty"`
-	Audit      string         `json:"audit"`
-	Chain      []string       `json:"chain,omitempty"`
+	// SignerRevoked displays a revoked signing identity (WS3.3, EC-8):
+	// the signature stands (Article V); the token cannot write again.
+	SignerRevoked *SignerRevokedOut `json:"signer_revoked,omitempty"`
+	Warnings      []string          `json:"warnings,omitempty"`
+	Audit         string            `json:"audit"`
+	Chain         []string          `json:"chain,omitempty"`
 }
 
 // ResolvedOut says how the target was resolved.
@@ -104,6 +109,53 @@ type RevocationOut struct {
 	Created    string         `json:"created"`
 	// Redacted marks a position the caller may not see (FR-703).
 	Redacted bool `json:"-"`
+}
+
+// SignerRevokedOut is the display of a signing identity revoked after it
+// signed (WS3.3, EC-8, contract §5). It never rewrites the historical
+// records — the signature and any recorded admission stand (Article V) —
+// and the note says exactly what the revocation time means for this path.
+type SignerRevokedOut struct {
+	Principal string `json:"principal"`
+	AgentID   string `json:"agent_id"`
+	RevokedAt string `json:"revoked_at"`
+	Reason    string `json:"reason,omitempty"`
+	Record    string `json:"record"`
+	Note      string `json:"note"`
+}
+
+// displaySignerRevoked consults the ledger-backed revocation list for the
+// claim's signing pair and words the display by when the revocation
+// happened relative to the records (contract §5, including the
+// stale-view anomaly). The read is live — a revocation recorded after
+// this query's repo opened still displays. Ledger times are RFC 3339
+// UTC, so the string comparison is chronological.
+func displaySignerRevoked(ctx context.Context, r *repo.Repo, cs *ClaimSummary, adm *graph.Node) (*SignerRevokedOut, string, bool, error) {
+	rec, err := identity.SignerRevocation(ctx, r.Ledger, cs.Principal, cs.Producer)
+	if err != nil {
+		return nil, "", false, err
+	}
+	if rec == nil {
+		return nil, "", false, nil
+	}
+	revokedAt := rec.RevokedAt.UTC().Format(time.RFC3339)
+	var note string
+	switch {
+	case adm != nil && adm.Created <= revokedAt:
+		note = "signer revoked after admission: the recorded signature and admission stand (Article V); the token cannot write again (E_TOKEN_REVOKED)"
+	case cs.Created <= revokedAt:
+		note = "signer revoked after the claim was recorded: the recorded signature stands (Article V); the token cannot write again (E_TOKEN_REVOKED)"
+	default:
+		note = "signer revoked before this claim was recorded: writes after the revocation are refused on a ledger that carries the record (contract §5); this record predates the revocation's presence here"
+	}
+	return &SignerRevokedOut{
+		Principal: cs.Principal,
+		AgentID:   cs.Producer,
+		RevokedAt: revokedAt,
+		Reason:    rec.Reason,
+		Record:    rec.Node,
+		Note:      note,
+	}, rec.Node, true, nil
 }
 
 // ---- per-node authorization and redaction (FR-703) ----
@@ -367,6 +419,21 @@ func runWhy(c *action.Call, in WhyIn) (WhyOut, error) {
 				scope, _ := rp["scope"].(map[string]any)
 				out.Revocation = &RevocationOut{Revocation: rev.ID, Reason: str(rp["reason"]), Via: str(rp["via"]), Scope: scope, Created: rev.Created}
 			}
+		}
+	}
+	// A revoked signing identity is display, not deletion (WS3.3, EC-8):
+	// the signature and any recorded admission stand untouched (Article
+	// V) while the revocation rides the walked chain (FR-701). Redacted
+	// positions say nothing about the signer (FR-703).
+	if claimVisible {
+		sr, recNode, revoked, err := displaySignerRevoked(ctx, r, cs, adm)
+		if err != nil {
+			return WhyOut{}, err
+		}
+		if revoked {
+			visited = append(visited, recNode)
+			out.SignerRevoked = sr
+			out.Warnings = append(out.Warnings, "signer revoked after signing ("+cs.Principal+" / "+cs.Producer+" at "+sr.RevokedAt+"); the recorded signature and any admission stand (Article V)")
 		}
 	}
 	im, _ := cp["intent"].(map[string]any)

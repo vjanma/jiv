@@ -54,6 +54,7 @@ from .revoke_out_decision import RevokeOutDecision
 from .revoke_out_scope import RevokeOutScope
 from .route_out import RouteOut
 from .sibling_out import SiblingOut
+from .signer_revoked_out import SignerRevokedOut
 from .tree_ref_out import TreeRefOut
 from .verify_in import VerifyIn
 from .verify_out import VerifyOut
@@ -114,6 +115,7 @@ __all__ = (
     "RevokeOutScope",
     "RouteOut",
     "SiblingOut",
+    "SignerRevokedOut",
     "TreeRefOut",
     "VerifyIn",
     "VerifyOut",
