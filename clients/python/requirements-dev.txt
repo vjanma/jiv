@@ -5,3 +5,6 @@ httpx==0.28.1
 openapi-python-client==0.29.1
 PyYAML==6.0.3
 pytest==9.0.3
+# ruff formats the generated code; openapi-python-client does not pin it, so an
+# unpinned ruff makes the regeneration drift check fail on formatter releases.
+ruff==0.17.8

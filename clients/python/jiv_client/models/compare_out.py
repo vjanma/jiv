@@ -42,9 +42,7 @@ class CompareOut:
 
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
-        from ..models.compare_out_per_claim_item import (
-            CompareOutPerClaimItem,
-        )
+        from ..models.compare_out_per_claim_item import CompareOutPerClaimItem
 
         d = dict(src_dict)
         per_claim = []

@@ -99,9 +99,7 @@ class IntendOut:
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         from ..models.advice import Advice
-        from ..models.intend_out_lease_action import (
-            IntendOutLeaseAction,
-        )
+        from ..models.intend_out_lease_action import IntendOutLeaseAction
         from ..models.lease_out import LeaseOut
 
         d = dict(src_dict)

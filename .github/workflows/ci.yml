@@ -16,7 +16,7 @@ jobs:
         # x86-64). The conformance suite is the gate on every platform; the
         # sandbox cannot run macOS, so these jobs are the evidence surface
         # (WS10.3).
-        os: [ubuntu-latest, macos-14]
+        os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -164,7 +164,8 @@ jobs:
           ./regen.sh
           if [ -n "$(git status --porcelain -- jiv_client)" ]; then
             echo "::error::clients/python/jiv_client is stale or hand-edited — run clients/python/regen.sh (never hand-edit generated files)."
-            git --no-pager diff -- clients/python/jiv_client
+            git status --porcelain -- jiv_client
+            git --no-pager diff -- jiv_client
             exit 1
           fi
       - name: Install package
