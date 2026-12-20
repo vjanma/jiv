@@ -1,465 +1,175 @@
 # jiv
 
-A claim ledger and admission gate for code written by agents. Every change an agent proposes becomes a claim: a signed, content-addressed record of what was attempted, for what goal, by whom, and what checked it. A policy the team writes once decides which claims are admitted into the real codebase. jiv sits in front of git and never replaces it; admissions materialize as ordinary git commits carrying one trailer, `Jiv-Claim: <digest>`.
+**Version control for code that agents write.** *Evidence, not assertions.*
 
-The specification is [docs/SPEC.html](docs/SPEC.html) (v0, draft 0.2). This build covers Phase 0 through Phase 2 of its task list and enough of Phase 3 to run the quickstart locally. See [STATUS.md](STATUS.md) for what is done, what is stubbed, and what to look at first.
+[![CI](https://github.com/vjanma/jiv/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vjanma/jiv/actions/workflows/ci.yml)
 
-## Build
+jiv is a ledger of claims and a gate that admits them. Every change an agent proposes becomes a **claim**: a signed, content-addressed record of what was attempted, for what goal, by whom, and what checked it. A **policy** the team writes once decides which claims are admitted into the real codebase and which need a person.
 
-Go 1.26 or later and a `git` binary on the path. No cgo.
+jiv sits in front of git and never replaces it. An admission is an ordinary git commit carrying one trailer:
+
+```text
+make CSV parser streaming
+
+Jiv-Claim: sha256:8da97f27360a57f24d067af23f3a951a3385dc3be81e88d946fe9a682a0ae24c
+```
+
+**Status: research prototype.** Spec v0 is written, a single Go binary implements most of it, and nothing here has been security reviewed. Not for production use.
+
+## Why
+
+git was built for people who trust each other by name. Agents are fast, plural, and not trustworthy by name. When five agents attempt the same goal, a reviewer looking at five diffs has no way to tell which one was checked, by what, or why the other four lost.
+
+jiv gives the reviewer a different object. A claim carries its goal, its evidence, and its alternatives, so the question changes from "does this diff look right" to "what did the policy require, and which receipts satisfy it."
+
+## How it works
+
+```text
+intent  ─►  attempt  ─►  claim  ─►  receipts  ─►  admission  ─►  git commit
+(goal +     (work in     (signed    (signed       (policy        (ordinary commit,
+footprint)  any host)    record)    check         decision)      Jiv-Claim trailer)
+                                    results)
+```
+
+Five rules do most of the work. They are code, not convention:
+
+1. **The ledger is the graph; git is a projection.** Nothing reads git history as authoritative.
+2. **No source bytes in the ledger.** It holds digests only. Source stays in git objects.
+3. **A verifier can never be the producer.** A receipt whose verifier identity equals the claim's producer is rejected with `E_SELF_VERIFY`.
+4. **Append-only.** No update or delete on ledger rows. A revocation is a new row.
+5. **No bare "verified".** No output says verified, correct or safe without a policy name and version next to it.
+
+The full set is the 13-article constitution in [the spec](docs/SPEC.html).
+
+## A real record
+
+This is the admission from the quickstart below, unedited. Note that the state is always a typed word with the policy beside it.
+
+```json
+{
+  "claim": "sha256:8da97f27360a57f24d067af23f3a951a3385dc3be81e88d946fe9a682a0ae24c",
+  "decision": "admit",
+  "policy": { "name": "default", "version": 0, "tier": "standard" },
+  "unmet": [],
+  "unmet_empty_because": "every rule of tier standard is satisfied",
+  "text": "admitted under policy default@0 (tier standard, 1 of 1 checks); refs/heads/main fast-forwarded to 606dbb18eca8",
+  "admission": "sha256:0c19226d6f463935eb3577f298a6f4648285ee97c9810eda882745a6c22b9c8a",
+  "state": "admitted",
+  "satisfied_by": [
+    "sha256:8a04e249d63e37422e18c480bee2285717b51db3a99272506a04b740e7ffc55c"
+  ]
+}
+```
+
+## Try it in two minutes
+
+You need Go 1.26 or later and a `git` binary on the path. No cgo.
+
+```bash
+git clone https://github.com/vjanma/jiv && cd jiv
+```
 
 ```bash
 go build -o bin/jiv ./cmd/jiv
-go test ./...
 ```
 
-`go test ./...` runs the unit tests, the in-process quickstart, and the conformance suite (43 golden fixtures generated independently of the implementation by `tools/genfixtures`).
+```bash
+sh scripts/quickstart.sh
+```
+
+The script creates a sample repository in a temp folder and walks one change from goal to admitted commit:
+
+```text
+$ jiv init
+$ jiv intend "make CSV parser streaming" --footprint "src/parser/**"
+$ jiv adopt --host git-worktree --locator ../wt-a --intent $I
+$ # ... agent edits in ../wt-a ...
+$ jiv claim --attempt $A --stamp --fulfills --rationale "stream lines instead of reading the whole file"
+$ jiv verify $C --wait
+      "state": "verified under policy default@0"
+$ jiv admit $C --mode local
+  "text": "admitted under policy default@0 (tier standard, 1 of 1 checks); refs/heads/main fast-forwarded to 606dbb18eca8"
+$ jiv why src/parser/reader.py:1 --human
+```
+
+`jiv why` answers the question git blame cannot: for this line, which claim introduced it, for what goal, admitted under which policy, on the strength of which receipts. The complete output of every step is in [docs/quickstart-transcript.md](docs/quickstart-transcript.md).
 
 ## The eight verbs
 
-`intend`, `adopt`, `claim`, `verify`, `compare`, `admit`, `revoke`, `why`. Every verb takes JSON (flags, `--json '{...}'`, or `-` for stdin), emits JSON, and accepts `--human` and `--budget <tokens>`. `jiv init` is the bootstrap command: it creates `.jiv/` and no ledger nodes. `revoke` returns `E_NOT_IMPLEMENTED` naming its spec task (T-52). `jiv help` lists every flag.
+There are exactly eight, and the CLI is a thin shell over one action registry. Each takes JSON (flags, `--json '{...}'`, or `-` for stdin) and emits JSON; add `--human` for people or `--budget <tokens>` for agents with small context.
 
-Errors are JSON objects with `code`, `message`, `what_failed`, `why` and `example`. Exit codes: 0 ok or admitted, 1 error, 3 denied, 4 routed to a person.
+| Verb | What it does |
+|------|--------------|
+| `intend` | Register a goal and a footprint. Returns advice: overlapping intents, lost or revoked history on those paths, the policy tier, leases. |
+| `adopt` | Attach an attempt that lives in a host (a git worktree, Claude Code, Codex cloud) to an intent. |
+| `claim` | Turn the attempt's current tree into a signed claim; optionally stamp the commit with the `Jiv-Claim` trailer. |
+| `verify` | Run or reuse the policy's required checks and record signed receipts. |
+| `compare` | Align sibling claims side by side: changed paths, receipt states, cost, rationale. |
+| `admit` | Evaluate the policy tier over the claim's receipts and move the durable line, or route to a person. |
+| `revoke` | Reverse an admitted claim through a revert claim under the same tier. |
+| `why` | Trace a `path:line`, commit or claim back to its admission, intent, receipts and siblings. |
 
-## Conformance seeding and the admin surface
+Errors are JSON objects that teach: `code`, `message`, `what_failed`, `why`, `example`. Exit codes: 0 ok or admitted, 1 error, 3 denied, 4 routed to a person. `jiv help` lists every flag.
 
-The conformance suite (a standalone runner, `cmd/jivconf`) drives any jiv binary by path and needs crafted ledger preconditions — forged claims, tampered chains, adversarial prefixes — that the eight verbs cannot construct: they build nodes from scratch, and the verb set is constitutionally closed (Article X).
+## What works today
 
-The `admin` family is the answer, and it is **not a ninth agent-facing verb**. Article X governs the agent-facing action registry; `admin` is a development/test bootstrap family like `init`/`version`/`help`, and it refuses to run outside a repository created with `jiv init --conformance` (the `.jiv/conformance` marker). The reading is recorded in [QUESTIONS.md](QUESTIONS.md) Q13 and the conformance-suite spec §3, with a stated reversal condition.
+| Area | State |
+|------|-------|
+| Ledger | Append-only, hash-chained, tamper and truncation detection on open. SQLite by default, Postgres backend with migrations. |
+| Graph | Single write path, invariants G-1 to G-8, derived states. |
+| Signing | DSSE envelopes over in-toto v1 statements, local Ed25519 keys. |
+| Verbs | `intend`, `adopt`, `claim`, `verify`, `compare`, `admit --mode local`, `why`. Rebased admission with re-verification of only the checks whose inputs changed. |
+| Host adapters | git worktree, Claude Code (hook binary), Codex cloud. |
+| Identity | Scoped, signed per-run agent tokens exchanged from an OIDC session (`jiv auth login`). |
+| Forge | `jiv forge protect` converges branch protection onto the `jiv/claim` check; `jiv forge scan` audits the durable line. |
+| Interfaces | CLI, MCP stdio server (`jiv mcp`), a Go SDK at the module root, generated Python and TypeScript clients, a read-only web viewer. |
+| Conformance | 174 golden fixtures generated independently of the implementation, plus a standalone runner (`cmd/jivconf`) that drives any jiv binary by path. |
 
-```bash
-jiv admin append-envelope [--raw] < envelope.json
-```
+**Not done yet**, each returning a named error that cites its spec task rather than failing silently: `revoke`, `adopt --from-claim`, `admit --mode forge`, Sigstore keyless signing (local keys stand in), evidence encryption, second-opinion and regeneration verifiers. Several of these are in open pull requests. [STATUS.md](STATUS.md) has the task table and [GAPS.md](GAPS.md) lists where a host cannot yet supply what the spec wants.
 
-- **Default mode** verifies schema, signature and chain continuity — the graph's normal node validation — then appends and prints the derived node id.
-- **`--raw`** appends without node validation, constructing invalid stored states for NFR-02 corruption fixtures without file surgery.
-- **Every seeded node gains an `admin_seeds` audit row** `{seeded, raw}` in the ledger; the normal verb path never touches the admin path.
+## Read more
 
-The runner seeds fixture `ledger[]` prefixes through this surface; a rejected seed is the driver's `E_LEDGER_SETUP` setup failure, reported distinctly from a fixture verdict.
+| If you want | Read |
+|-------------|------|
+| The specification: constitution, user stories, requirements, design, threat model | [docs/SPEC.html](docs/SPEC.html) |
+| Why it is designed this way, including the case against it | [docs/DESIGN-RATIONALE.html](docs/DESIGN-RATIONALE.html) |
+| The concepts one page each: claims, ledger, policy, verification, identity | [docs/site/](docs/site/) |
+| How to write a policy | [docs/policy-v0.md](docs/policy-v0.md) |
+| Wrapping existing CI as a verifier | [docs/ci-wrapper.md](docs/ci-wrapper.md) |
+| The frozen wire, CLI, HTTP and identity contracts | [contracts/](contracts/) |
+| Admin surface, environment contract, the merge gate and its stated residual | [docs/reference.md](docs/reference.md) |
+| Decisions the spec did not make, and open questions | [DECISIONS.md](DECISIONS.md), [QUESTIONS.md](QUESTIONS.md), [BLOCKED.md](BLOCKED.md) |
 
-**Environment (documented contract, honored by every verb and the admin family):**
+The `.html` files are self-contained; GitHub shows their source, so clone the repo and open them in a browser.
 
-- `JIV_NOW=<RFC 3339>` pins the clock, making TTL and expiry runs reproducible.
-- `JIV_PRINCIPAL=<identity>` overrides the acting principal for the invocation.
-- `JIV_TOKEN=<envelope>` presents a token (env form of `.jiv/token`); every write is then authorized against it.
-
-**Agent token install convention:** `jiv auth login` exchanges your OIDC session for a scoped, signed agent token and stores the envelope at `.jiv/token` — owner-only (0600) and git-ignored via `.jiv/.gitignore`, so the bearer credential never lands in history. See [contracts/identity/tokens.md](contracts/identity/tokens.md).
-
-**Keystore install convention:** one JSON file per identity at `.jiv/keys/<identity>.json` (non-alphanumeric characters slugged to `_`) with fields `{identity, issuer, algorithm, public, private?}`. Public-only files are supported — the binary verifies with them and refuses to sign as them. The conformance runner installs deterministic fixture keys this way.
-
-## Quickstart
-
-This is the validation scenario from the specification's Contracts section, run by `scripts/quickstart.sh` against a fresh sample repository. The transcript below is the script's real output from the last run (`python3 scripts/update-readme.py` regenerates it).
-
-The sample repository has one file, `src/parser/reader.py`, and one check script, `.jiv/checks/ci.sh`, which is what the built-in `default@0` policy requires: the repository's existing CI, plus a distinct-verifier rule on identity. No `.jiv/policy.yaml` exists, so the default applies.
-
-<!-- quickstart-output-start -->
-```text
-$ # sample repository at /tmp/jiv-quickstart/repo, one commit on main
-
-$ jiv init
-{
-  "created": [
-    ".jiv/keys",
-    ".jiv/evidence",
-    ".jiv/config.json",
-    ".jiv/.gitignore",
-    ".jiv/checks/README.md",
-    ".jiv/principals.json",
-    ".jiv/agents.json",
-    ".jiv/ledger.db"
-  ],
-  "durable_ref": "refs/heads/main",
-  "ledger": "/tmp/jiv-quickstart/repo/.jiv/ledger.db",
-  "policy": {
-    "ref": "default@0",
-    "source": "builtin"
-  },
-  "principal": "user:vj@example.com",
-  "root": "/tmp/jiv-quickstart/repo"
-}
-
-$ jiv intend "make CSV parser streaming" --footprint "src/parser/**"
-{
-  "intent": "sha256:0ba65f83d1f34cf6415764ce2d1482c1952ca6638632ddd28a4e381e7c02255c",
-  "goal": "make CSV parser streaming",
-  "footprint": [
-    "src/parser/**"
-  ],
-  "external": [],
-  "principal": "user:vj@example.com",
-  "state": "open",
-  "created": "2026-09-25T17:19:15Z",
-  "advice": {
-    "overlapping": [],
-    "overlapping_empty_because": "no other open intent has a footprint overlapping src/parser/**",
-    "history": [],
-    "history_empty_because": "no lost or revoked claim touched these paths in the last 180d",
-    "tier": "standard",
-    "policy": {
-      "name": "default",
-      "version": 0,
-      "tier": "standard"
-    },
-    "leases": [],
-    "leases_empty_because": "policy default@0 declares no lease-protected path class overlapping this footprint"
-  },
-  "leases": []
-}
-
-$ jiv adopt --host git-worktree --locator ../wt-a --intent $I
-{
-  "attempt": "sha256:a83b2bb14a6882e188b2c213cf736ff2c1d0beb752526a5a73e1caed39b22a5d",
-  "intent": "sha256:0ba65f83d1f34cf6415764ce2d1482c1952ca6638632ddd28a4e381e7c02255c",
-  "producer": "agent:git-worktree/wt-a",
-  "host": {
-    "kind": "git-worktree",
-    "locator": "../wt-a"
-  },
-  "base": {
-    "tree": {
-      "kind": "git-tree-sha1",
-      "value": "852333f2211eaf8b7632fb111da6c4d26e8c1d00"
-    },
-    "commit": {
-      "kind": "git-commit-sha1",
-      "value": "9bc437b910620401bda3e9354581acb9ddbd1d93"
-    }
-  },
-  "coverage": "tree-only",
-  "state": "adopted",
-  "created": "2026-09-25T17:19:15Z"
-}
-
-$ # ... agent edits in ../wt-a ...
-
-$ jiv claim --attempt $A --stamp --fulfills --rationale "stream lines instead of reading the whole file"
-{
-  "claim": "sha256:32dafb616682217900e9833a392d78c059c72facfd5134b42e5eeb3e4d656ad7",
-  "intent": "sha256:0ba65f83d1f34cf6415764ce2d1482c1952ca6638632ddd28a4e381e7c02255c",
-  "attempt": "sha256:a83b2bb14a6882e188b2c213cf736ff2c1d0beb752526a5a73e1caed39b22a5d",
-  "producer": "agent:git-worktree/wt-a",
-  "base": {
-    "tree": {
-      "kind": "git-tree-sha1",
-      "value": "852333f2211eaf8b7632fb111da6c4d26e8c1d00"
-    },
-    "commit": {
-      "kind": "git-commit-sha1",
-      "value": "9bc437b910620401bda3e9354581acb9ddbd1d93"
-    }
-  },
-  "candidate": {
-    "tree": {
-      "kind": "git-tree-sha1",
-      "value": "c56a4c9e53170b7d954fd3a38264da0badf703f6"
-    },
-    "commit": {
-      "kind": "git-commit-sha1",
-      "value": "45e90002ee24af396125e82167db8ce0010c16b6"
-    }
-  },
-  "changed_paths": [
-    "src/parser/reader.py"
-  ],
-  "lines_changed": 6,
-  "coverage": "tree-only",
-  "authorship": "unknown (tree-only)",
-  "siblings": [],
-  "siblings_empty_because": "no other attempt has claimed against this intent",
-  "tree_ref": "refs/jiv/claims/32dafb616682217900e9833a392d78c059c72facfd5134b42e5eeb3e4d656ad7",
-  "expires": "2026-10-25T17:19:15Z",
-  "rationale": [
-    "sha256:bb4291996363b4dd25fd6ed2a175014c2a8c1ccbac6d45cd03130ac842c55d7f"
-  ],
-  "commit": {
-    "kind": "git-commit-sha1",
-    "value": "45e90002ee24af396125e82167db8ce0010c16b6"
-  },
-  "trailer": "Jiv-Claim: sha256:32dafb616682217900e9833a392d78c059c72facfd5134b42e5eeb3e4d656ad7",
-  "state": "recorded",
-  "fulfills": true,
-  "created": "2026-09-25T17:19:15Z",
-  "swept_expired_refs": []
-}
-
-$ git -C ../wt-a log -1 --format=%B
-make CSV parser streaming
-
-Jiv-Claim: sha256:32dafb616682217900e9833a392d78c059c72facfd5134b42e5eeb3e4d656ad7
-
-
-$ jiv verify $C --wait
-{
-  "policy": {
-    "name": "default",
-    "version": 0
-  },
-  "per_claim": [
-    {
-      "claim": "sha256:32dafb616682217900e9833a392d78c059c72facfd5134b42e5eeb3e4d656ad7",
-      "tier": "standard",
-      "required": [
-        "ci"
-      ],
-      "receipts": [
-        {
-          "receipt": "sha256:b38e9340308e938377180fa5a613c1f0020c3857c711193f6c6e8e1fee2b651f",
-          "check": "ci",
-          "check_version": "1c63f1b6afd7",
-          "verifier": "verifier:shell/ci",
-          "final_state": "pass",
-          "status": "pass",
-          "policy": {
-            "name": "default",
-            "version": 0
-          },
-          "memo_key": "9dcde5944e7c3759c20e0f0f4ef6fdb8b9136264c1618b9af7315bbe847a3acc",
-          "executions": 1,
-          "reused": false,
-          "evidence": [
-            "sha256:107df1a6b82d4bcb27a93783ed8d1543f5b92aa08bc96aadc9bfa951c0c66ecb"
-          ],
-          "issued": "2026-09-25T17:19:15Z",
-          "expires": "2026-12-24T17:19:15Z"
-        }
-      ],
-      "memo_hits": 0,
-      "gaps": [],
-      "gaps_empty_because": "every required check has a usable receipt",
-      "state": "verified under policy default@0"
-    }
-  ]
-}
-
-$ jiv admit $C --mode local
-{
-  "claim": "sha256:32dafb616682217900e9833a392d78c059c72facfd5134b42e5eeb3e4d656ad7",
-  "decision": "admit",
-  "policy": {
-    "name": "default",
-    "version": 0,
-    "tier": "standard"
-  },
-  "unmet": [],
-  "unmet_empty_because": "every rule of tier standard is satisfied",
-  "text": "admitted under policy default@0 (tier standard, 1 of 1 checks); refs/heads/main fast-forwarded to 45e90002ee24",
-  "admission": "sha256:b9030aecac09c537d6ada2504a85d3a76d5d044b8b29c208ce5f476ca613a466",
-  "produced": {
-    "commit": {
-      "kind": "git-commit-sha1",
-      "value": "45e90002ee24af396125e82167db8ce0010c16b6"
-    },
-    "ref": "refs/heads/main",
-    "mover": "user:vj@example.com"
-  },
-  "state": "admitted",
-  "intent": {
-    "intent": "sha256:0ba65f83d1f34cf6415764ce2d1482c1952ca6638632ddd28a4e381e7c02255c",
-    "state": "fulfilled"
-  },
-  "siblings": [],
-  "satisfied_by": [
-    "sha256:b38e9340308e938377180fa5a613c1f0020c3857c711193f6c6e8e1fee2b651f"
-  ],
-  "mode": "local"
-}
-
-$ git log --oneline main
-45e9000 make CSV parser streaming
-9bc437b initial parser
-
-$ jiv why src/parser/reader.py:1 --human
-record: chain
-admission:
-  text: admitted under policy default@0 (tier standard)
-  decision: admit
-  admission: sha256:b9030aecac09c537d6ada2504a85d3a76d5d044b8b29c208ce5f476ca613a466
-  commit_reachable_from_durable_line: true
-  created: 2026-09-25T17:19:16Z
-  mode: local
-  policy:
-    name: default
-    tier: standard
-    version: 0
-  produced:
-    commit:
-      kind: git-commit-sha1
-      value: 45e90002ee24af396125e82167db8ce0010c16b6
-    mover: user:vj@example.com
-    ref: refs/heads/main
-audit: sha256:da016060e9b15bf8da511591230c7c20a1f20a9949194296e3e57747bde1b3ac
-chain:
-  - sha256:32dafb616682217900e9833a392d78c059c72facfd5134b42e5eeb3e4d656ad7
-  - sha256:b9030aecac09c537d6ada2504a85d3a76d5d044b8b29c208ce5f476ca613a466
-  - sha256:0ba65f83d1f34cf6415764ce2d1482c1952ca6638632ddd28a4e381e7c02255c
-  - sha256:b38e9340308e938377180fa5a613c1f0020c3857c711193f6c6e8e1fee2b651f
-claim:
-  state: admitted
-  base:
-    commit:
-      kind: git-commit-sha1
-      value: 9bc437b910620401bda3e9354581acb9ddbd1d93
-    tree:
-      kind: git-tree-sha1
-      value: 852333f2211eaf8b7632fb111da6c4d26e8c1d00
-  candidate:
-    tree:
-      kind: git-tree-sha1
-      value: c56a4c9e53170b7d954fd3a38264da0badf703f6
-  changed_paths:
-    - src/parser/reader.py
-  claim: sha256:32dafb616682217900e9833a392d78c059c72facfd5134b42e5eeb3e4d656ad7
-  coverage: tree-only
-  created: 2026-09-25T17:19:15Z
-  fulfills: true
-  host: git-worktree:../wt-a
-  principal: user:vj@example.com
-  producer: agent:git-worktree/wt-a
-  rationale:
-    - producer-supplied sha256:bb4291996363b4dd25fd6ed2a175014c2a8c1ccbac6d45cd03130ac842c55d7f
-intent:
-  state: fulfilled
-  created: 2026-09-25T17:19:15Z
-  external: (none)
-  footprint:
-    - src/parser/**
-  goal: make CSV parser streaming
-  intent: sha256:0ba65f83d1f34cf6415764ce2d1482c1952ca6638632ddd28a4e381e7c02255c
-  principal: user:vj@example.com
-receipts:
-  -
-    check: ci
-    check_version: 1c63f1b6afd7
-    evidence:
-      - sha256:107df1a6b82d4bcb27a93783ed8d1543f5b92aa08bc96aadc9bfa951c0c66ecb
-    executions: 1
-    expires: 2026-12-24T17:19:15Z
-    final_state: pass
-    issued: 2026-09-25T17:19:15Z
-    memo_key: 9dcde5944e7c3759c20e0f0f4ef6fdb8b9136264c1618b9af7315bbe847a3acc
-    policy:
-      name: default
-      version: 0
-    receipt: sha256:b38e9340308e938377180fa5a613c1f0020c3857c711193f6c6e8e1fee2b651f
-    reused: false
-    status: pass
-    verifier: verifier:shell/ci
-resolved:
-  claim: sha256:32dafb616682217900e9833a392d78c059c72facfd5134b42e5eeb3e4d656ad7
-  commit: 45e90002ee24af396125e82167db8ce0010c16b6
-  trailer: sha256:32dafb616682217900e9833a392d78c059c72facfd5134b42e5eeb3e4d656ad7
-siblings_empty_because: no other claim serves this intent
-target: src/parser/reader.py:1
-
-$ jiv why src/parser/reader.py:1 --budget 120
-{
-  "_steering": {
-    "how": "rerun jiv why with a larger --budget, or request one field at a time",
-    "omitted": {
-      "admission": "object reduced to its id",
-      "chain": "1 of 4 items",
-      "claim": "object reduced to its id",
-      "fields": "4 fields omitted: receipts, resolved, chain, …",
-      "intent": "object reduced to its id"
-    }
-  },
-  "admission": {
-    "id": "sha256:b9030aecac09c537d6ada2504a85d3a76d5d044b8b29c208ce5f476ca613a466",
-    "omitted": "object truncated"
-  },
-  "audit": "sha256:0dc838a2de175778f525efd2f06d39d640c35b83cf3edec2b429fcfc6256e905",
-  "claim": {
-    "id": "sha256:32dafb616682217900e9833a392d78c059c72facfd5134b42e5eeb3e4d656ad7",
-    "omitted": "object truncated"
-  },
-  "intent": {
-    "id": "sha256:0ba65f83d1f34cf6415764ce2d1482c1952ca6638632ddd28a4e381e7c02255c",
-    "omitted": "object truncated"
-  },
-  "record": "chain",
-  "target": "src/parser/reader.py:1"
-}
-
-$ jiv compare $C
-error E_SCHEMA: two or more claims are required, got 1
-  what failed: compare aligns sibling claims side by side (FR-704); a single claim has nothing to be compared against
-  why:         name at least two sibling claim ids
-  try:         jiv compare <claim-a> <claim-b>
-
-$ # ledger and worktrees left at /tmp/jiv-quickstart
-```
-<!-- quickstart-output-end -->
-
-## Last verified run
-
-From a fresh `git clone` of commit `bb41a3b` on macOS (arm64, Go 1.27.1, git 2.50.1):
-
-```text
-$ go build -o bin/jiv ./cmd/jiv && go test ./...
-ok  	jiv.dev/jiv/cmd/jiv	1.873s
-ok  	jiv.dev/jiv/conformance	0.286s
-?   	jiv.dev/jiv/fixtures	[no test files]
-ok  	jiv.dev/jiv/internal/action	0.679s
-ok  	jiv.dev/jiv/internal/canon	0.489s
-ok  	jiv.dev/jiv/internal/digest	1.362s
-?   	jiv.dev/jiv/internal/errs	[no test files]
-ok  	jiv.dev/jiv/internal/gitstore	2.681s
-ok  	jiv.dev/jiv/internal/graph	1.020s
-?   	jiv.dev/jiv/internal/host	[no test files]
-ok  	jiv.dev/jiv/internal/ledger	2.460s
-ok  	jiv.dev/jiv/internal/policy	2.219s
-?   	jiv.dev/jiv/internal/repo	[no test files]
-ok  	jiv.dev/jiv/internal/schema	1.790s
-ok  	jiv.dev/jiv/internal/sign	1.586s
-ok  	jiv.dev/jiv/internal/verbs	5.207s
-?   	jiv.dev/jiv/schemas	[no test files]
-?   	jiv.dev/jiv/tools/genfixtures	[no test files]
-```
-
-The quickstart script from the same clone, condensed to its verdict lines (the full transcript is above):
-
-```text
-  "decision": "admit",
-  "text": "admitted under policy default@0 (tier standard, 1 of 1 checks); refs/heads/main fast-forwarded to ca4319ec4391",
-  "record": "chain",
-error E_NOT_IMPLEMENTED: compare is not implemented in this build
-```
-
-## Layout
+## Repository map
 
 | Path | What |
 |------|------|
-| `schemas/` | Frozen JSON Schemas for intent, attempt, event, claim, receipt, admission, revocation, lease, policy, policy-node, audit (T-01, T-02). |
-| `fixtures/conformance/` | 43 golden fixtures: valid, invalid, tampered, expired, stale, cyclic, single-writer, closed-intent, genesis and seeded-chain samples (T-03). Generated by `go run ./tools/genfixtures`. |
-| `conformance/` | The runner (T-05). `internal/graph` passes it; the empty stub fails all 43. |
-| `internal/canon` | JCS (RFC 8785) canonicalization with ES6 number formatting (T-10). |
-| `internal/digest` | `{kind, value}` digests and node ids (T-10). |
-| `internal/ledger` | Append-only SQLite ledger with prev chain, running chain hash, corruption and truncation detection on open (T-11). |
-| `internal/graph` | The DAG: single write path, invariants G-1..G-8, edge, path, memo and policy indexes, derived states (T-12). |
-| `internal/admin` | The admin seed surface: `append-envelope [--raw]` behind the conformance gate, with per-seed audit rows. |
-| `internal/sign` | DSSE envelopes over in-toto v1 statements; local-dev Ed25519 keystore under `.jiv/keys/`; `SigstoreSigner` stub (T-13). |
-| `internal/action` | The action registry: eight verb names, typed verbs, teaching errors, budget truncation (T-14). |
-| `internal/gitstore` | Git content store: `refs/jiv/claims/<id>`, TTL sweep, snapshots, stamping, blame, trailers (T-15). |
-| `internal/policy` | policy-v0 loader, signed `.jiv/policy.yaml` or built-in `default@0`, classifier (T-30). See [docs/policy-v0.md](docs/policy-v0.md). |
-| `internal/host` | Host adapter contract and the git-worktree adapter (T-22). |
-| `internal/verbs` | intend with advice and leases (T-20, T-21), adopt (T-22, T-25), claim (T-24), verify with the shell verifier (T-31), admit (T-34), why (part of T-50), stubs. |
-| `cmd/jiv` | The thin CLI. |
-| `docs/` | SPEC.html, DESIGN-RATIONALE.html, PROMPT.md, policy-v0.md. |
-| `docs/site/` | Static docs site (WS11.1): quickstart-first landing page with the real transcript, five concept pages mapped to spec sections. No build framework; regenerate the transcript with `python3 scripts/update-site.py`. |
+| `cmd/jiv` | The CLI. Also `cmd/jivconf` (conformance runner), `cmd/jivaudit`, `cmd/jiv-claude-hook`. |
+| `internal/ledger`, `internal/graph` | The append-only ledger and the DAG with its invariants. `internal/graph/invariants.go` has every invariant in one place. |
+| `internal/verbs`, `internal/action` | The eight verbs and the registry they live in. |
+| `internal/policy`, `internal/sign`, `internal/identity`, `internal/token` | Policy loading and classification, signing, OIDC exchange, agent tokens. |
+| `internal/host`, `internal/forge`, `internal/gitstore` | Host adapters, forge tooling, and the git content store (`refs/jiv/claims/<id>`). |
+| `internal/mcp`, `internal/viewer` | The MCP server and the web viewer. |
+| `schemas/`, `contracts/` | Frozen JSON Schemas and the versioned contracts built on them. |
+| `fixtures/`, `conformance/`, `tools/` | Golden fixtures, the conformance suite, and the generators that produce both. |
+| `clients/` | Generated Python and TypeScript clients. |
 
-## The merge gate (WS8.2)
+## Develop
 
-Branch protection is the gate's teeth; the scan is its audit trail. Both are tooling commands (`jiv forge ...`), not verbs, and neither writes to the ledger.
+```bash
+go test ./...
+```
 
-**Automated setup.** `jiv forge protect --repo owner/name --branch main` converges the branch's protection onto requiring the `jiv/claim` check run — the stable name every verdict check run is delivered under (the FR-508 summary rides as the run's *title*). The convergence is additive and tighten-only: existing required checks are preserved, review requirements and restrictions round-trip untouched, `strict` and `enforce_admins` are never downgraded, and a branch that already matches is not written at all (idempotent — safe to re-run). Optional flags: `--context` (override the required check name), `--strict` (require up-to-date heads), `--enforce-admins`, `--forge-url` (default `https://api.github.com`), `--token-env` (default `JIV_FORGE_TOKEN`; pass the variable *name*, never the token). The token needs repository administration rights.
+This runs the unit tests, the in-process quickstart, and the conformance suite. The Postgres tests download an embedded Postgres on first run.
 
-**The residual (SC-05), stated plainly: branch protection does not make the gate unconditional.** A human with bypass rights can merge without an admitted claim, and when they do, the merge lands. This is a residual of the current design — the spec's threat model says so — and nothing in jiv removes it; do not read the required check as "merges without claims are impossible". What the design offers instead is visibility: `jiv forge scan --durable-ref refs/heads/main` classifies every first-parent commit on the durable line and exits 3 when a merge is not covered — no `Jiv-Claim` trailer naming an admitted claim, and no recorded admission for the exact commit (the ledger is authoritative when a merge strategy rewrites messages). Each finding names the commit, the claim when there is one, and the unmet rules per FR-508's wording discipline; classifications are `unclaimed` (no trailer, no admission), `unknown_claim` (trailer naming a claim the ledger does not have), and `not_admitted` (the claim exists but never reached admission). `--since <sha>` scopes the walk to post-baseline history. Run the scan on a schedule; a bypass is a finding, never a silent success.
+Most of this code was written by agents working from the spec, with tests and fixtures written first. `STATUS.md`, `BUILD_LOG.md`, `DECISIONS.md` and `CLAUDE.md` are the working files of that process and are left in on purpose.
 
-## Working files
+## Conformance seeding and the admin surface
 
-`STATUS.md` (task table), `BUILD_LOG.md` (append-only log), `DECISIONS.md` (every decision the spec did not make, with the requirement it affects), `BLOCKED.md`.
+`jiv admin` is a development and test bootstrap family like `init`, not a ninth verb, and it refuses to run outside a repository created with `jiv init --conformance`. Details, the environment contract (`JIV_NOW`, `JIV_PRINCIPAL`, `JIV_TOKEN`) and the keystore convention are in [docs/reference.md](docs/reference.md).
 
-## What this build does not do
+## License
 
-No HTTP API, Postgres, GitHub App, MCP server, `compare`, `revoke`, `adopt --from-claim`, Claude Code or Codex adapters, Sigstore keyless signing, evidence encryption, second-opinion or regeneration verifiers, per-node authorization in `why`. Each absence is a named error that cites the spec task.
+No license has been chosen yet. Until one is added, the code is published for reading and evaluation only.

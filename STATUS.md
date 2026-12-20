@@ -1,5 +1,7 @@
 # STATUS
 
+**Read this first (2026-12-19):** the summary and table below are the record of the first overnight build on 2026-09-03 and are kept as written. Main has moved on since: `compare`, the Claude Code and Codex cloud adapters, the Postgres backend, OIDC token minting, the MCP server, forge tooling, the viewer and the generated clients have all landed. The current picture is the "What works today" table in [README.md](README.md).
+
 **Summary (end of the overnight run, 2026-09-03T10:08Z):**
 
 1. **Works:** the spec's quickstart end to end (`init`, `intend`, `adopt`, `claim --stamp`, `verify`, `admit --mode local`, `why path:line`), the conformance suite (36 of 36 fixtures against the graph layer, 0 of 36 against the stub), `go test ./...` green from a clean clone, README with the real transcript.

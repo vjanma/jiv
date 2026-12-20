@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build jiv, run scripts/quickstart.sh in a clean directory, and splice the
-transcript into README.md between the quickstart markers.
+transcript into docs/quickstart-transcript.md between the quickstart markers.
 
     python3 scripts/update-readme.py
 """
@@ -31,13 +31,13 @@ def main():
     transcript = transcript.replace(os.path.join(ROOT, "bin", "jiv"), "jiv")
     transcript = transcript.replace(WORK, "/tmp/jiv-quickstart")
     block = "%s\n```text\n%s```\n%s" % (START, transcript.rstrip("\n") + "\n", END)
-    path = os.path.join(ROOT, "README.md")
+    path = os.path.join(ROOT, "docs", "quickstart-transcript.md")
     readme = open(path, encoding="utf-8").read()
     new = re.sub(re.escape(START) + r".*?" + re.escape(END), lambda m: block, readme, flags=re.S)
     if new == readme:
-        sys.exit("markers not found in README.md")
+        sys.exit("markers not found in docs/quickstart-transcript.md")
     open(path, "w", encoding="utf-8").write(new)
-    print("README.md quickstart transcript updated (%d lines)" % transcript.count("\n"))
+    print("docs/quickstart-transcript.md updated (%d lines)" % transcript.count("\n"))
 
 
 if __name__ == "__main__":
