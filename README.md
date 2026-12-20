@@ -2,6 +2,8 @@
 
 **Version control for code that agents write.** *Evidence, not assertions.*
 
+[![CI](https://github.com/vjanma/jiv/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vjanma/jiv/actions/workflows/ci.yml)
+
 jiv is a ledger of claims and a gate that admits them. Every change an agent proposes becomes a **claim**: a signed, content-addressed record of what was attempted, for what goal, by whom, and what checked it. A **policy** the team writes once decides which claims are admitted into the real codebase and which need a person.
 
 jiv sits in front of git and never replaces it. An admission is an ordinary git commit carrying one trailer:
