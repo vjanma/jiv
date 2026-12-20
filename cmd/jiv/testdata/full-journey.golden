@@ -593,21 +593,64 @@ exit 0
   "_steering": {
     "how": "rerun jiv why with a larger --budget, or request one field at a time",
     "omitted": {
-      "admission": "object reduced to its id",
       "chain": "1 of 4 items",
-      "claim": "object reduced to its id",
       "fields": "4 fields omitted: receipts, resolved, chain, …",
       "intent": "object reduced to its id"
     }
   },
   "admission": {
-    "id": "sha256:@NONCE@",
-    "omitted": "object truncated"
+    "admission": "sha256:@NONCE@",
+    "commit_reachable_from_durable_line": true,
+    "created": "2026-09-24T12:00:00Z",
+    "decision": "admit",
+    "mode": "local",
+    "policy": {
+      "name": "default",
+      "tier": "standard",
+      "version": 0
+    },
+    "produced": {
+      "commit": {
+        "kind": "git-commit-sha1",
+        "value": "b85d544cc5e046188246c3700df7613f2533b92c"
+      },
+      "mover": "user:you@example.com",
+      "ref": "refs/heads/main"
+    },
+    "text": "admitted under policy default@0 (tier standard)"
   },
   "audit": "sha256:@NONCE@",
   "claim": {
-    "id": "sha256:bff97f1d80322c39e7fac5f506b94a7c82e71dab886282ca70a6edb988c9c22e",
-    "omitted": "object truncated"
+    "base": {
+      "commit": {
+        "kind": "git-commit-sha1",
+        "value": "edbe2902562f011b74811e7a05eac1d7983c4d6d"
+      },
+      "tree": {
+        "kind": "git-tree-sha1",
+        "value": "86787efcfcff1806ed864b45cb1b68ad8fd57987"
+      }
+    },
+    "candidate": {
+      "tree": {
+        "kind": "git-tree-sha1",
+        "value": "55cbcf849599e7c86307269f760b357fa2d85152"
+      }
+    },
+    "changed_paths": [
+      "src/a.txt"
+    ],
+    "claim": "sha256:bff97f1d80322c39e7fac5f506b94a7c82e71dab886282ca70a6edb988c9c22e",
+    "coverage": "tree-only",
+    "created": "2026-09-24T12:00:00Z",
+    "fulfills": true,
+    "host": "git-worktree:../wt-a",
+    "principal": "user:you@example.com",
+    "producer": "agent:git-worktree/wt-a",
+    "rationale": [
+      "producer-supplied sha256:@NONCE@"
+    ],
+    "state": "admitted"
   },
   "intent": {
     "id": "sha256:fd0ca787d2f70a68e655ef8b206a0815a8058cf862b581ee1d13e313b1f93df1",

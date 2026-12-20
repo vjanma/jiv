@@ -141,6 +141,42 @@ func asErr(err error, target **errs.Error) bool {
 	return ok
 }
 
+func TestTruncateDeterministic(t *testing.T) {
+	// Three same-size headline objects (equal-length ids and details, so
+	// size ties are exact); the budget is below the all-shrunk floor —
+	// strings halve to ~150 chars and stop shrinking — but large enough
+	// that two headline reductions fit, so the headline-reduce branch must
+	// deterministically choose which object survives.
+	doc := []byte(`{"record":"chain","target":"src/a.txt:1",` +
+		`"claim":{"claim":"sha256:claim-111","detail":"` + strings.Repeat("c", 300) + `"},` +
+		`"intent":{"intent":"sha256:intent-1","detail":"` + strings.Repeat("i", 300) + `"},` +
+		`"admission":{"admission":"sha256:adm-1111","detail":"` + strings.Repeat("a", 300) + `"}}`)
+	budget := 150
+	first := Truncate(doc, budget, "why")
+	var f map[string]any
+	if err := json.Unmarshal(first, &f); err != nil {
+		t.Fatal(err)
+	}
+	// The deterministic outcome at this budget: claim reduced to its id,
+	// intent and admission inlined with their details halved. The survivor
+	// ordering is engine-defined; if a future engine change moves it, update
+	// this pin deliberately — the byte-equality loop below is the regression.
+	stub, ok := f["claim"].(map[string]any)
+	if !ok || stub["omitted"] != "object truncated" {
+		t.Fatalf("claim should be reduced to its id, got %v", f["claim"])
+	}
+	for _, name := range []string{"intent", "admission"} {
+		if in, ok := f[name].(map[string]any); !ok || in["detail"] == nil {
+			t.Fatalf("%s should stay inlined, got %v", name, f[name])
+		}
+	}
+	for i := 0; i < 200; i++ {
+		if got := Truncate(doc, budget, "why"); string(got) != string(first) {
+			t.Fatalf("truncation is not deterministic (run %d differs):\nfirst:  %s\nrun%-3d: %s", i, first, i, got)
+		}
+	}
+}
+
 func TestBudgetDropsNestedObjects(t *testing.T) {
 	doc := map[string]any{"record": "chain", "claim": map[string]any{"claim": "sha256:abc", "state": "admitted"}}
 	for i := 0; i < 12; i++ {
