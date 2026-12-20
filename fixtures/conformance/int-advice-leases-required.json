@@ -1,0 +1,39 @@
+{
+  "name": "int-advice-leases-required",
+  "description": "Intending a footprint overlapping a lease-protected path class names the class and the policy's TTL in the advice — the agent learns the lease requirement before granting (FR-102, FR-103).",
+  "type": "verb",
+  "requirements": [
+    "FR-102",
+    "FR-103"
+  ],
+  "invariants": null,
+  "expect": {
+    "fields": {
+      "advice.leases.0.path_class": "src/db/**",
+      "advice.leases.0.ttl": "24h"
+    },
+    "ok": true
+  },
+  "keys": {
+    "role:security-owner": "iMqq0dFOOupv8M989PEh8d+ETx7VmObKyn2PO7+ZM2w=",
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "a353ca9f1490b3419ec34f0e09287ea8fa56774c"
+  },
+  "ledger": null,
+  "class": "happy",
+  "invocation": {
+    "caller": "user:fixture@jiv.dev",
+    "in": {
+      "footprint": [
+        "src/db/schema.json"
+      ],
+      "goal": "migrate the schema"
+    },
+    "policy": "name: lease-policy\nversion: 1\nsigned_by: role:security-owner\ntiers:\n  - name: standard\n    require_check: [{ check: ci }]\nlease: { paths: [\"src/db/**\", \"migrations/**\"], ttl: 24h, breakable_by: security-owner }\nretry: { max_inconclusive: 2 }\nexpiry: { claim_tree_ttl: 30d, evidence_ttl: 90d, advice_lookback: 180d }\n",
+    "verb": "intend"
+  }
+}

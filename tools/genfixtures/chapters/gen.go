@@ -415,6 +415,11 @@ type fixture struct {
 	DurableTree  M        `json:"durable_tree,omitempty"`
 	Ledger       []M      `json:"ledger"`
 	Input        M        `json:"input,omitempty"`
+	// Class is the happy/boundary/adversarial nature of a verb-level
+	// fixture, whose type field is occupied by "verb" (envelope fixtures
+	// carry the class in type itself). The runner ignores it; the coverage
+	// bar and chapter contract tests read it.
+	Class string `json:"class,omitempty"`
 	// Dir routes the generated file to a subdirectory of the output
 	// (generator-side only, never serialized): nonstatement/ holds
 	// deliberately non-statement payloads the frozen contract tests'

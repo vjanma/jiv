@@ -1,0 +1,76 @@
+{
+  "name": "int-claim-lease-self",
+  "description": "A claim over a protected path whose lease is held by the claiming intent itself is accepted (FR-104).",
+  "type": "verb",
+  "requirements": [
+    "FR-104",
+    "FR-204"
+  ],
+  "invariants": null,
+  "expect": {
+    "fields": {
+      "coverage": "tree-only",
+      "state": "recorded"
+    },
+    "ok": true
+  },
+  "keys": {
+    "agent:fixture/producer-a": "zZ26Gb5VYTaTqGlzHXnSOIh43BizcxhPzZsQZzGkMAs=",
+    "role:security-owner": "iMqq0dFOOupv8M989PEh8d+ETx7VmObKyn2PO7+ZM2w=",
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "a353ca9f1490b3419ec34f0e09287ea8fa56774c"
+  },
+  "ledger": [
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzcmMvcGFyc2VyLyoqIl0sImdvYWwiOiJtYWtlIENTViBwYXJzZXIgc3RyZWFtaW5nIiwicHJldiI6bnVsbCwicHJpbmNpcGFsIjoidXNlcjpmaXh0dXJlQGppdi5kZXYifSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vaml2LmRldi9pbnRlbnQvdjAiLCJzdWJqZWN0IjpbeyJkaWdlc3QiOnsic2hhMjU2IjoiM2UzOWMyYjEzMzU2MDA5OGEzZWQyM2M0ZDU1YzM4ZDAxODRiYTMzMmFhMGZmMTllZDNkZTIyZDgxYzg2MGU1ZiJ9LCJuYW1lIjoiZ29hbCJ9XX0=",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "BVFtKxGvN9FrKapTQw19EHtMYaxjM/NBRU/Q706XZ2f+TWno7yju9ywW/N+lLxtU5Jtrqem9L7LfWyCrFxdABg=="
+        }
+      ]
+    },
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiYmFzZSI6eyJjb21taXQiOnsia2luZCI6ImdpdC1jb21taXQtc2hhMSIsInZhbHVlIjoiYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSJ9LCJ0cmVlIjp7ImtpbmQiOiJnaXQtdHJlZS1zaGExIiwidmFsdWUiOiJhMzUzY2E5ZjE0OTBiMzQxOWVjMzRmMGUwOTI4N2VhOGZhNTY3NzRjIn19LCJjcmVhdGVkIjoiMjAyNi0wOS0wM1QxMDowNTowMFoiLCJpbnRlbnQiOiJzaGEyNTY6MDIyZTQ0MDMyYzIxYzQ5MmI3ODFmMGIzZWFkNDY5OWNjMzNjMWMwMDdiZTcxZmQzNGZkZDY1MzZiOGRlZTAxZCIsInByZXYiOiJzaGEyNTY6MDIyZTQ0MDMyYzIxYzQ5MmI3ODFmMGIzZWFkNDY5OWNjMzNjMWMwMDdiZTcxZmQzNGZkZDY1MzZiOGRlZTAxZCIsInByb2R1Y2VyIjp7ImFnZW50X2lkIjoiYWdlbnQ6Zml4dHVyZS9wcm9kdWNlci1hIiwiZGVsZWdhdGlvbiI6W10sImhvc3QiOnsia2luZCI6ImdpdC13b3JrdHJlZSIsImxvY2F0b3IiOiIuLi93dC1hIn0sIm1vZGVsX2Fzc2VydGVkIjp7ImZhbWlseSI6ImZpeHR1cmUtZmFtaWx5LWEiLCJpZCI6ImZpeHR1cmUtbW9kZWwtYSIsInZlcnNpb24iOiIxIn0sInByaW5jaXBhbCI6InVzZXI6Zml4dHVyZUBqaXYuZGV2In19LCJwcmVkaWNhdGVUeXBlIjoiaHR0cHM6Ly9qaXYuZGV2L2F0dGVtcHQvdjAiLCJzdWJqZWN0IjpbeyJkaWdlc3QiOnsiZ2l0LXRyZWUtc2hhMSI6ImEzNTNjYTlmMTQ5MGIzNDE5ZWMzNGYwZTA5Mjg3ZWE4ZmE1Njc3NGMifSwibmFtZSI6ImJhc2UifV19",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "agent:fixture/producer-a",
+          "sig": "NSutqT3H6oti5KwngJIjHrG5lgv9Efh/6M1V23blO49FMDZXGfxa6PL0wGYHjztUd/tzTcU+Z4AfpQKk3z9WBg=="
+        }
+      ]
+    },
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiZXhwaXJlcyI6IjIwMjYtMDktMDNUMTQ6MDA6MDBaIiwiZ3JhbnRlZCI6IjIwMjYtMDktMDNUMTA6MDU6MDBaIiwiaG9sZGVyIjoic2hhMjU2OjAyMmU0NDAzMmMyMWM0OTJiNzgxZjBiM2VhZDQ2OTljYzMzYzFjMDA3YmU3MWZkMzRmZGQ2NTM2YjhkZWUwMWQiLCJwYXRoIjoic3JjL2RiL3NjaGVtYS5qc29uIiwicGF0aF9jbGFzcyI6IioqL3NjaGVtYS5qc29uIiwicHJldiI6InNoYTI1NjowZjViYTE3MjcxY2VlMzYwNDgyYzFmZjllMWFmZWZkMmEzZDhiOTU4MmZiMTQ0MTQxODkyNTViMmQ5ZmEyOTJhIn0sInByZWRpY2F0ZVR5cGUiOiJodHRwczovL2ppdi5kZXYvbGVhc2UvdjAiLCJzdWJqZWN0IjpbeyJkaWdlc3QiOnsic2hhMjU2IjoiZWE0M2ZlNmNkY2IyY2JhOTc0YzQ0OTQ0OWRhNzdlYjZkYzNhMGZhMTQ5MjI0YzQzOWYwOTVkZDY5NTI3N2IzZiJ9LCJuYW1lIjoicGF0aCJ9XX0=",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "CTUh69Hy0XbIOUT9vlvPAeoOwNMm3PrRWjhf9R24IpsenAWIFQwfbWR78lM0fMpi8JdwNNQVMagMsc6JP3yWCA=="
+        }
+      ]
+    }
+  ],
+  "class": "happy",
+  "invocation": {
+    "caller": "user:fixture@jiv.dev",
+    "in": {
+      "attempt": "sha256:0f5ba17271cee360482c1ff9e1afefd2a3d8b9582fb14414189255b2d9fa292a"
+    },
+    "policy": "name: lease-policy\nversion: 1\nsigned_by: role:security-owner\ntiers:\n  - name: standard\n    require_check: [{ check: ci }]\nlease: { paths: [\"src/db/**\", \"migrations/**\"], ttl: 24h, breakable_by: security-owner }\nretry: { max_inconclusive: 2 }\nexpiry: { claim_tree_ttl: 30d, evidence_ttl: 90d, advice_lookback: 180d }\n",
+    "verb": "claim",
+    "worktrees": [
+      {
+        "files": {
+          "src/db/schema.json": "create table t (id integer);\n"
+        },
+        "locator": "../wt-a"
+      }
+    ]
+  }
+}

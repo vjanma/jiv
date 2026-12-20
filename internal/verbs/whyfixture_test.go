@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"sort"
 	"strings"
@@ -17,9 +18,10 @@ import (
 
 	"jiv.dev/jiv/conformance"
 	"jiv.dev/jiv/internal/action"
-	"jiv.dev/jiv/internal/errs"
 	"jiv.dev/jiv/internal/digest"
+	"jiv.dev/jiv/internal/errs"
 	"jiv.dev/jiv/internal/graph"
+	"jiv.dev/jiv/internal/policy"
 	"jiv.dev/jiv/internal/repo"
 )
 
@@ -27,6 +29,14 @@ import (
 // (type "verb") through the action registry, ledger-envelope fixtures by
 // delegation to the graph checker.
 type verbChecker struct{}
+
+// verbWorktree is one harness-side workspace: a locator (resolved relative
+// to the repo root, as the git-worktree adapter resolves it) and the files
+// the harness writes into it before the verb runs.
+type verbWorktree struct {
+	Locator string            `json:"locator"`
+	Files   map[string]string `json:"files"`
+}
 
 // Run implements conformance.Checker.
 func (verbChecker) Run(f *conformance.Fixture) conformance.Result {
@@ -48,17 +58,47 @@ func runVerbFixture(f *conformance.Fixture) conformance.Result {
 		Verb   string          `json:"verb"`
 		Caller string          `json:"caller"`
 		In     json.RawMessage `json:"in"`
+		// Policy is optional policy-v0 YAML: written to .jiv/policy.yaml and
+		// signed with the fixture's declared keys (the harness installs the
+		// private halves it can derive) before the verb runs.
+		Policy string `json:"policy,omitempty"`
+		// Worktrees are harness-side git-worktree workspaces: created
+		// detached at HEAD relative to the repo root (the adapter's own
+		// resolution), then written with the declared files. Claim-level
+		// fixtures need a mutated workspace — Attach only creates a clean
+		// worktree when the locator is missing, and a clean workspace is an
+		// E_EMPTY_CLAIM, never a lease or coverage verdict.
+		Worktrees []verbWorktree `json:"worktrees,omitempty"`
+		// GitInit creates standalone git repositories (not worktrees of the
+		// workspace repo) at the given repo-root-relative paths, for the
+		// adapter's shared-object-store refusal.
+		GitInit []string `json:"gitInit,omitempty"`
 	}
 	if err := json.Unmarshal(f.Invocation, &input); err != nil {
 		return setup("invocation: %v", err)
 	}
-	dir, err := os.MkdirTemp("", "jivverb-")
+	root, err := os.MkdirTemp("", "jivverb-")
 	if err != nil {
 		return setup("%v", err)
 	}
-	defer os.RemoveAll(dir)
+	defer os.RemoveAll(root)
+	// The repo lives one level below the sandbox root: adapter locators are
+	// repo-relative ("../wt-a" is a sibling worktree), and a temp dir's
+	// siblings are shared /tmp — a second fixture's worktree would collide
+	// with the first's leftovers. Inside the sandbox, worktrees are private.
+	dir := filepath.Join(root, "repo")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return setup("%v", err)
+	}
 	if err := scaffoldGit(dir); err != nil {
 		return setup("%v", err)
+	}
+	// The fixture's now pins the clock (JIV_NOW): expiry and TTL verdicts
+	// are judged against the fixture's world, not the wall clock. Fixtures
+	// run sequentially (conformance.RunAll), so the process-wide env is safe.
+	if f.Now != "" {
+		os.Setenv("JIV_NOW", f.Now)
+		defer os.Unsetenv("JIV_NOW")
 	}
 	// Init bootstraps .jiv/ (config, keys dir, ledger) and opens the repo;
 	// close it, install the fixture keys, reopen so the keystore serves the
@@ -78,6 +118,43 @@ func runVerbFixture(f *conformance.Fixture) conformance.Result {
 		return setup("open: %v", err)
 	}
 	defer r.Close()
+	// Optional signed policy: the fixture declares the signer's key, so the
+	// keystore (private halves installed above) signs it as its signed_by
+	// identity — the same flow `jiv init --sign-policy` uses.
+	if input.Policy != "" {
+		path := filepath.Join(dir, ".jiv", "policy.yaml")
+		if err := os.WriteFile(path, []byte(input.Policy), 0o600); err != nil {
+			return setup("policy write: %v", err)
+		}
+		if _, err := policy.SignFile(dir, r.Keys); err != nil {
+			return setup("policy sign: %v", err)
+		}
+	}
+	// Standalone repositories for the adapter's shared-object-store refusal.
+	for _, name := range input.GitInit {
+		if err := runGit(dir, "init", "-q", name); err != nil {
+			return setup("git init %s: %v", name, err)
+		}
+	}
+	// Worktree workspaces: created detached at HEAD (the scaffolded tree the
+	// seeded attempts bake in), then mutated with the declared files —
+	// uncommitted, so the attempt's base tree still matches the durable
+	// line and the claim's changed paths are the mutation.
+	for _, wt := range input.Worktrees {
+		abs := filepath.Join(dir, wt.Locator)
+		if err := runGit(dir, "worktree", "add", "--detach", abs, "HEAD"); err != nil {
+			return setup("worktree %s: %v", wt.Locator, err)
+		}
+		for rel, body := range wt.Files {
+			path := filepath.Join(abs, rel)
+			if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+				return setup("worktree %s: %v", wt.Locator, err)
+			}
+			if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+				return setup("worktree %s: %v", wt.Locator, err)
+			}
+		}
+	}
 	// The fixture declares the durable line's tree; the scaffolded repo's
 	// real tree is scaffolding noise. Reopen the graph over the same ledger
 	// with the fixture's durable tree so freshness matches the fixture's
@@ -247,7 +324,9 @@ func judgeVerb(f *conformance.Fixture, out []byte) conformance.Result {
 		if !ok {
 			return assert("field %q absent from output", path)
 		}
-		if got != want {
+		// Deep compare, not ==: field wants can be maps (a tree digest's
+		// {kind, value}) and == on interfaces holding maps panics.
+		if !reflect.DeepEqual(got, want) {
 			return assert("field %q = %v, want %v", path, got, want)
 		}
 	}

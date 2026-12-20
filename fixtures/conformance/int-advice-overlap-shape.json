@@ -1,0 +1,60 @@
+{
+  "name": "int-advice-overlap-shape",
+  "description": "Intending an overlapping footprint names the sibling intent's id and goal and its attempt's producer and host — the registry index answers who else is here (FR-102).",
+  "type": "verb",
+  "requirements": [
+    "FR-102"
+  ],
+  "invariants": null,
+  "expect": {
+    "fields": {
+      "advice.overlapping.0.goal": "touch the parser",
+      "advice.overlapping.0.hosts.0": "git-worktree:../wt-a",
+      "advice.overlapping.0.intent": "sha256:f181fa02cb05f076e8f645794359ea3d852bf4403181074543c876beeebd0dcf",
+      "advice.overlapping.0.producers.0": "agent:fixture/producer-a"
+    },
+    "ok": true
+  },
+  "keys": {
+    "agent:fixture/producer-a": "zZ26Gb5VYTaTqGlzHXnSOIh43BizcxhPzZsQZzGkMAs=",
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "a353ca9f1490b3419ec34f0e09287ea8fa56774c"
+  },
+  "ledger": [
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzcmMvcGFyc2VyLyoqIl0sImdvYWwiOiJ0b3VjaCB0aGUgcGFyc2VyIiwicHJldiI6bnVsbCwicHJpbmNpcGFsIjoidXNlcjpmaXh0dXJlQGppdi5kZXYifSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vaml2LmRldi9pbnRlbnQvdjAiLCJzdWJqZWN0IjpbeyJkaWdlc3QiOnsic2hhMjU2IjoiMDUyMDUxYTYyZmMyMjM4ZjkzNWY3OGVmMDI1MDA3MDBiMjg3OGY2MWE2NTgwNDIyMjhjZjYxZGM4ODJjNDQwYiJ9LCJuYW1lIjoiZ29hbCJ9XX0=",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "y7NJ8Sqk6kP9E8IGIh1HMQxlQYm49nfqkphSCwkEi1z1l0IE/r85qUg1yl1D2cOzi3f4daRDEVopO9d6HXTsBQ=="
+        }
+      ]
+    },
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiYmFzZSI6eyJjb21taXQiOnsia2luZCI6ImdpdC1jb21taXQtc2hhMSIsInZhbHVlIjoiYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSJ9LCJ0cmVlIjp7ImtpbmQiOiJnaXQtdHJlZS1zaGExIiwidmFsdWUiOiJhMzUzY2E5ZjE0OTBiMzQxOWVjMzRmMGUwOTI4N2VhOGZhNTY3NzRjIn19LCJjcmVhdGVkIjoiMjAyNi0wOS0wM1QxMDowNTowMFoiLCJpbnRlbnQiOiJzaGEyNTY6ZjE4MWZhMDJjYjA1ZjA3NmU4ZjY0NTc5NDM1OWVhM2Q4NTJiZjQ0MDMxODEwNzQ1NDNjODc2YmVlZWJkMGRjZiIsInByZXYiOiJzaGEyNTY6ZjE4MWZhMDJjYjA1ZjA3NmU4ZjY0NTc5NDM1OWVhM2Q4NTJiZjQ0MDMxODEwNzQ1NDNjODc2YmVlZWJkMGRjZiIsInByb2R1Y2VyIjp7ImFnZW50X2lkIjoiYWdlbnQ6Zml4dHVyZS9wcm9kdWNlci1hIiwiZGVsZWdhdGlvbiI6W10sImhvc3QiOnsia2luZCI6ImdpdC13b3JrdHJlZSIsImxvY2F0b3IiOiIuLi93dC1hIn0sIm1vZGVsX2Fzc2VydGVkIjp7ImZhbWlseSI6ImZpeHR1cmUtZmFtaWx5LWEiLCJpZCI6ImZpeHR1cmUtbW9kZWwtYSIsInZlcnNpb24iOiIxIn0sInByaW5jaXBhbCI6InVzZXI6Zml4dHVyZUBqaXYuZGV2In19LCJwcmVkaWNhdGVUeXBlIjoiaHR0cHM6Ly9qaXYuZGV2L2F0dGVtcHQvdjAiLCJzdWJqZWN0IjpbeyJkaWdlc3QiOnsiZ2l0LXRyZWUtc2hhMSI6ImEzNTNjYTlmMTQ5MGIzNDE5ZWMzNGYwZTA5Mjg3ZWE4ZmE1Njc3NGMifSwibmFtZSI6ImJhc2UifV19",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "agent:fixture/producer-a",
+          "sig": "CGKY57yV3PUQ+dzeeF3SVZy1DnLNC4cWHOhYKikFX8LB3wBXSAfa5HwD5uj/LWm1IowtQ9m8v2rycO1qoGoaAA=="
+        }
+      ]
+    }
+  ],
+  "class": "happy",
+  "invocation": {
+    "caller": "user:fixture@jiv.dev",
+    "in": {
+      "footprint": [
+        "src/parser/**"
+      ],
+      "goal": "parse CSV streaming"
+    },
+    "verb": "intend"
+  }
+}

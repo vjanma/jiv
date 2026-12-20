@@ -1,0 +1,55 @@
+{
+  "name": "int-intent-parent-closed",
+  "description": "A child intent under a closed parent is refused: a parent's terminal state propagates to its children (FR-106).",
+  "type": "verb",
+  "requirements": [
+    "FR-106"
+  ],
+  "invariants": null,
+  "expect": {
+    "error": "E_PARENT_CLOSED",
+    "ok": false
+  },
+  "keys": {
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "a353ca9f1490b3419ec34f0e09287ea8fa56774c"
+  },
+  "ledger": [
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzcmMvKioiXSwiZ29hbCI6InNoaXAgdGhlIHNjaGVtYSBtaWdyYXRpb24iLCJwcmV2IjpudWxsLCJwcmluY2lwYWwiOiJ1c2VyOmZpeHR1cmVAaml2LmRldiJ9LCJwcmVkaWNhdGVUeXBlIjoiaHR0cHM6Ly9qaXYuZGV2L2ludGVudC92MCIsInN1YmplY3QiOlt7ImRpZ2VzdCI6eyJzaGEyNTYiOiIzNTFkYzNlNGQxNGZmYzNlNmIxMmM1ZDc0ZGNlNTBkODY3ZWRiOWEyYmI3MDhiZmYzZmY2NDhiMjA2OGI5ODUyIn0sIm5hbWUiOiJnb2FsIn1dfQ==",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "qXpHsn9yXhGXoQUwayMYUSrKUMppovzHIo9MjkqQw7RJjgA42WwP1SV+S2XZIjUxEQNRHVzIiETQAAFnnRBFDw=="
+        }
+      ]
+    },
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiYWN0aW9uIjoiaW50ZW50LmNsb3NlIiwiYXQiOiIyMDI2LTA5LTAzVDEwOjA1OjAwWiIsImV4aXQiOjAsIm9mIjp7ImlkIjoic2hhMjU2OjU5Yzk3MDVjMGVmZWYzYzVjMWY0ZDJiN2E1NjAwYjZiY2Y4ODZhOWFjMDA0ZWQxOTlhNjQ0MzMyNWM3MDVkNjYiLCJraW5kIjoiaW50ZW50In0sInByZXYiOiJzaGEyNTY6NTljOTcwNWMwZWZlZjNjNWMxZjRkMmI3YTU2MDBiNmJjZjg4NmE5YWMwMDRlZDE5OWE2NDQzMzI1YzcwNWQ2NiIsInNlcSI6MCwidG9vbCI6eyJuYW1lIjoiaml2In19LCJwcmVkaWNhdGVUeXBlIjoiaHR0cHM6Ly9qaXYuZGV2L2V2ZW50L3YwIiwic3ViamVjdCI6W3siZGlnZXN0Ijp7InNoYTI1NiI6IjU5Yzk3MDVjMGVmZWYzYzVjMWY0ZDJiN2E1NjAwYjZiY2Y4ODZhOWFjMDA0ZWQxOTlhNjQ0MzMyNWM3MDVkNjYifSwibmFtZSI6ImludGVudCJ9XX0=",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "qrW2fZNNvdVFWVDC9bn66WqkFRTmDRSNMQ1FvgPcgEc2uSzYM9Tu7wuCcRDNmf/Ej7BroQhuqyP0whzD/tBjDQ=="
+        }
+      ]
+    }
+  ],
+  "class": "adversarial",
+  "invocation": {
+    "caller": "user:fixture@jiv.dev",
+    "in": {
+      "footprint": [
+        "src/db/**"
+      ],
+      "goal": "migrate the schema",
+      "parent": "sha256:59c9705c0efef3c5c1f4d2b7a5600b6bcf886a9ac004ed199a6443325c705d66"
+    },
+    "verb": "intend"
+  }
+}

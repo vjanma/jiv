@@ -1,0 +1,45 @@
+{
+  "name": "int-lease-renew-nothing",
+  "description": "Renewing an intent that holds no lease reports why the action's lease list is empty (FR-103).",
+  "type": "verb",
+  "requirements": [
+    "FR-103"
+  ],
+  "invariants": null,
+  "expect": {
+    "fields": {
+      "lease_action.leases_empty_because": "intent holds no active lease to renew"
+    },
+    "ok": true
+  },
+  "keys": {
+    "role:security-owner": "iMqq0dFOOupv8M989PEh8d+ETx7VmObKyn2PO7+ZM2w=",
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "a353ca9f1490b3419ec34f0e09287ea8fa56774c"
+  },
+  "ledger": [
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzcmMvZGIvc2NoZW1hLmpzb24iXSwiZ29hbCI6Im1pZ3JhdGUgdGhlIHNjaGVtYSIsInByZXYiOm51bGwsInByaW5jaXBhbCI6InVzZXI6Zml4dHVyZUBqaXYuZGV2In0sInByZWRpY2F0ZVR5cGUiOiJodHRwczovL2ppdi5kZXYvaW50ZW50L3YwIiwic3ViamVjdCI6W3siZGlnZXN0Ijp7InNoYTI1NiI6ImM1Yjg1ZmQ3YzdiODE3YWQ2NjU3ZTA2MjQ3YmI4MTAyZWZiNDIyYmY0ZDQ3Yjk3N2YyZDcxM2UyYTBmMWFiYmYifSwibmFtZSI6ImdvYWwifV19",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "fofSDDK3Wr1kifeKY2MK9dOLEfJApZCy/qGKpaQ9ezEDmhWD1FExsqqCYmi8UpyZz71Yb0sFcEPuEev1JbEIBg=="
+        }
+      ]
+    }
+  ],
+  "class": "boundary",
+  "invocation": {
+    "caller": "user:fixture@jiv.dev",
+    "in": {
+      "renew": "sha256:24c2a4a91ea56269a25a25e49a84573e39e2a7c9dda2f8a10d96a55281c86cb6"
+    },
+    "policy": "name: lease-policy\nversion: 1\nsigned_by: role:security-owner\ntiers:\n  - name: standard\n    require_check: [{ check: ci }]\nlease: { paths: [\"src/db/**\", \"migrations/**\"], ttl: 24h, breakable_by: security-owner }\nretry: { max_inconclusive: 2 }\nexpiry: { claim_tree_ttl: 30d, evidence_ttl: 90d, advice_lookback: 180d }\n",
+    "verb": "intend"
+  }
+}
