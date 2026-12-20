@@ -172,4 +172,4 @@ Most of this code was written by agents working from the spec, with tests and fi
 
 ## License
 
-No license has been chosen yet. Until one is added, the code is published for reading and evaluation only.
+Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). The license covers the code, the specification, the schemas and the contracts, so anyone may implement the format. It does not grant rights to the jiv name or mark.

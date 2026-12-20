@@ -2,7 +2,7 @@
   "name": "@jiv/client",
   "version": "0.0.0",
   "description": "TypeScript HTTP client for the jiv ledger API, generated from contracts/http/openapi.yaml (WS9.2).",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
