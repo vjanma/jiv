@@ -17,9 +17,10 @@ import (
 
 	"jiv.dev/jiv/conformance"
 	"jiv.dev/jiv/internal/action"
-	"jiv.dev/jiv/internal/errs"
 	"jiv.dev/jiv/internal/digest"
+	"jiv.dev/jiv/internal/errs"
 	"jiv.dev/jiv/internal/graph"
+	"jiv.dev/jiv/internal/policy"
 	"jiv.dev/jiv/internal/repo"
 )
 
@@ -40,14 +41,26 @@ func (verbChecker) Run(f *conformance.Fixture) conformance.Result {
 // keys, seeded ledger prefix — and invokes the fixture's verb through the
 // action registry, then judges the answer's shape against the fixture's
 // verb-level assertions.
+//
+// Beyond the why chapter's fields, an invocation may declare: now (a
+// JIV_NOW clock pin — TTL, expiry and retry fixtures are meaningless
+// without it), checks (check id -> shell script body, installed under
+// .jiv/checks), policy (a policy-v0 YAML document, signed as its
+// signed_by identity through the keystore), and prepare (shell commands
+// run in the repository before the verb — worktree setup, capture logs,
+// edits the claim's candidate tree is built from).
 func runVerbFixture(f *conformance.Fixture) conformance.Result {
 	setup := func(format string, args ...any) conformance.Result {
 		return conformance.Result{Code: "E_LEDGER_SETUP", Err: fmt.Errorf(format, args...)}
 	}
 	var input struct {
-		Verb   string          `json:"verb"`
-		Caller string          `json:"caller"`
-		In     json.RawMessage `json:"in"`
+		Verb    string            `json:"verb"`
+		Caller  string            `json:"caller"`
+		In      json.RawMessage   `json:"in"`
+		Now     string            `json:"now,omitempty"`
+		Checks  map[string]string `json:"checks,omitempty"`
+		Policy  string            `json:"policy,omitempty"`
+		Prepare []string          `json:"prepare,omitempty"`
 	}
 	if err := json.Unmarshal(f.Invocation, &input); err != nil {
 		return setup("invocation: %v", err)
@@ -57,6 +70,12 @@ func runVerbFixture(f *conformance.Fixture) conformance.Result {
 		return setup("%v", err)
 	}
 	defer os.RemoveAll(dir)
+	if input.Now != "" {
+		if err := os.Setenv("JIV_NOW", input.Now); err != nil {
+			return setup("pin JIV_NOW: %v", err)
+		}
+		defer func() { _ = os.Unsetenv("JIV_NOW") }()
+	}
 	if err := scaffoldGit(dir); err != nil {
 		return setup("%v", err)
 	}
@@ -73,9 +92,23 @@ func runVerbFixture(f *conformance.Fixture) conformance.Result {
 	if err := installFixtureKeys(filepath.Join(dir, ".jiv", "keys"), f.Keys); err != nil {
 		return setup("key install: %v", err)
 	}
+	if err := installFixtureChecks(dir, input.Checks); err != nil {
+		return setup("check install: %v", err)
+	}
+	if input.Policy != "" {
+		if err := os.WriteFile(filepath.Join(dir, ".jiv", "policy.yaml"), []byte(input.Policy), 0o644); err != nil {
+			return setup("policy write: %v", err)
+		}
+	}
 	r, err := repo.Open(dir)
 	if err != nil {
 		return setup("open: %v", err)
+	}
+	if input.Policy != "" {
+		if _, err := policy.SignFile(dir, r.Keys); err != nil {
+			r.Close()
+			return setup("policy sign: %v", err)
+		}
 	}
 	defer r.Close()
 	// The fixture declares the durable line's tree; the scaffolded repo's
@@ -93,6 +126,13 @@ func runVerbFixture(f *conformance.Fixture) conformance.Result {
 	for i, env := range f.Ledger {
 		if _, err := r.Graph.Append(context.Background(), env); err != nil {
 			return setup("prior node rejected, ledger[%d]: %v", i, err)
+		}
+	}
+	for i, cmd := range input.Prepare {
+		c := exec.Command("sh", "-c", cmd)
+		c.Dir = dir
+		if b, err := c.CombinedOutput(); err != nil {
+			return setup("prepare[%d] %q failed: %v: %s", i, cmd, err, b)
 		}
 	}
 	verbIn, err := substituteHead(r, input.In)
@@ -172,6 +212,42 @@ func installFixtureKeys(dir string, keys map[string]string) error {
 			return err
 		}
 		if err := os.WriteFile(filepath.Join(dir, fixtureSlug(identity)+".json"), b, 0o600); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// installFixtureChecks writes the invocation's check scripts under
+// .jiv/checks/<id>.sh and makes them executable — the shape the shell
+// verifier reads. An empty body installs a script that fails closed with
+// no output, and a nil map installs nothing.
+func installFixtureChecks(dir string, checks map[string]string) error {
+	if len(checks) == 0 {
+		return nil
+	}
+	ids := make([]string, 0, len(checks))
+	for id := range checks {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	root := filepath.Join(dir, ".jiv", "checks")
+	if err := os.MkdirAll(root, 0o755); err != nil {
+		return err
+	}
+	for _, id := range ids {
+		body := checks[id]
+		if body == "" {
+			body = "exit 1\n"
+		}
+		if !strings.HasSuffix(body, "\n") {
+			body += "\n"
+		}
+		name := id
+		if strings.ContainsAny(name, "/\\ \t") {
+			return fmt.Errorf("check id %q is not a file name", name)
+		}
+		if err := os.WriteFile(filepath.Join(root, name+".sh"), []byte(body), 0o755); err != nil {
 			return err
 		}
 	}

@@ -1,0 +1,73 @@
+{
+  "name": "cl-claim-supersedes-latest",
+  "description": "Claiming a second time from the same attempt supersedes the attempt's latest claim: one live claim per attempt, the superseded one staying in the ledger (FR-306).",
+  "type": "verb",
+  "requirements": [
+    "FR-306",
+    "FR-303"
+  ],
+  "invariants": null,
+  "expect": {
+    "fields": {
+      "state": "recorded",
+      "supersedes": "sha256:b0518169243f09a6e4c63a4bc34c5287a5146d6b111431cdcc005610f7ed9989"
+    },
+    "ok": true
+  },
+  "keys": {
+    "agent:fixture/producer-a": "zZ26Gb5VYTaTqGlzHXnSOIh43BizcxhPzZsQZzGkMAs=",
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "1111111111111111111111111111111111111111"
+  },
+  "ledger": [
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzcmMvcGFyc2VyLyoqIl0sImdvYWwiOiJtYWtlIENTViBwYXJzZXIgc3RyZWFtaW5nIiwicHJldiI6bnVsbCwicHJpbmNpcGFsIjoidXNlcjpmaXh0dXJlQGppdi5kZXYifSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vaml2LmRldi9pbnRlbnQvdjAiLCJzdWJqZWN0IjpbeyJkaWdlc3QiOnsic2hhMjU2IjoiM2UzOWMyYjEzMzU2MDA5OGEzZWQyM2M0ZDU1YzM4ZDAxODRiYTMzMmFhMGZmMTllZDNkZTIyZDgxYzg2MGU1ZiJ9LCJuYW1lIjoiZ29hbCJ9XX0=",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "BVFtKxGvN9FrKapTQw19EHtMYaxjM/NBRU/Q706XZ2f+TWno7yju9ywW/N+lLxtU5Jtrqem9L7LfWyCrFxdABg=="
+        }
+      ]
+    },
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiYmFzZSI6eyJjb21taXQiOnsia2luZCI6ImdpdC1jb21taXQtc2hhMSIsInZhbHVlIjoiYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSJ9LCJ0cmVlIjp7ImtpbmQiOiJnaXQtdHJlZS1zaGExIiwidmFsdWUiOiJhMzUzY2E5ZjE0OTBiMzQxOWVjMzRmMGUwOTI4N2VhOGZhNTY3NzRjIn19LCJjcmVhdGVkIjoiMjAyNi0wOS0wM1QxMDowNTowMFoiLCJpbnRlbnQiOiJzaGEyNTY6MDIyZTQ0MDMyYzIxYzQ5MmI3ODFmMGIzZWFkNDY5OWNjMzNjMWMwMDdiZTcxZmQzNGZkZDY1MzZiOGRlZTAxZCIsInByZXYiOiJzaGEyNTY6MDIyZTQ0MDMyYzIxYzQ5MmI3ODFmMGIzZWFkNDY5OWNjMzNjMWMwMDdiZTcxZmQzNGZkZDY1MzZiOGRlZTAxZCIsInByb2R1Y2VyIjp7ImFnZW50X2lkIjoiYWdlbnQ6Zml4dHVyZS9wcm9kdWNlci1hIiwiZGVsZWdhdGlvbiI6W10sImhvc3QiOnsia2luZCI6ImdpdC13b3JrdHJlZSIsImxvY2F0b3IiOiJ3dCJ9LCJtb2RlbF9hc3NlcnRlZCI6eyJmYW1pbHkiOiJmaXh0dXJlLWZhbWlseS1hIiwiaWQiOiJmaXh0dXJlLW1vZGVsLWEiLCJ2ZXJzaW9uIjoiMSJ9LCJwcmluY2lwYWwiOiJ1c2VyOmZpeHR1cmVAaml2LmRldiJ9fSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vaml2LmRldi9hdHRlbXB0L3YwIiwic3ViamVjdCI6W3siZGlnZXN0Ijp7ImdpdC10cmVlLXNoYTEiOiJhMzUzY2E5ZjE0OTBiMzQxOWVjMzRmMGUwOTI4N2VhOGZhNTY3NzRjIn0sIm5hbWUiOiJiYXNlIn1dfQ==",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "agent:fixture/producer-a",
+          "sig": "DFS/vI7TCB7/3aNTqn/qpXGx80mqnKVji3t/V3IQjMRUwUzQjdV/GPsH1VtNrxOQZ9ugYmMMaZ3tZCNlkwwXAg=="
+        }
+      ]
+    },
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiYXR0ZW1wdCI6eyJjb3ZlcmFnZSI6InRyZWUtb25seSIsImlkIjoic2hhMjU2OmIyZTRkZmYxZjQxZjA4MDdhMjliYjAwMzIyZWJkM2M1YmJmZmMxMWJjNTIwMWI4YjYwMGY2ZGMxOWI4MGE2M2QifSwiYXV0aG9yc2hpcCI6W3siaHVua3MiOlt7ImNsYXNzIjoidW5rbm93biIsInJhbmdlIjpbMSw0MF19XSwicGF0aCI6InNyYy9wYXJzZXIvcmVhZGVyLnB5In1dLCJiYXNlIjp7ImNvbW1pdCI6eyJraW5kIjoiZ2l0LWNvbW1pdC1zaGExIiwidmFsdWUiOiJhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhIn0sInRyZWUiOnsia2luZCI6ImdpdC10cmVlLXNoYTEiLCJ2YWx1ZSI6ImEzNTNjYTlmMTQ5MGIzNDE5ZWMzNGYwZTA5Mjg3ZWE4ZmE1Njc3NGMifX0sImNyZWF0ZWQiOiIyMDI2LTA5LTAzVDEwOjEwOjAwWiIsImZ1bGZpbGxzIjp0cnVlLCJpbnRlbnQiOnsiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzcmMvcGFyc2VyLyoqIl0sImdvYWxfZGlnZXN0Ijp7ImtpbmQiOiJzaGEyNTYiLCJ2YWx1ZSI6IjNlMzljMmIxMzM1NjAwOThhM2VkMjNjNGQ1NWMzOGQwMTg0YmEzMzJhYTBmZjE5ZWQzZGUyMmQ4MWM4NjBlNWYifSwiaWQiOiJzaGEyNTY6MDIyZTQ0MDMyYzIxYzQ5MmI3ODFmMGIzZWFkNDY5OWNjMzNjMWMwMDdiZTcxZmQzNGZkZDY1MzZiOGRlZTAxZCJ9LCJwcmV2Ijoic2hhMjU2OmIyZTRkZmYxZjQxZjA4MDdhMjliYjAwMzIyZWJkM2M1YmJmZmMxMWJjNTIwMWI4YjYwMGY2ZGMxOWI4MGE2M2QiLCJwcm9kdWNlciI6eyJhZ2VudF9pZCI6ImFnZW50OmZpeHR1cmUvcHJvZHVjZXItYSIsImRlbGVnYXRpb24iOltdLCJob3N0Ijp7ImtpbmQiOiJnaXQtd29ya3RyZWUiLCJsb2NhdG9yIjoiLi4vd3QtYSJ9LCJtb2RlbF9hc3NlcnRlZCI6eyJmYW1pbHkiOiJmaXh0dXJlLWZhbWlseS1hIiwiaWQiOiJmaXh0dXJlLW1vZGVsLWEiLCJ2ZXJzaW9uIjoiMSJ9LCJwcmluY2lwYWwiOiJ1c2VyOmZpeHR1cmVAaml2LmRldiJ9LCJyYXRpb25hbGUiOlt7ImJsb2IiOnsia2luZCI6InNoYTI1NiIsInZhbHVlIjoiZjM1MDg5NWFjYjU5N2RjYzhhMDM5MDYwYTljZTEyZjBjOWM2NTA0ZjUxYzJiZmMyNTAzNGYwNGM0Yzc4NjY3NSJ9LCJraW5kIjoiYXNzZXJ0aW9uIiwic291cmNlIjoicHJvZHVjZXItc3VwcGxpZWQifV0sInNpYmxpbmdzIjpbXX0sInByZWRpY2F0ZVR5cGUiOiJodHRwczovL2ppdi5kZXYvY2xhaW0vdjAiLCJzdWJqZWN0IjpbeyJkaWdlc3QiOnsiZ2l0LXRyZWUtc2hhMSI6IjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIifSwibmFtZSI6ImNhbmRpZGF0ZSJ9XX0=",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "agent:fixture/producer-a",
+          "sig": "PO1Zu4pKXr7MmU/bhDDKQmwHxUNPm0hC16LJR7ZpOyOnuC1M7M0nFD819hyC7Y7xXPVfCblsaXFuKNpDVCdAAA=="
+        }
+      ]
+    }
+  ],
+  "invocation": {
+    "caller": "agent:fixture/producer-a",
+    "in": {
+      "attempt": "sha256:b2e4dff1f41f0807a29bb00322ebd3c5bbffc11bc5201b8b600f6dc19b80a63d"
+    },
+    "now": "2026-09-03T12:00:00Z",
+    "prepare": [
+      "git config user.email t@example.com",
+      "git config user.name t",
+      "git worktree add --detach wt HEAD",
+      "mkdir -p wt/src/parser",
+      "printf 'streaming read\\n' \u003e wt/src/parser/reader.py"
+    ],
+    "verb": "claim"
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "name": "cl-verify-self-verify-engine",
+  "description": "Verifying a claim whose producer identity is the check's verifier identity is refused: the shell verifier for ci is verifier:shell/ci, and no identity verifies its own work (FR-404, Article IV) — the engine-layer guard.",
+  "type": "verb",
+  "requirements": [
+    "FR-404",
+    "ART-IV"
+  ],
+  "invariants": null,
+  "expect": {
+    "error": "E_SELF_VERIFY",
+    "ok": false
+  },
+  "keys": {
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA=",
+    "verifier:shell/ci": "FN9H/jrs6Z9HYzYsrF2ki/EOJPofPqlmKWGXKGVD7Gc="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "1111111111111111111111111111111111111111"
+  },
+  "ledger": [
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzcmMvcGFyc2VyLyoqIl0sImdvYWwiOiJtYWtlIENTViBwYXJzZXIgc3RyZWFtaW5nIiwicHJldiI6bnVsbCwicHJpbmNpcGFsIjoidXNlcjpmaXh0dXJlQGppdi5kZXYifSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vaml2LmRldi9pbnRlbnQvdjAiLCJzdWJqZWN0IjpbeyJkaWdlc3QiOnsic2hhMjU2IjoiM2UzOWMyYjEzMzU2MDA5OGEzZWQyM2M0ZDU1YzM4ZDAxODRiYTMzMmFhMGZmMTllZDNkZTIyZDgxYzg2MGU1ZiJ9LCJuYW1lIjoiZ29hbCJ9XX0=",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "BVFtKxGvN9FrKapTQw19EHtMYaxjM/NBRU/Q706XZ2f+TWno7yju9ywW/N+lLxtU5Jtrqem9L7LfWyCrFxdABg=="
+        }
+      ]
+    },
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiYmFzZSI6eyJjb21taXQiOnsia2luZCI6ImdpdC1jb21taXQtc2hhMSIsInZhbHVlIjoiYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSJ9LCJ0cmVlIjp7ImtpbmQiOiJnaXQtdHJlZS1zaGExIiwidmFsdWUiOiIxMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExIn19LCJjcmVhdGVkIjoiMjAyNi0wOS0wM1QxMDowNTowMFoiLCJpbnRlbnQiOiJzaGEyNTY6MDIyZTQ0MDMyYzIxYzQ5MmI3ODFmMGIzZWFkNDY5OWNjMzNjMWMwMDdiZTcxZmQzNGZkZDY1MzZiOGRlZTAxZCIsInByZXYiOiJzaGEyNTY6MDIyZTQ0MDMyYzIxYzQ5MmI3ODFmMGIzZWFkNDY5OWNjMzNjMWMwMDdiZTcxZmQzNGZkZDY1MzZiOGRlZTAxZCIsInByb2R1Y2VyIjp7ImFnZW50X2lkIjoidmVyaWZpZXI6c2hlbGwvY2kiLCJkZWxlZ2F0aW9uIjpbXSwiaG9zdCI6eyJraW5kIjoiZ2l0LXdvcmt0cmVlIiwibG9jYXRvciI6Ii4uL3d0LWEifSwibW9kZWxfYXNzZXJ0ZWQiOnsiZmFtaWx5IjoiZml4dHVyZS1mYW1pbHktYSIsImlkIjoiZml4dHVyZS1tb2RlbC1hIiwidmVyc2lvbiI6IjEifSwicHJpbmNpcGFsIjoidXNlcjpmaXh0dXJlQGppdi5kZXYifX0sInByZWRpY2F0ZVR5cGUiOiJodHRwczovL2ppdi5kZXYvYXR0ZW1wdC92MCIsInN1YmplY3QiOlt7ImRpZ2VzdCI6eyJnaXQtdHJlZS1zaGExIjoiMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMSJ9LCJuYW1lIjoiYmFzZSJ9XX0=",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "verifier:shell/ci",
+          "sig": "PbkkjlWHrHZeO/qZPhVaOtOqwWRygUuEoZN301hIdAMksxV9bsJAE9C9YhK88saZAOwyKdsL9kcf3ga1pDKWBg=="
+        }
+      ]
+    },
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiYXR0ZW1wdCI6eyJjb3ZlcmFnZSI6InRyZWUtb25seSIsImlkIjoic2hhMjU2OjY4NjM2YzJlM2FmZDA5OGIwNzgxN2IzZTZhYzRlYzAxNzQzZjI3ODgwODY5MDBiY2ZhMjk1ZDczNTUyZTM2MTgifSwiYXV0aG9yc2hpcCI6W3siaHVua3MiOlt7ImNsYXNzIjoidW5rbm93biIsInJhbmdlIjpbMSw0MF19XSwicGF0aCI6InNyYy9wYXJzZXIvcmVhZGVyLnB5In1dLCJiYXNlIjp7ImNvbW1pdCI6eyJraW5kIjoiZ2l0LWNvbW1pdC1zaGExIiwidmFsdWUiOiJhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhIn0sInRyZWUiOnsia2luZCI6ImdpdC10cmVlLXNoYTEiLCJ2YWx1ZSI6IjExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTEifX0sImNyZWF0ZWQiOiIyMDI2LTA5LTAzVDEwOjEwOjAwWiIsImZ1bGZpbGxzIjp0cnVlLCJpbnRlbnQiOnsiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzcmMvcGFyc2VyLyoqIl0sImdvYWxfZGlnZXN0Ijp7ImtpbmQiOiJzaGEyNTYiLCJ2YWx1ZSI6IjNlMzljMmIxMzM1NjAwOThhM2VkMjNjNGQ1NWMzOGQwMTg0YmEzMzJhYTBmZjE5ZWQzZGUyMmQ4MWM4NjBlNWYifSwiaWQiOiJzaGEyNTY6MDIyZTQ0MDMyYzIxYzQ5MmI3ODFmMGIzZWFkNDY5OWNjMzNjMWMwMDdiZTcxZmQzNGZkZDY1MzZiOGRlZTAxZCJ9LCJwcmV2Ijoic2hhMjU2OjY4NjM2YzJlM2FmZDA5OGIwNzgxN2IzZTZhYzRlYzAxNzQzZjI3ODgwODY5MDBiY2ZhMjk1ZDczNTUyZTM2MTgiLCJwcm9kdWNlciI6eyJhZ2VudF9pZCI6InZlcmlmaWVyOnNoZWxsL2NpIiwiZGVsZWdhdGlvbiI6W10sImhvc3QiOnsia2luZCI6ImdpdC13b3JrdHJlZSIsImxvY2F0b3IiOiIuLi93dC1hIn0sIm1vZGVsX2Fzc2VydGVkIjp7ImZhbWlseSI6ImZpeHR1cmUtZmFtaWx5LWEiLCJpZCI6ImZpeHR1cmUtbW9kZWwtYSIsInZlcnNpb24iOiIxIn0sInByaW5jaXBhbCI6InVzZXI6Zml4dHVyZUBqaXYuZGV2In0sInJhdGlvbmFsZSI6W3siYmxvYiI6eyJraW5kIjoic2hhMjU2IiwidmFsdWUiOiJmMzUwODk1YWNiNTk3ZGNjOGEwMzkwNjBhOWNlMTJmMGM5YzY1MDRmNTFjMmJmYzI1MDM0ZjA0YzRjNzg2Njc1In0sImtpbmQiOiJhc3NlcnRpb24iLCJzb3VyY2UiOiJwcm9kdWNlci1zdXBwbGllZCJ9XSwic2libGluZ3MiOltdfSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vaml2LmRldi9jbGFpbS92MCIsInN1YmplY3QiOlt7ImRpZ2VzdCI6eyJnaXQtdHJlZS1zaGExIjoiMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMiJ9LCJuYW1lIjoiY2FuZGlkYXRlIn1dfQ==",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "verifier:shell/ci",
+          "sig": "LE4Wj9aTYLQFUch5I5EYVURi+DD9A4WEuK9G14adwlFqCN06rEVH+lyLJ9BLPmUhrGvKhBA8/kvLE/aNl6/uCA=="
+        }
+      ]
+    }
+  ],
+  "invocation": {
+    "caller": "user:fixture@jiv.dev",
+    "in": {
+      "claims": [
+        "sha256:bd0dd3bbe5471cb8524c6a6bf7616ae978056cc150fd56ca8c7ba881f6caa05b"
+      ]
+    },
+    "now": "2026-09-03T12:00:00Z",
+    "verb": "verify"
+  }
+}

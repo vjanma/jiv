@@ -1,0 +1,66 @@
+{
+  "name": "cl-claim-rationale-both-sources-verb",
+  "description": "A claim through the claude-code adapter with an explicit --rationale records both C-4 sources, each labelled: the producer's own text as producer-supplied and the session's final assistant message as adapter-extracted, byte for byte (FR-301, C-4).",
+  "type": "verb",
+  "requirements": [
+    "FR-301",
+    "FR-303"
+  ],
+  "invariants": null,
+  "expect": {
+    "fields": {
+      "rationale.0": "sha256:a096aaf3cf53a635db6198451ee6a78def830cc878ca61430e07331a9743e2c4",
+      "rationale.1": "sha256:eed94a3cd2a4e91ff26c02b23b4d87fae4706cc393ef016b1bee70c0d48171fd",
+      "state": "recorded"
+    },
+    "ok": true
+  },
+  "keys": {
+    "agent:fixture/producer-a": "zZ26Gb5VYTaTqGlzHXnSOIh43BizcxhPzZsQZzGkMAs=",
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "1111111111111111111111111111111111111111"
+  },
+  "ledger": [
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzcmMvcGFyc2VyLyoqIl0sImdvYWwiOiJtYWtlIENTViBwYXJzZXIgc3RyZWFtaW5nIiwicHJldiI6bnVsbCwicHJpbmNpcGFsIjoidXNlcjpmaXh0dXJlQGppdi5kZXYifSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vaml2LmRldi9pbnRlbnQvdjAiLCJzdWJqZWN0IjpbeyJkaWdlc3QiOnsic2hhMjU2IjoiM2UzOWMyYjEzMzU2MDA5OGEzZWQyM2M0ZDU1YzM4ZDAxODRiYTMzMmFhMGZmMTllZDNkZTIyZDgxYzg2MGU1ZiJ9LCJuYW1lIjoiZ29hbCJ9XX0=",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "BVFtKxGvN9FrKapTQw19EHtMYaxjM/NBRU/Q706XZ2f+TWno7yju9ywW/N+lLxtU5Jtrqem9L7LfWyCrFxdABg=="
+        }
+      ]
+    },
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiYmFzZSI6eyJjb21taXQiOnsia2luZCI6ImdpdC1jb21taXQtc2hhMSIsInZhbHVlIjoiYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSJ9LCJ0cmVlIjp7ImtpbmQiOiJnaXQtdHJlZS1zaGExIiwidmFsdWUiOiJhMzUzY2E5ZjE0OTBiMzQxOWVjMzRmMGUwOTI4N2VhOGZhNTY3NzRjIn19LCJjcmVhdGVkIjoiMjAyNi0wOS0wM1QxMDowNTowMFoiLCJpbnRlbnQiOiJzaGEyNTY6MDIyZTQ0MDMyYzIxYzQ5MmI3ODFmMGIzZWFkNDY5OWNjMzNjMWMwMDdiZTcxZmQzNGZkZDY1MzZiOGRlZTAxZCIsInByZXYiOiJzaGEyNTY6MDIyZTQ0MDMyYzIxYzQ5MmI3ODFmMGIzZWFkNDY5OWNjMzNjMWMwMDdiZTcxZmQzNGZkZDY1MzZiOGRlZTAxZCIsInByb2R1Y2VyIjp7ImFnZW50X2lkIjoiYWdlbnQ6Zml4dHVyZS9wcm9kdWNlci1hIiwiZGVsZWdhdGlvbiI6W10sImhvc3QiOnsia2luZCI6ImNsYXVkZS1jb2RlIiwibG9jYXRvciI6Ind0In0sIm1vZGVsX2Fzc2VydGVkIjp7ImZhbWlseSI6ImZpeHR1cmUtZmFtaWx5LWEiLCJpZCI6ImZpeHR1cmUtbW9kZWwtYSIsInZlcnNpb24iOiIxIn0sInByaW5jaXBhbCI6InVzZXI6Zml4dHVyZUBqaXYuZGV2In19LCJwcmVkaWNhdGVUeXBlIjoiaHR0cHM6Ly9qaXYuZGV2L2F0dGVtcHQvdjAiLCJzdWJqZWN0IjpbeyJkaWdlc3QiOnsiZ2l0LXRyZWUtc2hhMSI6ImEzNTNjYTlmMTQ5MGIzNDE5ZWMzNGYwZTA5Mjg3ZWE4ZmE1Njc3NGMifSwibmFtZSI6ImJhc2UifV19",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "agent:fixture/producer-a",
+          "sig": "25f+QZnqsbjHo3Thf2E403UzarQZUByqviaPKwXhh5QyjrJTjmCgP1Qt3e0qHkG7/3vxvuD5hAMpQEcJGcFtDQ=="
+        }
+      ]
+    }
+  ],
+  "invocation": {
+    "caller": "agent:fixture/producer-a",
+    "in": {
+      "attempt": "sha256:577c52743dd55d2552ce97d25167a0b55b8ac91de540458f8a0a67a5ca0474fb",
+      "rationale": "producer rationale text"
+    },
+    "now": "2026-09-03T12:00:00Z",
+    "prepare": [
+      "git config user.email t@example.com",
+      "git config user.name t",
+      "git worktree add --detach wt HEAD",
+      "mkdir -p wt/src/parser wt/.jiv/capture",
+      "printf 'streaming read\\n' \u003e wt/src/parser/reader.py",
+      "printf '%s\\n' '{\"type\":\"assistant-message\",\"source\":\"adapter-extracted\",\"at\":\"2026-09-03T11:58:00Z\",\"text\":\"The parser now streams; tests pass.\"}' \u003e wt/.jiv/capture/rationale.ndjson"
+    ],
+    "verb": "claim"
+  }
+}

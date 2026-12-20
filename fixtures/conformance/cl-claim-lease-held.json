@@ -1,0 +1,61 @@
+{
+  "name": "cl-claim-lease-held",
+  "description": "Claiming a lease-protected path with no lease held is refused: rule 7 guards claims on protected path classes (FR-104, rule 7, PK-7).",
+  "type": "verb",
+  "requirements": [
+    "PK-7",
+    "FR-104"
+  ],
+  "invariants": null,
+  "expect": {
+    "error": "E_LEASE_HELD",
+    "ok": false
+  },
+  "keys": {
+    "agent:fixture/producer-a": "zZ26Gb5VYTaTqGlzHXnSOIh43BizcxhPzZsQZzGkMAs=",
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "1111111111111111111111111111111111111111"
+  },
+  "ledger": [
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzcmMvcGFyc2VyLyoqIiwiZGIvKioiXSwiZ29hbCI6Im1ha2UgQ1NWIHBhcnNlciBzdHJlYW1pbmciLCJwcmV2IjpudWxsLCJwcmluY2lwYWwiOiJ1c2VyOmZpeHR1cmVAaml2LmRldiJ9LCJwcmVkaWNhdGVUeXBlIjoiaHR0cHM6Ly9qaXYuZGV2L2ludGVudC92MCIsInN1YmplY3QiOlt7ImRpZ2VzdCI6eyJzaGEyNTYiOiIzZTM5YzJiMTMzNTYwMDk4YTNlZDIzYzRkNTVjMzhkMDE4NGJhMzMyYWEwZmYxOWVkM2RlMjJkODFjODYwZTVmIn0sIm5hbWUiOiJnb2FsIn1dfQ==",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "7H0nZhj808czxipagtF8wPRkspNuOfA2TK/KKDjBCJ2FCu86/cr2dDL7NGZ2gP7H+/WuvY8NErfN/jirn8SrBg=="
+        }
+      ]
+    },
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiYmFzZSI6eyJjb21taXQiOnsia2luZCI6ImdpdC1jb21taXQtc2hhMSIsInZhbHVlIjoiYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSJ9LCJ0cmVlIjp7ImtpbmQiOiJnaXQtdHJlZS1zaGExIiwidmFsdWUiOiJhMzUzY2E5ZjE0OTBiMzQxOWVjMzRmMGUwOTI4N2VhOGZhNTY3NzRjIn19LCJjcmVhdGVkIjoiMjAyNi0wOS0wM1QxMDowNTowMFoiLCJpbnRlbnQiOiJzaGEyNTY6OWQ1MTA5Yzc0NzEzZGVlM2U1OGZiNDZjNGQ0NGQyOWI1MWFiMDAwN2FkZDU4MDZlMGYwNWFhNTkwYjEwM2Y1OCIsInByZXYiOiJzaGEyNTY6OWQ1MTA5Yzc0NzEzZGVlM2U1OGZiNDZjNGQ0NGQyOWI1MWFiMDAwN2FkZDU4MDZlMGYwNWFhNTkwYjEwM2Y1OCIsInByb2R1Y2VyIjp7ImFnZW50X2lkIjoiYWdlbnQ6Zml4dHVyZS9wcm9kdWNlci1hIiwiZGVsZWdhdGlvbiI6W10sImhvc3QiOnsia2luZCI6ImdpdC13b3JrdHJlZSIsImxvY2F0b3IiOiJ3dCJ9LCJtb2RlbF9hc3NlcnRlZCI6eyJmYW1pbHkiOiJmaXh0dXJlLWZhbWlseS1hIiwiaWQiOiJmaXh0dXJlLW1vZGVsLWEiLCJ2ZXJzaW9uIjoiMSJ9LCJwcmluY2lwYWwiOiJ1c2VyOmZpeHR1cmVAaml2LmRldiJ9fSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vaml2LmRldi9hdHRlbXB0L3YwIiwic3ViamVjdCI6W3siZGlnZXN0Ijp7ImdpdC10cmVlLXNoYTEiOiJhMzUzY2E5ZjE0OTBiMzQxOWVjMzRmMGUwOTI4N2VhOGZhNTY3NzRjIn0sIm5hbWUiOiJiYXNlIn1dfQ==",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "agent:fixture/producer-a",
+          "sig": "xtkaRGwcOKnIk30v4X+SM70Z7+HtQxdqZLUUQnn0Vw1uTCFPeHKD0ELG2fYfbtz7Sk+X0cp7PkzIhLfoW+nOCw=="
+        }
+      ]
+    }
+  ],
+  "invocation": {
+    "caller": "agent:fixture/producer-a",
+    "in": {
+      "attempt": "sha256:264a1a79085d9bc017a189b2bb83762cfcaed233aeacbd1c2dda055ae58b137a"
+    },
+    "now": "2026-09-03T12:00:00Z",
+    "policy": "name: claims-chapter\nversion: 3\nsigned_by: role:security-owner\ntiers:\n  - name: standard\n    require_check: [{ check: ci, tier_cost: 2 }]\nlease: { paths: [\"db/**\"], ttl: 2h }\n",
+    "prepare": [
+      "git config user.email t@example.com",
+      "git config user.name t",
+      "git worktree add --detach wt HEAD",
+      "mkdir -p wt/db",
+      "printf 'CREATE TABLE y;\\n' \u003e wt/db/schema.sql"
+    ],
+    "verb": "claim"
+  }
+}

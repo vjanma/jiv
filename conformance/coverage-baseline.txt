@@ -18,19 +18,8 @@
 # requirements.yaml order.
 #
 FR-102
-FR-104
 FR-202
-FR-204
 FR-205
-FR-301
-FR-303
-FR-304
-FR-401
-FR-403
-FR-404
-FR-405
-FR-406
-FR-409
 FR-501
 FR-502
 FR-503
@@ -57,10 +46,8 @@ PK-3
 PK-4
 PK-5
 PK-6
-PK-7
 PK-8
 PK-9
-PK-10
 VC-2
 VC-3
 VC-4
@@ -71,4 +58,3 @@ TH-3
 C-1
 C-2
 C-4
-C-7
