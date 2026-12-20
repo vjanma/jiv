@@ -1,0 +1,37 @@
+{
+  "name": "if-intend-empty-footprint-rejected",
+  "description": "Intending without a footprint is E_FOOTPRINT_EMPTY teaching FR-102 — the registry cannot say who else is in the paths without knowing the paths (VC-1, FR-802).",
+  "type": "verb",
+  "requirements": [
+    "VC-1",
+    "FR-802"
+  ],
+  "invariants": null,
+  "expect": {
+    "contains": [
+      "FR-102"
+    ],
+    "error": "E_FOOTPRINT_EMPTY",
+    "fields": {
+      "code": "E_FOOTPRINT_EMPTY",
+      "what_failed": "footprint: []"
+    },
+    "ok": false
+  },
+  "keys": {
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "1111111111111111111111111111111111111111"
+  },
+  "ledger": null,
+  "invocation": {
+    "caller": "user:fixture@jiv.dev",
+    "in": {
+      "goal": "stream it"
+    },
+    "verb": "intend"
+  }
+}

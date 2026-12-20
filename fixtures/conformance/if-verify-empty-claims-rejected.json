@@ -1,0 +1,37 @@
+{
+  "name": "if-verify-empty-claims-rejected",
+  "description": "Verifying with no claims is E_SCHEMA teaching FR-401 — the verb states what it verifies (VC-4, FR-802).",
+  "type": "verb",
+  "requirements": [
+    "VC-4",
+    "FR-802"
+  ],
+  "invariants": null,
+  "expect": {
+    "contains": [
+      "at least one claim is required",
+      "FR-401"
+    ],
+    "error": "E_SCHEMA",
+    "fields": {
+      "code": "E_SCHEMA",
+      "what_failed": "claims: []"
+    },
+    "ok": false
+  },
+  "keys": {
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA=",
+    "verifier:shell/ci": "FN9H/jrs6Z9HYzYsrF2ki/EOJPofPqlmKWGXKGVD7Gc="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "1111111111111111111111111111111111111111"
+  },
+  "ledger": null,
+  "invocation": {
+    "caller": "user:fixture@jiv.dev",
+    "in": {},
+    "verb": "verify"
+  }
+}

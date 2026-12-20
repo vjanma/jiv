@@ -1,0 +1,39 @@
+{
+  "name": "if-intend-empty-goal-rejected",
+  "description": "Intending without a goal is E_SCHEMA teaching FR-101 — an intent is a goal plus a footprint (VC-1, FR-802).",
+  "type": "verb",
+  "requirements": [
+    "VC-1",
+    "FR-802"
+  ],
+  "invariants": null,
+  "expect": {
+    "contains": [
+      "goal is required",
+      "FR-101"
+    ],
+    "error": "E_SCHEMA",
+    "fields": {
+      "code": "E_SCHEMA"
+    },
+    "ok": false
+  },
+  "keys": {
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "1111111111111111111111111111111111111111"
+  },
+  "ledger": null,
+  "invocation": {
+    "caller": "user:fixture@jiv.dev",
+    "in": {
+      "footprint": [
+        "src/**"
+      ]
+    },
+    "verb": "intend"
+  }
+}

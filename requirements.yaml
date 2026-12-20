@@ -333,7 +333,7 @@ requirements:
     keyword: shall
     class: must
     kind: fixture
-    fixtures: []
+    fixtures: [if-revoke-stub-rejected]
   - id: FR-602
     family: functional
     chapter: requirements
@@ -342,7 +342,7 @@ requirements:
     keyword: shall
     class: must
     kind: fixture
-    fixtures: []
+    fixtures: [if-revoke-stub-rejected]
   - id: FR-603
     family: functional
     chapter: requirements
@@ -351,7 +351,7 @@ requirements:
     keyword: shall
     class: must
     kind: fixture
-    fixtures: []
+    fixtures: [if-revoke-stub-scope-vocabulary, if-why-revocation-reported]
   - id: FR-701
     family: functional
     chapter: requirements
@@ -360,7 +360,7 @@ requirements:
     keyword: shall
     class: must
     kind: fixture
-    fixtures: []
+    fixtures: [if-why-revocation-reported]
   - id: FR-702
     family: functional
     chapter: requirements
@@ -369,7 +369,7 @@ requirements:
     keyword: shall
     class: must
     kind: fixture
-    fixtures: []
+    fixtures: [if-why-commit-no-trailer]
   - id: FR-703
     family: functional
     chapter: requirements
@@ -379,6 +379,11 @@ requirements:
     class: must
     kind: fixture
     fixtures: []
+    default_note: >-
+      The per-node authorization check is implemented and exercised at the why walk layer
+      (nodeVisible; the redaction fixtures cover the observable half). The query audit record is a
+      ledger-side write with no verb-output surface to assert against at the CLI contract layer;
+      grandfathered pending a driver-visible assertion surface.
   - id: FR-704
     family: functional
     chapter: requirements
@@ -387,7 +392,7 @@ requirements:
     keyword: shall
     class: must
     kind: fixture
-    fixtures: [compare-siblings, compare-budget]
+    fixtures: [compare-siblings, compare-budget, if-compare-real-tree-shape, if-compare-unchanged-annotated]
   - id: FR-801
     family: functional
     chapter: requirements
@@ -396,7 +401,7 @@ requirements:
     keyword: shall
     class: must
     kind: fixture
-    fixtures: []
+    fixtures: [if-compare-real-tree-shape, if-intend-advice-shape]
   - id: FR-802
     family: functional
     chapter: requirements
@@ -405,7 +410,7 @@ requirements:
     keyword: shall
     class: must
     kind: fixture
-    fixtures: []
+    fixtures: [if-admit-unknown-claim-rejected, if-admit-unknown-mode-rejected, if-adopt-from-claim-stub, if-adopt-unknown-host-rejected, if-claim-requires-attempt, if-compare-single-claim-rejected, if-compare-unchanged-annotated, if-intend-advice-shape, if-intend-empty-footprint-rejected, if-intend-empty-goal-rejected, if-revoke-stub-manual-fallback, if-revoke-stub-rejected, if-revoke-unknown-field-rejected, if-verify-empty-claims-rejected, if-verify-missing-check-annotated, if-why-empty-target-rejected, if-why-path-line-rejected, if-why-unknown-target]
   - id: FR-803
     family: functional
     chapter: requirements
@@ -414,7 +419,7 @@ requirements:
     keyword: shall
     class: must
     kind: fixture
-    fixtures: []
+    fixtures: [if-compare-budget-steering, if-intend-budget-steering]
   - id: FR-804
     family: functional
     chapter: requirements
@@ -923,7 +928,7 @@ requirements:
     keyword: imperative
     class: must
     kind: fixture
-    fixtures: []
+    fixtures: [if-intend-advice-shape, if-intend-budget-steering, if-intend-empty-footprint-rejected, if-intend-empty-goal-rejected, if-intend-overlap-advice]
   - id: VC-2
     family: verb-contract
     chapter: contracts
@@ -932,7 +937,7 @@ requirements:
     keyword: imperative
     class: must
     kind: fixture
-    fixtures: []
+    fixtures: [if-adopt-from-claim-stub, if-adopt-unknown-host-rejected]
   - id: VC-3
     family: verb-contract
     chapter: contracts
@@ -941,7 +946,7 @@ requirements:
     keyword: imperative
     class: must
     kind: fixture
-    fixtures: []
+    fixtures: [if-claim-requires-attempt]
   - id: VC-4
     family: verb-contract
     chapter: contracts
@@ -950,7 +955,7 @@ requirements:
     keyword: required
     class: must
     kind: fixture
-    fixtures: []
+    fixtures: [if-verify-empty-claims-rejected, if-verify-memo-hit-reused, if-verify-missing-check-annotated, if-verify-self-verify-rejected]
   - id: VC-5
     family: verb-contract
     chapter: contracts
@@ -959,7 +964,7 @@ requirements:
     keyword: imperative
     class: must
     kind: fixture
-    fixtures: [compare-siblings, compare-budget]
+    fixtures: [compare-siblings, compare-budget, if-compare-budget-steering, if-compare-real-tree-shape, if-compare-single-claim-rejected, if-compare-tree-expired]
   - id: VC-6
     family: verb-contract
     chapter: contracts
@@ -968,7 +973,7 @@ requirements:
     keyword: imperative
     class: must
     kind: fixture
-    fixtures: []
+    fixtures: [if-admit-unknown-claim-rejected, if-admit-unknown-mode-rejected]
   - id: VC-7
     family: verb-contract
     chapter: contracts
@@ -977,7 +982,7 @@ requirements:
     keyword: imperative
     class: must
     kind: fixture
-    fixtures: []
+    fixtures: [if-revoke-stub-manual-fallback, if-revoke-stub-rejected, if-revoke-stub-scope-vocabulary, if-revoke-unknown-field-rejected]
   - id: VC-8
     family: verb-contract
     chapter: contracts
@@ -986,7 +991,7 @@ requirements:
     keyword: imperative
     class: must
     kind: fixture
-    fixtures: []
+    fixtures: [if-why-commit-no-trailer, if-why-empty-target-rejected, if-why-path-line-rejected, if-why-revocation-reported, if-why-unknown-target]
   - id: TH-1
     family: threat
     chapter: security

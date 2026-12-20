@@ -1,0 +1,117 @@
+{
+  "name": "if-compare-budget-steering",
+  "description": "The same real-tree sibling comparison under a small caller budget truncates the answer and appends _steering naming what was omitted and how to request it (FR-803, VC-5).",
+  "type": "verb",
+  "requirements": [
+    "FR-803",
+    "VC-5"
+  ],
+  "invariants": null,
+  "expect": {
+    "contains": [
+      "_steering"
+    ],
+    "fields": {
+      "_steering.how": "rerun jiv compare with a larger --budget, or request one field at a time"
+    },
+    "ok": true
+  },
+  "keys": {
+    "agent:fixture/producer-a": "zZ26Gb5VYTaTqGlzHXnSOIh43BizcxhPzZsQZzGkMAs=",
+    "agent:fixture/producer-b": "3yQu7DxmkSL8AgWt5ZhaESio9qvc+eFrMFL+ZZZwRF4=",
+    "user:fixture@jiv.dev": "4u+P98J+deSU+2jPaw5MgIg27m70L8DA7AS4skF7ekA=",
+    "verifier:fixture/ci": "TzKhLwHOLIaaSZAESt5KGC5DnD0JOL0arHqyPVa3qJA="
+  },
+  "now": "2026-09-03T12:00:00Z",
+  "durable_tree": {
+    "kind": "git-tree-sha1",
+    "value": "9bba48d7657b8695461da574daa352e78983b78b"
+  },
+  "ledger": [
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY3JlYXRlZCI6IjIwMjYtMDktMDNUMTA6MDA6MDBaIiwiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzcmMvcGFyc2VyLyoqIl0sImdvYWwiOiJtYWtlIENTViBwYXJzZXIgc3RyZWFtaW5nIiwicHJldiI6bnVsbCwicHJpbmNpcGFsIjoidXNlcjpmaXh0dXJlQGppdi5kZXYifSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vaml2LmRldi9pbnRlbnQvdjAiLCJzdWJqZWN0IjpbeyJkaWdlc3QiOnsic2hhMjU2IjoiM2UzOWMyYjEzMzU2MDA5OGEzZWQyM2M0ZDU1YzM4ZDAxODRiYTMzMmFhMGZmMTllZDNkZTIyZDgxYzg2MGU1ZiJ9LCJuYW1lIjoiZ29hbCJ9XX0=",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "user:fixture@jiv.dev",
+          "sig": "BVFtKxGvN9FrKapTQw19EHtMYaxjM/NBRU/Q706XZ2f+TWno7yju9ywW/N+lLxtU5Jtrqem9L7LfWyCrFxdABg=="
+        }
+      ]
+    },
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiYmFzZSI6eyJjb21taXQiOnsia2luZCI6ImdpdC1jb21taXQtc2hhMSIsInZhbHVlIjoiYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSJ9LCJ0cmVlIjp7ImtpbmQiOiJnaXQtdHJlZS1zaGExIiwidmFsdWUiOiJhMzUzY2E5ZjE0OTBiMzQxOWVjMzRmMGUwOTI4N2VhOGZhNTY3NzRjIn19LCJjcmVhdGVkIjoiMjAyNi0wOS0wM1QxMDowNTowMFoiLCJpbnRlbnQiOiJzaGEyNTY6MDIyZTQ0MDMyYzIxYzQ5MmI3ODFmMGIzZWFkNDY5OWNjMzNjMWMwMDdiZTcxZmQzNGZkZDY1MzZiOGRlZTAxZCIsInByZXYiOiJzaGEyNTY6MDIyZTQ0MDMyYzIxYzQ5MmI3ODFmMGIzZWFkNDY5OWNjMzNjMWMwMDdiZTcxZmQzNGZkZDY1MzZiOGRlZTAxZCIsInByb2R1Y2VyIjp7ImFnZW50X2lkIjoiYWdlbnQ6Zml4dHVyZS9wcm9kdWNlci1hIiwiZGVsZWdhdGlvbiI6W10sImhvc3QiOnsia2luZCI6ImdpdC13b3JrdHJlZSIsImxvY2F0b3IiOiIuLi93dC1hIn0sIm1vZGVsX2Fzc2VydGVkIjp7ImZhbWlseSI6ImZpeHR1cmUtZmFtaWx5LWEiLCJpZCI6ImZpeHR1cmUtbW9kZWwtYSIsInZlcnNpb24iOiIxIn0sInByaW5jaXBhbCI6InVzZXI6Zml4dHVyZUBqaXYuZGV2In19LCJwcmVkaWNhdGVUeXBlIjoiaHR0cHM6Ly9qaXYuZGV2L2F0dGVtcHQvdjAiLCJzdWJqZWN0IjpbeyJkaWdlc3QiOnsiZ2l0LXRyZWUtc2hhMSI6ImEzNTNjYTlmMTQ5MGIzNDE5ZWMzNGYwZTA5Mjg3ZWE4ZmE1Njc3NGMifSwibmFtZSI6ImJhc2UifV19",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "agent:fixture/producer-a",
+          "sig": "NSutqT3H6oti5KwngJIjHrG5lgv9Efh/6M1V23blO49FMDZXGfxa6PL0wGYHjztUd/tzTcU+Z4AfpQKk3z9WBg=="
+        }
+      ]
+    },
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiYXR0ZW1wdCI6eyJjb3ZlcmFnZSI6InRyZWUtb25seSIsImlkIjoic2hhMjU2OjBmNWJhMTcyNzFjZWUzNjA0ODJjMWZmOWUxYWZlZmQyYTNkOGI5NTgyZmIxNDQxNDE4OTI1NWIyZDlmYTI5MmEifSwiYXV0aG9yc2hpcCI6W3siaHVua3MiOlt7ImNsYXNzIjoidW5rbm93biIsInJhbmdlIjpbMSw0MF19XSwicGF0aCI6InNyYy9wYXJzZXIvcmVhZGVyLnB5In1dLCJiYXNlIjp7ImNvbW1pdCI6eyJraW5kIjoiZ2l0LWNvbW1pdC1zaGExIiwidmFsdWUiOiJhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhIn0sInRyZWUiOnsia2luZCI6ImdpdC10cmVlLXNoYTEiLCJ2YWx1ZSI6ImEzNTNjYTlmMTQ5MGIzNDE5ZWMzNGYwZTA5Mjg3ZWE4ZmE1Njc3NGMifX0sImNyZWF0ZWQiOiIyMDI2LTA5LTAzVDEwOjEwOjAwWiIsImZ1bGZpbGxzIjp0cnVlLCJpbnRlbnQiOnsiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzcmMvcGFyc2VyLyoqIl0sImdvYWxfZGlnZXN0Ijp7ImtpbmQiOiJzaGEyNTYiLCJ2YWx1ZSI6IjNlMzljMmIxMzM1NjAwOThhM2VkMjNjNGQ1NWMzOGQwMTg0YmEzMzJhYTBmZjE5ZWQzZGUyMmQ4MWM4NjBlNWYifSwiaWQiOiJzaGEyNTY6MDIyZTQ0MDMyYzIxYzQ5MmI3ODFmMGIzZWFkNDY5OWNjMzNjMWMwMDdiZTcxZmQzNGZkZDY1MzZiOGRlZTAxZCJ9LCJwcmV2Ijoic2hhMjU2OjBmNWJhMTcyNzFjZWUzNjA0ODJjMWZmOWUxYWZlZmQyYTNkOGI5NTgyZmIxNDQxNDE4OTI1NWIyZDlmYTI5MmEiLCJwcm9kdWNlciI6eyJhZ2VudF9pZCI6ImFnZW50OmZpeHR1cmUvcHJvZHVjZXItYSIsImRlbGVnYXRpb24iOltdLCJob3N0Ijp7ImtpbmQiOiJnaXQtd29ya3RyZWUiLCJsb2NhdG9yIjoiLi4vd3QtYSJ9LCJtb2RlbF9hc3NlcnRlZCI6eyJmYW1pbHkiOiJmaXh0dXJlLWZhbWlseS1hIiwiaWQiOiJmaXh0dXJlLW1vZGVsLWEiLCJ2ZXJzaW9uIjoiMSJ9LCJwcmluY2lwYWwiOiJ1c2VyOmZpeHR1cmVAaml2LmRldiJ9LCJyYXRpb25hbGUiOlt7ImJsb2IiOnsia2luZCI6InNoYTI1NiIsInZhbHVlIjoiZjM1MDg5NWFjYjU5N2RjYzhhMDM5MDYwYTljZTEyZjBjOWM2NTA0ZjUxYzJiZmMyNTAzNGYwNGM0Yzc4NjY3NSJ9LCJraW5kIjoiYXNzZXJ0aW9uIiwic291cmNlIjoicHJvZHVjZXItc3VwcGxpZWQifV0sInNpYmxpbmdzIjpbXX0sInByZWRpY2F0ZVR5cGUiOiJodHRwczovL2ppdi5kZXYvY2xhaW0vdjAiLCJzdWJqZWN0IjpbeyJkaWdlc3QiOnsiZ2l0LXRyZWUtc2hhMSI6IjliYmE0OGQ3NjU3Yjg2OTU0NjFkYTU3NGRhYTM1MmU3ODk4M2I3OGIifSwibmFtZSI6ImNhbmRpZGF0ZSJ9XX0=",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "agent:fixture/producer-a",
+          "sig": "lwRy5KbPnutjnHA+AjVjSeSjo6cG/sVta8R/87D6C77UFPaaPsKycEW+9KCyJFZfRBYq9RNZUsdzs35rE5tPDw=="
+        }
+      ]
+    },
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY2hlY2siOnsiaWQiOiJjaSIsImlucHV0cyI6W3siZGlnZXN0Ijp7ImtpbmQiOiJnaXQtdHJlZS1zaGExIiwidmFsdWUiOiI5YmJhNDhkNzY1N2I4Njk1NDYxZGE1NzRkYWEzNTJlNzg5ODNiNzhiIn0sIm5hbWUiOiJjYW5kaWRhdGUifV0sInRpZXIiOjIsInZlcnNpb24iOiIxIn0sImV4ZWN1dGlvbnMiOlt7ImVuZGVkIjoiMjAyNi0wOS0wM1QxMDoxNTowMFoiLCJldmlkZW5jZSI6W3sia2luZCI6InNoYTI1NiIsIm1lZGlhX3R5cGUiOiJ0ZXh0L3BsYWluIiwidmFsdWUiOiI0M2MyMDU3MGFhYmQ2ODIxM2Q2NGM5MjRhZWYyNDBmNmQ5N2E2ODdmMTY1ZjE3NDBmNDk5ZGVkOGNjMTZkODAwIn1dLCJleGVjX2lkIjoiZXhlYy1jaSIsInN0YXJ0ZWQiOiIyMDI2LTA5LTAzVDEwOjE1OjAwWiIsInN0YXRlIjoicGFzcyJ9XSwiZXhwaXJlcyI6IjIwMjYtMTItMDJUMTA6MTU6MDBaIiwiZmluYWxfc3RhdGUiOiJwYXNzIiwiaXNzdWVkIjoiMjAyNi0wOS0wM1QxMDoxNTowMFoiLCJtZW1vX2tleSI6IjQ5ZjE5ZTUyNmUwODQ3MmYzZDFlYjBiM2U1OGVkZWI2Yzk2OTg1ZGViOTMzYTczZmU5MDM0ZDZkMDJhNWMxZDYiLCJub25jZSI6IjNiZDE5MGVjZTg3ZDMzYzI0ZTEwZjcxYzYzZjlkMWJhIiwicG9saWN5Ijp7Im5hbWUiOiJkZWZhdWx0IiwidmVyc2lvbiI6MH0sInByZXYiOiJzaGEyNTY6NDdjOWY3Zjk5ODNkMzQ5MDFmNjFmOGMwNWNhYjIxNjExMmVmNzgxZTdlMjc3Mjg5NTkwNzg3NmRkYWY0YTA4MiIsInZlcmlmaWVyIjp7ImlkIjoidmVyaWZpZXI6Zml4dHVyZS9jaSIsImtpbmQiOiJjaSJ9fSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vaml2LmRldi9yZWNlaXB0L3YwIiwic3ViamVjdCI6W3siZGlnZXN0Ijp7InNoYTI1NiI6IjQ3YzlmN2Y5OTgzZDM0OTAxZjYxZjhjMDVjYWIyMTYxMTJlZjc4MWU3ZTI3NzI4OTU5MDc4NzZkZGFmNGEwODIifSwibmFtZSI6ImNsYWltIn1dfQ==",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "verifier:fixture/ci",
+          "sig": "+PA+VzIELbhEUbNlH60/VhF3UHAQ0W2QvDeGXHU0Bxy6dl1btNuotmGlrl1gn6YxIRd0lNTo+QqDYXR+iDwGDw=="
+        }
+      ]
+    },
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiYmFzZSI6eyJjb21taXQiOnsia2luZCI6ImdpdC1jb21taXQtc2hhMSIsInZhbHVlIjoiYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSJ9LCJ0cmVlIjp7ImtpbmQiOiJnaXQtdHJlZS1zaGExIiwidmFsdWUiOiJhMzUzY2E5ZjE0OTBiMzQxOWVjMzRmMGUwOTI4N2VhOGZhNTY3NzRjIn19LCJjcmVhdGVkIjoiMjAyNi0wOS0wM1QxMDowNTowMFoiLCJpbnRlbnQiOiJzaGEyNTY6MDIyZTQ0MDMyYzIxYzQ5MmI3ODFmMGIzZWFkNDY5OWNjMzNjMWMwMDdiZTcxZmQzNGZkZDY1MzZiOGRlZTAxZCIsInByZXYiOiJzaGEyNTY6YmE3NmY2YWY3ZGJmMjc5MTQ3YTExMWNkODEwMmFiOGYzYWI0ZTI1ZjJjNDJlNTA4NWRlZjM4ZTc2MjBmMGJlMCIsInByb2R1Y2VyIjp7ImFnZW50X2lkIjoiYWdlbnQ6Zml4dHVyZS9wcm9kdWNlci1iIiwiZGVsZWdhdGlvbiI6W10sImhvc3QiOnsia2luZCI6ImdpdC13b3JrdHJlZSIsImxvY2F0b3IiOiIuLi93dC1hIn0sIm1vZGVsX2Fzc2VydGVkIjp7ImZhbWlseSI6ImZpeHR1cmUtZmFtaWx5LWEiLCJpZCI6ImZpeHR1cmUtbW9kZWwtYSIsInZlcnNpb24iOiIxIn0sInByaW5jaXBhbCI6InVzZXI6Zml4dHVyZUBqaXYuZGV2In19LCJwcmVkaWNhdGVUeXBlIjoiaHR0cHM6Ly9qaXYuZGV2L2F0dGVtcHQvdjAiLCJzdWJqZWN0IjpbeyJkaWdlc3QiOnsiZ2l0LXRyZWUtc2hhMSI6ImEzNTNjYTlmMTQ5MGIzNDE5ZWMzNGYwZTA5Mjg3ZWE4ZmE1Njc3NGMifSwibmFtZSI6ImJhc2UifV19",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "agent:fixture/producer-b",
+          "sig": "vfIXJEnLNp/CePwKtq16p+Sy06IzFI/uAM45nkyXqO3XzoVdAYQ0ischJCRzIuy1ERjWHgHJ0Xl5GCnhnEIuCg=="
+        }
+      ]
+    },
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiYXR0ZW1wdCI6eyJjb3ZlcmFnZSI6InRyZWUtb25seSIsImlkIjoic2hhMjU2OmU4OWM1OTAyZWNlNTA5ZjhjNmY3MzZlZDkzZjA0ZTE2YzVjMTc5NzE0NWJhZTY5MTY0OTg4NTM0NmVlYmI2NjUifSwiYXV0aG9yc2hpcCI6W3siaHVua3MiOlt7ImNsYXNzIjoidW5rbm93biIsInJhbmdlIjpbMSw0MF19XSwicGF0aCI6InNyYy9wYXJzZXIvcmVhZGVyLnB5In1dLCJiYXNlIjp7ImNvbW1pdCI6eyJraW5kIjoiZ2l0LWNvbW1pdC1zaGExIiwidmFsdWUiOiJhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhIn0sInRyZWUiOnsia2luZCI6ImdpdC10cmVlLXNoYTEiLCJ2YWx1ZSI6ImEzNTNjYTlmMTQ5MGIzNDE5ZWMzNGYwZTA5Mjg3ZWE4ZmE1Njc3NGMifX0sImNyZWF0ZWQiOiIyMDI2LTA5LTAzVDEwOjEwOjAwWiIsImZ1bGZpbGxzIjp0cnVlLCJpbnRlbnQiOnsiZXh0ZXJuYWwiOlsiZGI6b3JkZXJzIl0sImZvb3RwcmludCI6WyJzcmMvcGFyc2VyLyoqIl0sImdvYWxfZGlnZXN0Ijp7ImtpbmQiOiJzaGEyNTYiLCJ2YWx1ZSI6IjNlMzljMmIxMzM1NjAwOThhM2VkMjNjNGQ1NWMzOGQwMTg0YmEzMzJhYTBmZjE5ZWQzZGUyMmQ4MWM4NjBlNWYifSwiaWQiOiJzaGEyNTY6MDIyZTQ0MDMyYzIxYzQ5MmI3ODFmMGIzZWFkNDY5OWNjMzNjMWMwMDdiZTcxZmQzNGZkZDY1MzZiOGRlZTAxZCJ9LCJwcmV2Ijoic2hhMjU2OmU4OWM1OTAyZWNlNTA5ZjhjNmY3MzZlZDkzZjA0ZTE2YzVjMTc5NzE0NWJhZTY5MTY0OTg4NTM0NmVlYmI2NjUiLCJwcm9kdWNlciI6eyJhZ2VudF9pZCI6ImFnZW50OmZpeHR1cmUvcHJvZHVjZXItYiIsImRlbGVnYXRpb24iOltdLCJob3N0Ijp7ImtpbmQiOiJnaXQtd29ya3RyZWUiLCJsb2NhdG9yIjoiLi4vd3QtYSJ9LCJtb2RlbF9hc3NlcnRlZCI6eyJmYW1pbHkiOiJmaXh0dXJlLWZhbWlseS1hIiwiaWQiOiJmaXh0dXJlLW1vZGVsLWEiLCJ2ZXJzaW9uIjoiMSJ9LCJwcmluY2lwYWwiOiJ1c2VyOmZpeHR1cmVAaml2LmRldiJ9LCJyYXRpb25hbGUiOlt7ImJsb2IiOnsia2luZCI6InNoYTI1NiIsInZhbHVlIjoiZjM1MDg5NWFjYjU5N2RjYzhhMDM5MDYwYTljZTEyZjBjOWM2NTA0ZjUxYzJiZmMyNTAzNGYwNGM0Yzc4NjY3NSJ9LCJraW5kIjoiYXNzZXJ0aW9uIiwic291cmNlIjoicHJvZHVjZXItc3VwcGxpZWQifV0sInNpYmxpbmdzIjpbInNoYTI1Njo0N2M5ZjdmOTk4M2QzNDkwMWY2MWY4YzA1Y2FiMjE2MTEyZWY3ODFlN2UyNzcyODk1OTA3ODc2ZGRhZjRhMDgyIl19LCJwcmVkaWNhdGVUeXBlIjoiaHR0cHM6Ly9qaXYuZGV2L2NsYWltL3YwIiwic3ViamVjdCI6W3siZGlnZXN0Ijp7ImdpdC10cmVlLXNoYTEiOiI5YmJhNDhkNzY1N2I4Njk1NDYxZGE1NzRkYWEzNTJlNzg5ODNiNzhiIn0sIm5hbWUiOiJjYW5kaWRhdGUifV19",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "agent:fixture/producer-b",
+          "sig": "SMhJaxfjg2RYGnKovao1bqIedFL5jw/4Abi6mTqVsUsYp+9JIL0M3YzRRCiN+zXpTSjBEsna/bn5+f1iavJ8Dw=="
+        }
+      ]
+    },
+    {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY2hlY2siOnsiaWQiOiJjaSIsImlucHV0cyI6W3siZGlnZXN0Ijp7ImtpbmQiOiJnaXQtdHJlZS1zaGExIiwidmFsdWUiOiI5YmJhNDhkNzY1N2I4Njk1NDYxZGE1NzRkYWEzNTJlNzg5ODNiNzhiIn0sIm5hbWUiOiJjYW5kaWRhdGUifV0sInRpZXIiOjIsInZlcnNpb24iOiIxIn0sImV4ZWN1dGlvbnMiOlt7ImVuZGVkIjoiMjAyNi0wOS0wM1QxMDoxNTowMFoiLCJldmlkZW5jZSI6W3sia2luZCI6InNoYTI1NiIsIm1lZGlhX3R5cGUiOiJ0ZXh0L3BsYWluIiwidmFsdWUiOiI0M2MyMDU3MGFhYmQ2ODIxM2Q2NGM5MjRhZWYyNDBmNmQ5N2E2ODdmMTY1ZjE3NDBmNDk5ZGVkOGNjMTZkODAwIn1dLCJleGVjX2lkIjoiZXhlYy1jaSIsInN0YXJ0ZWQiOiIyMDI2LTA5LTAzVDEwOjE1OjAwWiIsInN0YXRlIjoicGFzcyJ9XSwiZXhwaXJlcyI6IjIwMjYtMTItMDJUMTA6MTU6MDBaIiwiZmluYWxfc3RhdGUiOiJwYXNzIiwiaXNzdWVkIjoiMjAyNi0wOS0wM1QxMDoxNTowMFoiLCJtZW1vX2tleSI6IjQ5ZjE5ZTUyNmUwODQ3MmYzZDFlYjBiM2U1OGVkZWI2Yzk2OTg1ZGViOTMzYTczZmU5MDM0ZDZkMDJhNWMxZDYiLCJub25jZSI6IjNhM2Y2YTY4ZTI3NTFiMzBjZDVmZmIyNzAzNWQ4YjE3IiwicG9saWN5Ijp7Im5hbWUiOiJkZWZhdWx0IiwidmVyc2lvbiI6MH0sInByZXYiOiJzaGEyNTY6ZGUxMjNlMmNmYzY3OWQzOTIyYzQxNmIyMTEyNzRlZDVjYzFmYWI2MmNkYzY3NDg4Yjk0ZGU4ODk0MzhlZTMzZiIsInZlcmlmaWVyIjp7ImlkIjoidmVyaWZpZXI6Zml4dHVyZS9jaSIsImtpbmQiOiJjaSJ9fSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vaml2LmRldi9yZWNlaXB0L3YwIiwic3ViamVjdCI6W3siZGlnZXN0Ijp7InNoYTI1NiI6ImRlMTIzZTJjZmM2NzlkMzkyMmM0MTZiMjExMjc0ZWQ1Y2MxZmFiNjJjZGM2NzQ4OGI5NGRlODg5NDM4ZWUzM2YifSwibmFtZSI6ImNsYWltIn1dfQ==",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "verifier:fixture/ci",
+          "sig": "d+OrFTbgHL1fjLQUMYb+/8o5JxLGdat08mhtagnsVJbonSj3n0Z+5+Wuao6krETf85mNGfp777A1Bm+XwNBnCQ=="
+        }
+      ]
+    }
+  ],
+  "invocation": {
+    "budget": 100,
+    "caller": "user:fixture@jiv.dev",
+    "in": {
+      "claims": [
+        "sha256:47c9f7f9983d34901f61f8c05cab216112ef781e7e2772895907876ddaf4a082",
+        "sha256:de123e2cfc679d3922c416b211274ed5cc1fab62cdc67488b94de889438ee33f"
+      ]
+    },
+    "verb": "compare"
+  },
+  "file_set": {
+    "README.md": "fixture workspace\n",
+    "reader.py": "def rows(path):\n\treturn path\n"
+  }
+}

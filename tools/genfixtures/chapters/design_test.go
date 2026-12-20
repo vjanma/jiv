@@ -22,10 +22,10 @@ func TestEveryFixtureMapsRequirements(t *testing.T) {
 // Digest drift fails the build, not a CI run three PRs later.
 func TestTreeDigestSelfCheck(t *testing.T) {
 	for _, f := range Design() {
-		if f.fileSet == nil {
+		if f.FileSet == nil {
 			continue
 		}
-		want := gitTreeDigest(f.fileSet)
+		want := gitTreeDigest(f.FileSet)
 		if f.DurableTree == nil {
 			t.Errorf("fixture %s declares a file set but bakes no durable_tree", f.Name)
 			continue

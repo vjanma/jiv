@@ -36,6 +36,13 @@ type Fixture struct {
 	// Invocation is the verb-fixture field (TypeVerb): caller identity plus
 	// verb input, judged in-process — never a ledger envelope.
 	Invocation json.RawMessage `json:"invocation,omitempty"`
+	// FileSet is the verb-fixture field for real-tree scaffolding: a file
+	// set the checker materializes into the scaffold's HEAD tree before
+	// invoking the verb, so compare's live diff runs against the exact
+	// bytes whose git tree digest the generator baked into the fixture
+	// (AC-7). Empty for every envelope fixture.
+	FileSet map[string]string `json:"file_set,omitempty"`
+
 	// Requirements maps the fixture to the requirement ids it enforces
 	// (requirements.yaml); the expected-failure honoring consults them.
 	Requirements []string `json:"requirements,omitempty"`
@@ -224,7 +231,10 @@ func RunAll(t *testing.T, c Checker) {
 // it accepts nothing and knows nothing, so every fixture must fail.
 type Stub struct{}
 
-// Run reports E_NOT_IMPLEMENTED for every fixture.
+// Run reports a sentinel verdict no fixture may ever expect, so every
+// fixture fails against the stub — including the E_NOT_IMPLEMENTED stub
+// contracts of unimplemented surfaces, which a no-op echo would otherwise
+// satisfy trivially.
 func (Stub) Run(*Fixture) Result {
-	return Result{Code: "E_NOT_IMPLEMENTED", Err: fmt.Errorf("stub checker")}
+	return Result{Code: "E_STUB", Err: fmt.Errorf("stub checker")}
 }

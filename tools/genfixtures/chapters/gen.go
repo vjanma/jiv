@@ -424,8 +424,11 @@ type fixture struct {
 	// Invocation is the verb-fixture field (type "verb"): a caller identity
 	// plus a verb input, judged in-process — never a ledger envelope.
 	Invocation M `json:"invocation,omitempty"`
-
-	fileSet M
+	// FileSet declares the bytes behind a real-tree fixture: the generator
+	// bakes gitTreeDigest(FileSet) into the fixture's tree digests and the
+	// verb checker materializes the same bytes into the scaffold's HEAD
+	// tree, so digest equality holds by construction (AC-7).
+	FileSet M `json:"file_set,omitempty"`
 }
 
 func ok(status string) M {

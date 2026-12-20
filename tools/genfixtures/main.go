@@ -33,6 +33,7 @@ func main() {
 	names := map[string]bool{}
 	corpus := append(chapters.Design(), chapters.Compare()...)
 	corpus = append(corpus, chapters.Why()...)
+	corpus = append(corpus, chapters.Interface()...)
 	corpus = append(corpus, chapters.Graph()...)
 	corpus = append(corpus, chapters.Constitution()...)
 	corpus = append(corpus, chapters.Rebase()...)
